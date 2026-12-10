@@ -885,6 +885,7 @@ body.view-pallet #palletView{display:block;}
 #packMgrModal #pkNewName{flex:1 1 160px;width:auto;} #packMgrModal #pkNewMode{flex:0 0 170px;width:auto;} #packMgrModal #pkNewKg{flex:0 0 90px;}
 /* 작업자 모드 프레스일지: LOT 입력·순번 칸 없음, 열 너비 조절 없이 화면 너비에 맞춤 */
 body:not(.admin-mode) #plBody .plRz{display:none!important;}
+body:not(.admin-mode) #plSumCtl{display:none!important;}   /* 작업자 모드: 요약 기간 조회·정렬·다운로드 줄 숨김 */
 body:not(.admin-mode) #plBody .plScroll{overflow-x:visible;}
 body:not(.admin-mode) #plBody .plLotIn,body:not(.admin-mode) #plBody td.pin{display:none!important;}
 .plSum th.palc{background:#1f6f43;} .plSum td.palc{background:#fff;min-width:112px;font-size:12px;}
@@ -2646,9 +2647,9 @@ function dayBatchSeq(o){
 async function loadBatchNoRule(){ try{ const v=await storeGet(BATCHNO_KEY); if(v&&String(v).trim()) BATCHNO_RULE=String(v).trim(); }catch(e){} }
 // 같은 로트(같은 품목·같은 로트번호 또는 같은 묶음)에 속한 배치들, 드럼 순서대로
 function lotMembers(o){
-  let lot=''; try{ lot=String(computeLotInfo(o,1).lot||''); }catch(e){}
+  const lot=lotLot1(o);
   const code=String(o.productCode||'');
-  const list=(workOrders||[]).filter(x=>x&&!x.cont&&((o.bundleId&&x.bundleId===o.bundleId)||(String(x.productCode||'')===code&&(()=>{ try{ return String(computeLotInfo(x,1).lot||'')===lot; }catch(e){ return false; } })())));
+  const list=(workOrders||[]).filter(x=>x&&!x.cont&&((o.bundleId&&x.bundleId===o.bundleId)||(String(x.productCode||'')===code&&lotLot1(x)===lot)));
   if(!list.some(x=>x===o||String(x.id)===String(o.id))) list.push(o);
   return list.sort((a,b)=>(Number(a.drumFrom)||0)-(Number(b.drumFrom)||0)||String(a.date).localeCompare(String(b.date))||(Number(a.batchSeq)||0)-(Number(b.batchSeq)||0)||(Number(a.id)||0)-(Number(b.id)||0));
 }
@@ -3165,7 +3166,15 @@ function applyMfgToContext(ctx,info,drumNo){
 })();
 // 같은 품목·같은 LOT가 여러 작업지시(배치·야간·다음날)에 걸치면 드럼번호를 앞 구간에 이어서 매긴다.
 // 예) 주간 24드럼 → 야간 작업지시는 25번부터. (LOT에 {DRUM}이 들어가 드럼마다 LOT가 다른 규칙은 이어붙이지 않음)
-function lotDrumKey(o){
+// 화면 그리기 한 번(동기 구간) 동안 LOT 계산 결과를 재사용 — 작업지시가 많을 때 화면 전환이 느려지던 문제 (O(n²) → O(n))
+let LOTC=null;
+function lotCache(){ const W=workOrders||[]; if(!LOTC||LOTC.arr!==W||LOTC.len!==W.length){ LOTC={arr:W,len:W.length,k:new Map(),l1:new Map(),grp:null,pl:null}; const me=LOTC; queueMicrotask(()=>{ if(LOTC===me) LOTC=null; }); } return LOTC; }
+function lotDrumKey(o){ const C=lotCache(); if(C.k.has(o)) return C.k.get(o); const r=lotDrumKey0(o); C.k.set(o,r); return r; }
+function lotLot1(o){ const C=lotCache(); if(C.l1.has(o)) return C.l1.get(o); let r=''; try{ r=String(computeLotInfo(o,1).lot||''); }catch(e){} C.l1.set(o,r); return r; }
+function lotGroups(){ const C=lotCache(); if(C.grp) return C.grp; const G=new Map(); (workOrders||[]).forEach((x,i)=>{ const k=lotDrumKey(x); if(!k) return; let a=G.get(k); if(!a){ a=[]; G.set(k,a); } a.push({x,i}); });
+  const rank=x=>[String(x.date||''),String(x.shift||'').includes('야')?1:0];
+  G.forEach(a=>a.sort((a,b)=>{ const ra=rank(a.x), rb=rank(b.x); return ra[0]<rb[0]?-1:ra[0]>rb[0]?1:(ra[1]-rb[1])||(a.i-b.i); })); C.grp=G; return G; }
+function lotDrumKey0(o){
   try{
     const a=computeLotInfo(o,1).lot, b=computeLotInfo(o,2).lot; if(a!==b) return '';
     let p=null; try{ p=resolveOrderProduct(o); }catch(e){}
@@ -3176,10 +3185,7 @@ function lotDrumOffset(o){
   if(!o) return 0;
   if(o.bundleId&&Number(o.drumFrom)>0) return Number(o.drumFrom)-1;   // 묶음 LOT: 저장된 시작 번호
   const k=lotDrumKey(o); if(!k) return 0;
-  const rank=x=>[String(x.date||''),String(x.shift||'').includes('야')?1:0];
-  const list=(workOrders||[]).map((x,i)=>({x,i})).filter(e=>lotDrumKey(e.x)===k);
-  const cmp=(a,b)=>{ const ra=rank(a.x), rb=rank(b.x); return ra[0]<rb[0]?-1:ra[0]>rb[0]?1:(ra[1]-rb[1])||(a.i-b.i); };
-  list.sort(cmp); let off=0;
+  const list=lotGroups().get(k)||[]; let off=0;
   for(const e of list){ if(e.x===o||String(e.x.id)===String(o.id)) break; off+=Math.max(1,Math.round(Number(e.x.batchDrums)||1)); }
   return off;
 }
@@ -3187,9 +3193,7 @@ function lotDrumOffset(o){
 //    재고 드럼은 '재고 생성일(= 마지막 구간의 날짜)' 기준의 새 LOT를 받고 번호는 1부터 다시 매긴다.
 function lotGroup(o){
   const k=lotDrumKey(o); if(!k) return [o];
-  const rank=x=>[String(x.date||''),String(x.shift||'').includes('야')?1:0];
-  return (workOrders||[]).map((x,i)=>({x,i})).filter(e=>lotDrumKey(e.x)===k)
-    .sort((a,b)=>{ const ra=rank(a.x), rb=rank(b.x); return ra[0]<rb[0]?-1:ra[0]>rb[0]?1:(ra[1]-rb[1])||(a.i-b.i); }).map(e=>e.x);
+  return (lotGroups().get(k)||[]).map(e=>e.x);
 }
 function lotAlloc(o){
   if(!o) return null; const g=lotGroup(o);
@@ -6256,14 +6260,16 @@ function entryOrderMeta(e,index){
   return {d:m.d||logDateKey(e)||'',s:m.s==='야간'?'야간':'주간',m:m.m||'',mn:isNaN(mn)?99:mn};
 }
 function plMachineLabel(m){ const t=String(m||'').trim(); if(!t) return ''; const n=t.replace(/\D/g,''); return n?`M${n}`:t; }
-function buildPressLogRecords(from,to){
+function buildPressLogRecordsRO(from,to){ const C=lotCache(), k=(from||'')+'|'+(to||''); if(!C.pl) C.pl=new Map(); if(!C.pl.has(k)) C.pl.set(k,buildPressLogRecords0(from,to)); return C.pl.get(k); }   // 읽기 전용(고치지 말 것)
+function buildPressLogRecords(from,to){ const C=lotCache(), k=(from||'')+'|'+(to||''); if(!C.pl) C.pl=new Map(); if(!C.pl.has(k)) C.pl.set(k,buildPressLogRecords0(from,to)); return structuredClone(C.pl.get(k)); }
+function buildPressLogRecords0(from,to){
   // 작업지시 기준: 라벨 출력 이력과 무관하게 작업지시(날짜·주야·설비·드럼 수)로 일지 줄을 만든다.
   const seen=new Map(), recs=[];
   (workOrders||[]).forEach(o=>{
     if(!o||!o.date||o.noroo) return;   // 노루알엔씨 작업은 프레스일지 제외
     let p=null; try{ p=resolveOrderProduct(o); }catch(e){}
     const code=String((p&&p.code)||o.productCode||''); if(!code) return;
-    let lot=''; try{ lot=String(computeLotInfo(o,1).lot||''); }catch(e){}
+    const lot=lotLot1(o);
     const drums=Math.min(300,Math.max(1,Math.round(Number(o.batchDrums)||1)));
     const m=lotMetaFromOrder(o);
     const key=code+'\u0001'+lot+'\u0001'+m.d+'\u0001'+m.s;
@@ -9848,7 +9854,7 @@ function plPailInfo(it){
 function plPailOpen(key){
   const [d,s,code,lot]=key.split('|');
   if(plLocked(d,s)){ flash('확정된 일지는 수정할 수 없습니다',true); return; }
-  const it=buildPressLogRecords('','').find(r=>r.d===d&&r.s===s&&r.code===code&&r.lot===lot); if(!it) return;
+  const it=buildPressLogRecordsRO('','').find(r=>r.d===d&&r.s===s&&r.code===code&&r.lot===lot); if(!it) return;
   const rec=plRecord(d,s,code,lot), saved=rec.pail||{}, info=plPailInfo(it);
   let hasRem=saved.rem>0;
   $('plPailModal')?.remove();
@@ -9892,7 +9898,7 @@ $('plBody')?.addEventListener('click',e=>{ const b=e.target.closest&&e.target.cl
 // 페일 줄 입력: 값 바꾸면 바로 저장 · 합계 갱신 / 끝량 줄 추가 · 빼기 / 기본값 그대로 입력
 function plPailLive(box){ const key=box.dataset.ppbox, L=plPailRead(box); if(!plPailSave(key,L)) return; box.classList.remove('ppDraft');
   box.querySelectorAll('.ppLine').forEach((r,i)=>{ const e=r.querySelector('.ppEq'); if(e) e.textContent=`= ${plFmt(Math.round((+L[i].kg||0)*(+L[i].n||0)*100)/100)} kg`; });
-  const [d,s,code,lot]=key.split('|'); const it=buildPressLogRecords('','').find(r=>r.d===d&&r.s===s&&r.code===code&&r.lot===lot); const ok=L.filter(l=>l.kg>0&&l.n>0), t=plPailTot(ok);
+  const [d,s,code,lot]=key.split('|'); const it=buildPressLogRecordsRO('','').find(r=>r.d===d&&r.s===s&&r.code===code&&r.lot===lot); const ok=L.filter(l=>l.kg>0&&l.n>0), t=plPailTot(ok);
   const tr=box.closest('table')&&box.closest('table').querySelector(`tr[data-pk="${CSS.escape(key)}"]`); if(tr){ tr.querySelector('.smv').textContent=plFmt(t.kg); if(it) tr.querySelector('.smc').innerHTML=plPailSmc(it,ok); }
   const h=box.querySelector('.ppHint'); if(h) h.textContent=`합계 ${plFmt(t.kg)} kg (${t.n}${it?plUnitOf(it.code,true):''})`; const okb=box.querySelector('.ppOkBtn'); if(okb) okb.remove(); }
 $('plBody')?.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('input[data-ppk]')) return; const box=el.closest('.ppBox'); if(box) plPailLive(box); });
@@ -10832,7 +10838,7 @@ $('plBody')?.addEventListener('click',e=>{
   const bar=b.closest('.plConfirm'), d=bar.dataset.d, sh=bar.dataset.s;
   const day=(PL_CACHE[d]=PL_CACHE[d]||{}), meta=(day.__meta=day.__meta||{}); meta.confirm=meta.confirm||{};
   if(b.hasAttribute('data-plconfirm')){
-    const empty=buildPressLogRecords('','').filter(r=>r.d===d&&r.s===sh&&!(plRecord(d,sh,r.code,r.lot).cells||[]).some(v=>String(v??'').trim()!=='')).length;
+    const empty=buildPressLogRecordsRO('','').filter(r=>r.d===d&&r.s===sh&&!(plRecord(d,sh,r.code,r.lot).cells||[]).some(v=>String(v??'').trim()!=='')).length;
     if(!confirm((empty?`입력이 없는 LOT가 ${empty}건 있습니다. `:'')+`${d} ${sh} 프레스일지를 확정할까요? 확정 후에는 수정할 수 없습니다.`)) return;
     meta.confirm[sh]={by:($('workerName')?.value||'').trim()||(isAdmin?'관리자':'작업자'),at:new Date().toLocaleString('ko-KR')};
     flash(`${sh} 프레스일지를 확정했습니다`);
@@ -11248,7 +11254,7 @@ function palProduct(p){ const x=(p.items||[])[0]||(p.shipped||[])[0]; return x?{
 function palPacked(key){ let pails=0,kg=0; const ids=[]; PAL.pallets.forEach(p=>{ [...(p.items||[]),...(p.shipped||[])].forEach(x=>{ if(x.key===key){ pails+=+x.pails||0; kg+=+x.kg||0; if(!ids.includes(p.id)) ids.push(p.id); } }); }); return {pails,kg:Math.round(kg*100)/100,ids}; }
 function palRowInfo(key){
   const [d,s,code,lot]=key.split('|'); const rec=plRecord(d,s,code,lot), pi=rec.pail;
-  let it=null, product='', pname=''; try{ it=buildPressLogRecords('','').find(r=>r.d===d&&r.s===s&&r.code===code&&r.lot===lot); const o=it&&(workOrders||[]).find(x=>String(x.id)===String(it.oid)); const p=o?resolveOrderProduct(o):null; pname=(p&&(p.fullName||p.name||p.shortName))||''; product=(p&&(p.shortName||p.name))||''; if(p&&p.color&&!product.includes(p.color)) product+=' '+p.color; }catch(e){}
+  let it=null, product='', pname=''; try{ it=buildPressLogRecordsRO('','').find(r=>r.d===d&&r.s===s&&r.code===code&&r.lot===lot); const o=it&&(workOrders||[]).find(x=>String(x.id)===String(it.oid)); const p=o?resolveOrderProduct(o):null; pname=(p&&(p.fullName||p.name||p.shortName))||''; product=(p&&(p.shortName||p.name))||''; if(p&&p.color&&!product.includes(p.color)) product+=' '+p.color; }catch(e){}
   const unit=palUnitFor(code,pname||product);
   const inc=palIncRem();
   if(pi&&Array.isArray(pi.lines)&&pi.lines.length){   // 페일 줄 입력: 개당 kg × 개수 (+ 끝량 줄)
