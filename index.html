@@ -1170,7 +1170,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           </div>
           <div class="fieldHelp">배치순번 = 이 제품의 <b>몇 번째 배치</b>인지 (LOT에 01, 02…로 표시). 배치 개수를 2 이상 넣으면 배치순번이 1씩 늘어난 작업지시가 한 번에 만들어집니다(배치 개수는 LOT에 들어가지 않음).</div>
           <div id="manualLotWrap" style="display:none;">
-            <label>LOT 직접입력 (마지막 3자리)</label>
+            <label>LOT 직접입력</label>
             <input type="text" class="field" id="manualLotInput" maxlength="3" placeholder="예: A01 / 001" autocomplete="off">
             <div class="lockednote">선택한 LOT 규칙에 <b>{INPUT3}</b>가 있을 때만 사용합니다.</div>
           </div>
@@ -3008,6 +3008,8 @@ function renderLotPattern(pattern,order,drumNo,p){
   if(/\{DSEQ\}/.test(String(pattern||''))) vals.DSEQ=String(dayBatchSeq(order));
   return String(pattern||'').replace(/\{([A-Za-z0-9_]+)\}/g,(all,key)=>{
     if(Object.prototype.hasOwnProperty.call(vals,key)) return vals[key];
+    const mi=key.match(/^INPUT(\d)$/);   // {INPUT4} 이상: 숫자만 · 자릿수 고정 (모자라면 앞에 0) · 없으면 ____
+    if(mi){ const n=+mi[1], dg=String(order.manualLotInput||'').replace(/\D/g,''); return dg?dg.slice(-n).padStart(n,'0'):'_'.repeat(n); }
     const ms=key.match(/^MSEQ(\d)$/);   // 월 연번: 라벨 작업지시 때 발번된 번호(order.mseq), 발번 전에는 ____
     if(ms){ const n=+ms[1]; return order.mseq?String(order.mseq).padStart(n,'0'):'_'.repeat(n); }
     return all;
@@ -3164,6 +3166,9 @@ function computeLotInfo(order,drumNo=1,lotRuleIdOverride='',labelCodeArg=''){
   const exp=expD ? formatExpiry(expD,expRule.format||'YYYY-MM-DD') : '';
 
   // v4.19: 사용자가 엑셀이나 작업지시 수정에서 customLot(로트번호)을 직접 지정한 경우 최우선 반영
+  // 라벨 마스터에 고정 자릿수 LOT 규칙(예: 다우 10자리)이 지정된 라벨은, 자릿수가 다른 직접지정 LOT를 쓰지 않고 그 규칙으로 만든다.
+  const lmRule=labelCode?(labelMasterOf(labelCode)?.lotRuleId||''):'', lmLen=lmRule?lotRuleFixedLen(lmRule):null;
+  if(lmLen&&order&&order.customLot&&String(order.customLot).trim().length!==lmLen){ order={...order,customLot:''}; if(!lotRuleIdOverride) lotRuleIdOverride=lmRule; }
   if(order && order.customLot && String(order.customLot).trim()){
     const lot=String(order.customLot).trim()
       .replace(/\{DRUM\}/g, String(drumNo??1))
@@ -4080,7 +4085,14 @@ if($('editOrderMachine')) $('editOrderMachine').addEventListener('input',updateE
 if($('editOrderBatchSeq')) $('editOrderBatchSeq').addEventListener('input',updateEditOrderLotPreview);
 if($('editOrderBatchCount')) $('editOrderBatchCount').addEventListener('input',updateEditOrderLotPreview);
 if($('editOrderManualInput')) $('editOrderManualInput').addEventListener('input',updateEditOrderLotPreview);
-function ruleUsesManualInput3(ruleId){const r=getLotRuleById(ruleId);return /\{(?:INPUT3|MANUAL3)\}/.test(String(r?.pattern||''));}
+function ruleUsesManualInput3(ruleId){const r=getLotRuleById(ruleId);return /\{(?:INPUT\d|MANUAL3)\}/.test(String(r?.pattern||''));}
+// 직접입력 자릿수: {INPUT3}·{MANUAL3}=3 (영문/숫자) · {INPUT4} 이상 = 숫자만
+function ruleInputLen(ruleId){const m=/\{(?:INPUT|MANUAL)(\d)\}/.exec(String(getLotRuleById(ruleId)?.pattern||''));return m?+m[1]:3;}
+// LOT 규칙이 고정 자릿수인지 (모든 토큰 폭이 정해진 경우만) → 자릿수, 아니면 null
+function lotPatternLen(pattern){ const W={YYYY:4,YY:2,MM:2,DD:2,YCODE:1,MCODE:1,DCODE:1,MANUAL3:3,BS:2,DRUM2:2,LOTSEQ:1};
+  let ok=true; const lit=String(pattern||'').replace(/\{([A-Za-z0-9_]+)\}/g,(a,k)=>{ const m=/^(?:INPUT|MSEQ)(\d)$/.exec(k); const w=m?+m[1]:W[k]; if(w==null){ ok=false; return ''; } return 'x'.repeat(w); });
+  return ok&&lit?lit.length:null; }
+function lotRuleFixedLen(ruleId){ const r=ruleId?getLotRuleById(ruleId):null; return r&&r.id===ruleId?lotPatternLen(r.pattern):null; }
 function ruleUsesLotSeq(ruleId){const r=getLotRuleById(ruleId);return String(r?.pattern||'').includes('{LOTSEQ}');}
 function productUsesManualInput3(product,ruleId=''){if(!product)return false;return ruleUsesManualInput3(ruleId||getProductLotRuleId(product));}
 function productUsesLotSeq(product,ruleId=''){if(!product)return false;return ruleUsesLotSeq(ruleId||getProductLotRuleId(product));}
@@ -4091,9 +4103,10 @@ function updateManualLotInputVisibility(){
   const ruleId=labelEffectiveLotRule(p,labelCode,variant);
   const show=productUsesManualInput3(p,ruleId),showSeq=productUsesLotSeq(p,ruleId);
   if($('manualLotWrap'))$('manualLotWrap').style.display=show?'block':'none';
+  if(show&&$('manualLotInput')){ const nI=ruleInputLen(ruleId); $('manualLotInput').maxLength=nI; $('manualLotInput').placeholder=nI>=4?`숫자 ${nI}자리 (예: ${'0'.repeat(nI-1)}1)`:'예: A01 / 001'; $('manualLotInput').inputMode=nI>=4?'numeric':'text'; }
   if($('lotSeqWrap'))$('lotSeqWrap').style.display=showSeq?'block':'none';
 }
-function validManualInput3(value){return /^[A-Za-z0-9]{3}$/.test(String(value||'').trim());}
+function validManualInput3(value,n=3){const v=String(value||'').trim();return n>=4?new RegExp('^\\d{'+n+'}$').test(v):/^[A-Za-z0-9]{3}$/.test(v);}
 
 function parseScheduleExcelDate(value, formattedValue=''){
   if((value==null || value==='') && (formattedValue==null || formattedValue==='')) return '';
@@ -4496,7 +4509,7 @@ $('addOrder').addEventListener('click',async(e)=>{
     const addRuleId=labelEffectiveLotRule(selectedProduct,labelCode,variant)||getProductLotRuleId(selectedProduct);
     const needsInput3=productUsesManualInput3(selectedProduct,addRuleId);
     const manualLotInput=String($('manualLotInput')?.value||'').trim().toUpperCase();
-    if(needsInput3 && manualLotInput && !validManualInput3(manualLotInput)) throw new Error('LOT 마지막 3자리를 영문/숫자 3자리로 입력하세요.');
+    if(needsInput3 && manualLotInput && !validManualInput3(manualLotInput,ruleInputLen(addRuleId))) throw new Error(ruleInputLen(addRuleId)>=4?`LOT 직접입력은 숫자 ${ruleInputLen(addRuleId)}자리로 입력하세요.`:'LOT 마지막 3자리를 영문/숫자 3자리로 입력하세요.');
 
     const drums=Number($('batchDrums')?.value);
     if(!Number.isFinite(drums) || drums<1) throw new Error('총 드럼 수를 1 이상 입력하세요.');
@@ -4887,9 +4900,10 @@ $('genBatch').addEventListener('click',async()=>{
   const o=activeOrder();if(!o){flash('먼저 작업지시를 선택하세요',true);return;}
   const p=resolveOrderProduct(o),worker=$('workerName').value||'',labelCode=selectedLabelTypeBatch;if(!p){flash('현재 제품마스터에서 작업지시 품목을 찾지 못했습니다',true);return;}
   const ruleId=labelEffectiveLotRule(p,labelCode,selectedVariantBatch);
-  if(productUsesManualInput3(p,ruleId) && !String(o.customLot||'').trim() && !validManualInput3(String(o.manualLotInput||''))){
-    const v=String(prompt('이 라벨은 LOT 마지막 3자리가 필요합니다. 영문/숫자 3자리를 입력하세요.','')||'').trim().toUpperCase();
-    if(!validManualInput3(v)){flash('LOT 마지막 3자리를 영문/숫자 3자리로 입력해야 합니다.',true);return;}
+  if(productUsesManualInput3(p,ruleId) && !String(o.customLot||'').trim() && !validManualInput3(String(o.manualLotInput||''),ruleInputLen(ruleId))){
+    const nI=ruleInputLen(ruleId), kI=nI>=4?`숫자 ${nI}자리`:'영문/숫자 3자리';
+    const v=String(prompt(`이 라벨은 LOT 직접입력 ${kI}가 필요합니다. 입력하세요.`,'')||'').trim().toUpperCase();
+    if(!validManualInput3(v,nI)){flash(`LOT 직접입력은 ${kI}로 입력해야 합니다.`,true);return;}
     o.manualLotInput=v; await saveWorkOrders(); refreshActiveOrderPanel();
   }
   generated=[];
@@ -4930,9 +4944,10 @@ $('genLive').addEventListener('click',async()=>{
   const w=$('liveWeight').value;if(!w){flash('실측 중량을 입력하세요',true);return;}
   const p=resolveOrderProduct(o),n=liveDrumCounter,labelCode=selectedLabelTypeLive;if(!p){flash('현재 제품마스터에서 작업지시 품목을 찾지 못했습니다',true);return;}
   const ruleId=labelEffectiveLotRule(p,labelCode,selectedVariantLive);
-  if(productUsesManualInput3(p,ruleId) && !String(o.customLot||'').trim() && !validManualInput3(String(o.manualLotInput||''))){
-    const v=String(prompt('이 라벨은 LOT 마지막 3자리가 필요합니다. 영문/숫자 3자리를 입력하세요.','')||'').trim().toUpperCase();
-    if(!validManualInput3(v)){flash('LOT 마지막 3자리를 영문/숫자 3자리로 입력해야 합니다.',true);return;}
+  if(productUsesManualInput3(p,ruleId) && !String(o.customLot||'').trim() && !validManualInput3(String(o.manualLotInput||''),ruleInputLen(ruleId))){
+    const nI=ruleInputLen(ruleId), kI=nI>=4?`숫자 ${nI}자리`:'영문/숫자 3자리';
+    const v=String(prompt(`이 라벨은 LOT 직접입력 ${kI}가 필요합니다. 입력하세요.`,'')||'').trim().toUpperCase();
+    if(!validManualInput3(v,nI)){flash(`LOT 직접입력은 ${kI}로 입력해야 합니다.`,true);return;}
     o.manualLotInput=v; await saveWorkOrders(); refreshActiveOrderPanel();
   }
   const info=computeLotInfo(o,n+lotDrumOffset(o),ruleId,labelCode);
@@ -6200,7 +6215,16 @@ async function smartPrint(items,opts){
   try{ await _smartPrintInner(items,opts||{}); }
   finally{ _printBusy=false; }
 }
+function lotPrintProblem(items){
+  for(const it of items||[]){ for(const pt of (it.parts&&it.parts.length?it.parts:[it])){ const c=pt.ctx||it.ctx||{}, lot=String(c.lotRaw??c.lot??'');
+    if(!lot) continue;
+    if(/_{3,}/.test(lot)) return `LOT 직접입력 값이 없습니다 (${lot}) — 작업지시 수정에서 숫자를 넣으세요`;
+    const lc=pt.labelCode||it.labelCode||'', rid=lc?(labelMasterOf(lc)?.lotRuleId||''):'', L=rid?lotRuleFixedLen(rid):null;
+    if(L&&lot.length!==L) return `[${lc}] ${labelMasterOf(lc)?.labelName||''} 라벨 LOT는 ${L}자리여야 합니다 (현재 ${lot} · ${lot.length}자리)`; } }
+  return '';
+}
 async function _smartPrintInner(items,opts){
+  { const bad=lotPrintProblem(items); if(bad){ flash(bad,true); return; } }
   if(NOROO.on){
     const cur=[NOROO.stockDate,NOROO.serialPattern,NOROO.seqOffset].join('|');
     const stale=items.some(it=>{ const c=(it.parts&&it.parts[0]&&it.parts[0].ctx)||it.ctx||{}; return c._stockKey!==undefined && c._stockKey!==cur; });
@@ -12051,7 +12075,9 @@ async function bsSyncWorkOrders(silent){
       const variant=(availableVariants(p)[0]||''), labelCode=normalizeSelectedLabelType(p,'',variant), ruleId=labelEffectiveLotRule(p,labelCode,variant)||getProductLotRuleId(p);
       for(let k=0;k<N;k++){
         const key=`bso:${o.id}|${k+1}`; want.add(key);
-        const lot=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim();
+        const lot0=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim();
+        const ll=L&&Array.isArray(L.lots)?L.lots[k]:null, lab=ll&&ll.lot&&!(Array.isArray(ll.drums)&&ll.drums.length>1)&&!/[{_]/.test(String(ll.lot))?String(ll.lot).trim():'';
+        const lot=lab||lot0;   // 배합 앱 라벨 LOT(다우 10자리 등)가 있으면 그 값, 없으면 배치 LOT
         const base={date:o.date,shift:/야/.test(String(o.shift||''))?'야간':'주간',machine:o.mixer||'',batchDrums:drumsOf(k),customLot:lot,productIdx:m.i,productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',productName:p.shortName||p.name||p.scheduleName||'',bsOrderId:o.id,importSource:'batch_app',importKey:key};
         const old=byKey.get(key);
         // 엑셀로 먼저 올라온 같은 날짜 · 같은 제품 작업지시가 있으면 새로 만들지 않고 그것을 연결 (LOT 표기가 달라도)
