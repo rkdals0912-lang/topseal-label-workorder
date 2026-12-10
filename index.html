@@ -1281,6 +1281,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <span id="orderSelCount" style="font-size:12px;color:var(--sub);">0건 선택</span>
           <span style="flex:1;"></span>
           <button type="button" class="miniBtn" id="orderSelSameItem" style="font-weight:800;" title="체크한 품목의 작업지시를 날짜와 관계없이 모두 선택">같은 품목 전체 날짜</button>
+          <button type="button" class="miniBtn" id="orderUnlinked" style="display:none;font-weight:800;color:#fff;background:#dc2626;border-color:#dc2626;" title="라벨이 연결되지 않은 제품 · 눌러서 제품마스터에서 라벨 연결">⚠ 미연결 라벨</button>
           <span style="flex-basis:100%;height:0;"></span>
           <div id="orderBulkActs" style="display:none;flex-wrap:wrap;gap:6px;width:100%;">
           <button type="button" class="miniBtn" id="orderBulkPal" style="font-weight:800;" title="선택한 작업지시의 LOT를 프레스일지 파레트에 담기">▦ 팔렛트 라벨</button>
@@ -3692,7 +3693,15 @@ function updateOrderBulkBar(vis){
   const all=$('orderSelAll'); if(all){ all.checked=ids.length>0&&orderSel.size===ids.length; all.indeterminate=orderSel.size>0&&orderSel.size<ids.length; }
   const c=$('orderSelCount'); if(c) c.textContent=`${orderSel.size}건 선택`;
   const ba=$('orderBulkActs'); if(ba) ba.style.display=orderSel.size?'flex':'none';
+  try{ orderUnlinkedUpdate(vis); }catch(e){}
 }
+// 라벨이 연결되지 않은 제품의 작업지시 (배합 작업지시로 자동 생성된 제품 등) → 빨간 버튼 · 누르면 제품마스터에서 라벨 연결
+let ORDER_UNLINKED=[];
+function orderNoLabel(o){ let p=null; try{ p=resolveOrderProduct(o); }catch(e){} return !p||!availableLabelTypes(p).some(x=>x.enabled); }
+function orderUnlinkedUpdate(vis){ const b=$('orderUnlinked'); if(!b) return;
+  const M=new Map(); (vis||[]).forEach(o=>{ if(!orderNoLabel(o)) return; let p=null; try{ p=resolveOrderProduct(o); }catch(e){} const k=(p&&p.masterId)||o.productCode; if(!M.has(k)) M.set(k,{mid:p&&p.masterId||'',code:(p&&p.code)||o.productCode||'',name:(p&&(p.fullName||p.name))||o.productName||'',n:0}); M.get(k).n++; });
+  ORDER_UNLINKED=[...M.values()]; const n=ORDER_UNLINKED.reduce((a,x)=>a+x.n,0);
+  b.style.display=n?'':'none'; b.textContent=`⚠ 미연결 라벨 ${ORDER_UNLINKED.length}품목 · ${n}건`; b.title=ORDER_UNLINKED.slice(0,12).map(x=>`${x.code} ${x.name} (${x.n}건)`).join('\n')+'\n눌러서 제품마스터에서 라벨 연결'; }
 
 let ORDER_TAB='wait';
 function filteredOrders(){
@@ -3744,7 +3753,7 @@ function renderOrderList(){
     let lotOnly=lotDisplay; const mcName=String(o.machine||'').trim()||'설비 미지정';
     return `<div class="orderCard ${o.id===activeOrderId?'active':''}${orderSel.has(o.id)?' sel':''}" data-id="${o.id}">
   <label class="orderChk" style="position:absolute;top:0;left:0;bottom:0;width:38px;display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer;z-index:2;"><input type="checkbox" data-osel="${o.id}" style="width:20px;height:20px;margin:0;"${orderSel.has(o.id)?' checked':''}></label>
-  <div class="top" style="padding-left:30px;padding-right:4px;"><span class="pname">${escapeHtml(pname)}${pcolor?` ${escapeHtml(pcolor)}`:''}</span></div>
+  <div class="top" style="padding-left:30px;padding-right:4px;"><span class="pname">${escapeHtml(pname)}${pcolor?` ${escapeHtml(pcolor)}`:''}</span>${orderNoLabel(o)?'<span style="margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;white-space:nowrap;">라벨 미연결</span>':''}</div>
   <div class="sub ocLine" style="padding-left:30px;font-size:13px;font-weight:800;color:#16345c;"><span class="ocMc">${escapeHtml(mcName)}</span>${escapeHtml(lotOnly)}${o.status==='done'?' <span style="color:#1b7a3a;">· 완료</span>':''}</div>${o.linkCode?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--sub);">→ 연결 ${escapeHtml(o.linkCode)}${o.linkName?` · ${escapeHtml(o.linkName)}`:''}</div>`:''}${o.printedAt?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--mes-green);font-family:var(--sans);font-weight:800;">✔ 출력 확정 ${escapeHtml(o.printedAt)}${o.printedBy?` · ${escapeHtml(o.printedBy)}`:''}${(o.printedDrums||[]).length?` · ${o.printedDrums.length}장`:''}</div>`:''}
   <div class="cardActions adminOnly" style="display:flex;gap:4px;align-items:center;margin:8px 0 0 30px;">
     <button type="button" class="editOrderBtn" data-edit="${o.id}" style="font-size:11px;color:var(--navy);background:#eef2f7;border:1px solid #ccd5e0;border-radius:4px;cursor:pointer;padding:2px 7px;font-weight:700;">수정</button>
@@ -3783,6 +3792,12 @@ function renderOrderList(){
 // 전체 선택 / 선택 완료처리 / 선택 삭제 (현재 목록에 보이는 작업지시 기준)
 $('orderSelAll')?.addEventListener('change',e=>{
   const vis=filteredOrders(); orderSel=e.target.checked?new Set(vis.map(o=>o.id)):new Set(); renderOrderList();
+});
+$('orderUnlinked')?.addEventListener('click',async()=>{
+  const L=ORDER_UNLINKED; if(!L.length) return;
+  let x=L[0];
+  if(L.length>1){ const pick=prompt('라벨을 연결할 제품 번호를 고르세요\n'+L.map((y,i)=>`${i+1}. ${y.code} ${y.name} (${y.n}건)`).join('\n'),'1'); if(pick==null) return; x=L[Math.max(0,Math.min(L.length-1,(parseInt(pick)||1)-1))]; }
+  await plGoProduct(x.mid,x.code); flash(`${x.code} ${x.name}: 사용할 라벨을 체크하고 저장하세요`);
 });
 $('orderBulkDone')?.addEventListener('click',async()=>{
   const ids=[...orderSel]; if(!ids.length){ flash('완료처리할 작업지시를 선택하세요',true); return; }
@@ -12077,6 +12092,25 @@ function bsoFindProduct(o){
   const L=o.label||null;
   return ex(o.fcode)||ex(L&&L.src)||((!o.fcode)?ex(o.prod):null);
 }
+// 제품마스터에 없는 품목: 배합 작업지시 내용으로 제품을 자동 등록 (라벨은 미연결 · 관리자가 나중에 연결)
+async function bsoAutoProduct(o){
+  const L=o.label||{}, code=String(L.src||o.fcode||o.prod||'').trim(); if(!code) return null;
+  try{ await loadCustomProducts(); }catch(e){}
+  let i=ALL_PRODUCTS.findIndex(p=>normalizeProductSearch(p.code||'')===normalizeProductSearch(code));
+  if(i<0){
+    const nm=String((L.src&&L.src===o.fcode)||o.fcode?(o.fname||o.prodName||code):(o.prodName||code)).trim();
+    const days=(L.exp&&o.date)?Math.max(0,Math.round((new Date(L.exp+'T00:00:00')-new Date(o.date+'T00:00:00'))/86400000)):365;
+    const rule=(o.lblRule&&getLotRuleById(o.lblRule)?.id===o.lblRule)?o.lblRule:getProductLotRuleId({});
+    const p={kg:+o.lblWt>0?+o.lblWt:0,pkg:'',code,name:nm,note:`배합 작업지시에서 자동 등록 (${todayISO()}) · 라벨 연결 필요`,type:'',color:'',drums:Math.max(1,+L.cnt||1),active:true,family:'ETC',labels:[],source:'custom',volume:null,barcode:'',customer:'',fullName:nm,
+      masterId:`CUSTOM_BSO_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,expRuleId:'EXP_USEBY_DAYS',lotRuleId:rule,shortName:nm,useByDays:days,overrideOf:null,barcodeRule:'',barcodeType:'CODE128',profileName:nm,scheduleName:nm,barcodeShowText:true,
+      importProfileKey:`${normalizeProductSearch(code)}|${normalizeProductSearch(nm)}||`,manualLabelCodes:[],manualUnlinkedLabelCodes:[],autoFromBatch:true};
+    CUSTOM_PRODUCTS.push(p);
+    try{ await saveCustomProducts(); }catch(e){ console.warn('자동 제품 저장 실패',e); return null; }
+    rebuildProductCollections();
+    i=ALL_PRODUCTS.findIndex(x=>x.masterId===p.masterId);
+  }
+  return i>=0?{p:ALL_PRODUCTS[i],i}:null;
+}
 async function bsSyncWorkOrders(silent){
   if(BSO_BUSY) return 0; BSO_BUSY=true;
   try{
@@ -12085,9 +12119,11 @@ async function bsSyncWorkOrders(silent){
     const byKey=new Map((workOrders||[]).filter(o=>String(o.importKey||'').startsWith('bso:')).map(o=>[o.importKey,o]));
     const want=new Set(), miss=[], dropIds=new Set(); let add=0,upd=0,del=0;
     const seqPool=[...(workOrders||[])];
-    list.forEach(o=>{
+    let autoN=0;
+    for(const o of list){ await (async()=>{
       if(!o||!o.date||o.status==='draft'||o.status==='cancel') return;
-      const m=bsoFindProduct(o); if(!m){ miss.push((o.fcode||o.prod||'')+' '+(o.fname||o.prodName||'')); return; }
+      let m=bsoFindProduct(o); if(!m&&String(o.date)>=BSO_START){ m=await bsoAutoProduct(o); if(m) autoN++; }
+      if(!m){ miss.push((o.fcode||o.prod||'')+' '+(o.fname||o.prodName||'')); return; }
       const p=m.p, N=Math.max(1,parseInt(o.batches)||1), L=o.label||null, lots=Array.isArray(o.lots)?o.lots:[];
       const drumsOf=k=>{ const z=L&&Array.isArray(L.lots)?L.lots[k]:null; if(z&&Array.isArray(z.drums)&&z.drums.length) return z.drums.length; if(L&&+L.cnt>0) return +L.cnt; return Math.max(1,Math.round(Number(p.drums)||1)); };
       const variant=(availableVariants(p)[0]||''), labelCode=normalizeSelectedLabelType(p,'',variant), ruleId=labelEffectiveLotRule(p,labelCode,variant)||getProductLotRuleId(p);
@@ -12119,7 +12155,8 @@ async function bsSyncWorkOrders(silent){
         const wo={...base,batchCount:bc,batchSeq:bs,batchWeight:(p.kg==null||p.kg==='')?null:Number(p.kg),volume:(p.volume==null||p.volume==='')?null:Number(p.volume),includeBasic:true,manualLotInput:'',lotSeq:1,status:'pending',labelCode:labelCode||'',variant:variant||'',lotRuleId:ruleId||'',memo:String(o.note||'').trim(),id:Date.now()+Math.floor(Math.random()*1000000)};
         workOrders.push(wo); seqPool.push(wo); add++;
       }
-    });
+    })(); }
+    if(autoN&&!silent) flash(`제품마스터에 없던 품목 ${autoN}개를 배합 작업지시 기준으로 자동 등록했습니다 (라벨 미연결)`);
     // 배합 쪽에서 없어진 배치(취소 · 삭제 · 배치 수 감소): 출력 전 라벨 작업지시만 지움 (기간 안의 것만)
     const since=bsDay(-7);
     const before=workOrders.length; workOrders=workOrders.filter(x=>!dropIds.has(x.id)&&!(x.importSource==='batch_app'&&!x.bsoKeepProd&&String(x.status||'pending')==='pending'&&String(x.date||'')<BSO_START)&&!(String(x.importKey||'').startsWith('bso:')&&!want.has(x.importKey)&&String(x.status||'pending')==='pending'&&String(x.date||'')>=since&&!/^bso:\d+\|/.test(x.importKey))); del=before-workOrders.length;
