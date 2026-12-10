@@ -886,6 +886,28 @@ body.view-pallet #palletView{display:block;}
 /* 작업자 모드 프레스일지: LOT 입력·순번 칸 없음, 열 너비 조절 없이 화면 너비에 맞춤 */
 body:not(.admin-mode) #plBody .plRz{display:none!important;}
 body:not(.admin-mode) #plSumCtl{display:none!important;}
+/* v4.47 일괄 출력 화면: 2칸 (작업지시 | 선택한 작업·드럼 생성 + 미리보기) · 프린터는 상단 오른쪽 */
+#opView .grid.opGrid{grid-template-columns:minmax(320px,400px) minmax(0,1fr)!important;}
+@media (max-width:1200px){#opView .grid.opGrid{grid-template-columns:300px minmax(0,1fr)!important;}}
+@media (max-width:860px){#opView .grid.opGrid{grid-template-columns:1fr!important;}}
+#opView .opCol.opMain{position:static;max-height:none;overflow:visible;padding-right:0;}
+.opTopBar{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap;}
+#prBar{position:relative;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:5px 8px 5px 12px;}
+#prBar>b{font-size:13px;white-space:nowrap;} #prBar .btn{padding:6px 10px;font-size:12.5px;min-height:0;}
+#prPop{position:absolute;right:0;top:calc(100% + 6px);width:min(400px,92vw);z-index:60;background:#fff;border:1px solid #d6dce6;border-radius:14px;box-shadow:0 14px 34px rgba(15,23,42,.2);padding:4px;max-height:80vh;overflow:auto;}
+#prPop .panel{margin:0;box-shadow:none;border:0;}
+.lotSearchRow{margin:6px 0 2px;} .lotSearchRow input{width:100%;padding:8px 10px;font-size:13px;}
+.jobCard{border:2px solid var(--mes-blue,#1d4ed8)!important;} .jobCard.noSel{display:none!important;}
+.jobHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;} .jobHead #completeOrder{width:auto!important;margin:0;padding:6px 12px;}
+.jobInfo{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-bottom:8px;}
+.jobInfo .kv{background:#f6f8fb;border-radius:10px;padding:6px 10px;min-width:0;} .jobInfo .kv i{display:block;font-style:normal;font-size:11.5px;color:var(--sub,#6b7280);font-weight:700;}
+.jobInfo .readout,.jobInfo .readoutBig{background:none!important;border:0!important;padding:2px 0!important;margin:0!important;min-height:0!important;font-weight:800;}
+.jobInfo .readoutBig{font-size:16px!important;}
+@media (max-width:1100px){.jobInfo{grid-template-columns:1fr 1fr;} .jobInfo .kvProd{grid-column:1/-1;}}
+.jobSec{border-top:1px dashed var(--line,#e5e7eb);padding-top:10px;margin-top:10px;}
+.genRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;} .genRow .checkrow{margin:0!important;}
+.genRow #genBatch{flex:1 1 260px;width:auto!important;margin:0!important;} .genHint{font-size:11.5px;color:var(--sub,#6b7280);margin-top:6px;}
+
 /* 마스터 다운로드 · 업로드 · 자재 현품표 */
 .mxBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
 #mxModal,#stfModal{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:9999;}
@@ -1116,7 +1138,51 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
       </table></div>
     </div>
   </section>
-  <div class="adminOnly" style="margin:0 0 10px;"><button type="button" class="btn btn-ghost auto" id="opAdminToggle">⚙ 작업지시 관리·목록 표시/숨김</button></div>
+  <div class="opTopBar">
+    <div class="adminOnly"><button type="button" class="btn btn-ghost auto" id="opAdminToggle">⚙ 작업지시 관리·목록 표시/숨김</button></div>
+    <span style="flex:1"></span>
+    <div id="prBar"><b>🖨 Zebra ZT421</b><span id="printModeBadge" class="printModeBadge">인쇄 방식 확인중</span><button type="button" class="btn btn-ghost auto" id="prBarSearch">프린터 검색</button><button type="button" class="btn btn-ghost auto adminOnly" id="prBarToggle">⚙ 설정 ▾</button>
+      <div id="prPop" style="display:none;">
+      <div class="panel" id="printerSettingsPanel">
+        <h2><span class="n">🖨</span>프린터 설정 · Zebra ZT421 / ZT420</h2>
+        <label>인쇄 방식</label>
+        <select id="printMethod">
+          <option value="auto">자동 · Zebra 연결 시 ZPL / 미연결 시 브라우저</option>
+          <option value="zebra">Zebra ZPL 직접 전송</option>
+          <option value="browser">브라우저 인쇄창 (window.print)</option>
+        </select>
+        <div class="printerGrid">
+          <div>
+            <label>Zebra 해상도</label>
+            <select id="zebraDpi"><option value="203">203 dpi</option><option value="300">300 dpi</option></select>
+          </div>
+          <div>
+            <label>흑백 변환 기준</label>
+            <input type="number" id="zebraThreshold" min="80" max="245" value="185">
+          </div>
+        </div>
+        <label>Zebra 프린터</label>
+        <select id="zebraPrinterSelect"><option value="">프린터 검색 필요</option></select>
+        <div class="row2">
+          <button class="btn btn-ghost" id="zebraRefreshBtn" type="button">프린터 검색</button>
+          <button class="btn btn-warn" id="zebraTestBtn" type="button">ZPL 테스트 출력</button>
+        </div>
+        <button class="btn btn-ok" id="savePrinterSettingsBtn" type="button">이 PC 프린터 설정 저장</button>
+        <div id="zebraStatus" class="printerStatus">Zebra Browser Print 상태를 확인하지 않았습니다.</div>
+      </div>
+      <div class="panel adminOnly" id="featureFlagsPanel">
+        <h2><span class="n">⚙</span>출력 모드 사용 설정</h2>
+        <div class="lockednote" style="margin-bottom:10px;">끄면 홈 화면 및 상단 탭에서 해당 모드가 숨겨지고 접근할 수 없습니다. (관리자만 변경 가능)</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="featureFlagBatch" style="width:auto;"> 일괄 출력 모드 사용
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+          <input type="checkbox" id="featureFlagLive" style="width:auto;"> 실시간 출력 모드 사용
+        </label>
+      </div>
+      </div>
+    </div>
+  </div>
   <div class="grid opGrid">
     <div class="opCol">
       <div class="panel adminOnly">
@@ -1199,6 +1265,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           </select>
           <input type="date" id="orderFilterDate" style="display:none;width:auto;padding:6px 8px;font-size:12px;">
         </div>
+        <div class="lotSearchRow"><input type="search" id="orderLotSearch" placeholder="🔍 로트번호 검색 (예: T26123016)" autocomplete="off"></div>
         <div class="mesSeg" id="orderTabs" style="margin:10px 0 4px;"><button type="button" data-ot="wait" class="on">출력 대기 <b id="otCntWait">0</b></button><button type="button" data-ot="done">확정 (출력됨) <b id="otCntDone">0</b></button></div>
         <div id="orderMachineFilters" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px;">
           <button type="button" class="miniBtn machineFilterBtn active" data-machine="ALL">전체 설비</button>
@@ -1228,84 +1295,38 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
       </div>
     </div>
 
-    <div class="opCol">
-      <div class="panel">
-        <h2><span class="n">i</span>현재 선택된 작업</h2>
-        <div class="readoutBig" id="prodNameOut">작업지시를 선택하세요</div>
-        <label>로트번호</label><div class="readout" id="lotOut">—</div>
+    <div class="opCol opMain">
+      <div class="panel jobCard noSel" id="jobCard">
+        <div class="jobHead"><h2 style="margin:0;"><span class="n">2</span>선택한 작업 · 드럼 생성</h2><button class="btn btn-ghost" id="completeOrder" style="display:none;">✔ 이 작업지시 완료 처리</button></div>
+        <div class="jobInfo">
+          <div class="kv kvProd"><i>제품</i><div class="readoutBig" id="prodNameOut">작업지시를 선택하세요</div></div>
+          <div class="kv"><i>로트번호</i><div class="readout" id="lotOut">—</div></div>
+          <div class="kv"><i>생산일자 / 사용기한</i><div class="readout" id="dateExpOut">—</div></div>
+        </div>
         <div id="lotBriefOut" class="lotBrief" style="display:none;"></div>
-        <label>생산일자 / 사용기한</label><div class="readout" id="dateExpOut">—</div>
-        <button class="btn btn-ghost" id="completeOrder" style="display:none;">✔ 이 작업지시 완료 처리</button>
-      </div>
-
-
-      <div class="panel adminOnly" id="printerSettingsPanel">
-        <h2><span class="n">🖨</span>프린터 설정 · Zebra ZT421 / ZT420</h2>
-        <label>인쇄 방식</label>
-        <select id="printMethod">
-          <option value="auto">자동 · Zebra 연결 시 ZPL / 미연결 시 브라우저</option>
-          <option value="zebra">Zebra ZPL 직접 전송</option>
-          <option value="browser">브라우저 인쇄창 (window.print)</option>
-        </select>
-        <div class="printerGrid">
-          <div>
-            <label>Zebra 해상도</label>
-            <select id="zebraDpi"><option value="203">203 dpi</option><option value="300">300 dpi</option></select>
-          </div>
-          <div>
-            <label>흑백 변환 기준</label>
-            <input type="number" id="zebraThreshold" min="80" max="245" value="185">
-          </div>
-        </div>
-        <label>Zebra 프린터</label>
-        <select id="zebraPrinterSelect"><option value="">프린터 검색 필요</option></select>
-        <div class="row2">
-          <button class="btn btn-ghost" id="zebraRefreshBtn" type="button">프린터 검색</button>
-          <button class="btn btn-warn" id="zebraTestBtn" type="button">ZPL 테스트 출력</button>
-        </div>
-        <button class="btn btn-ok" id="savePrinterSettingsBtn" type="button">이 PC 프린터 설정 저장</button>
-        <div id="zebraStatus" class="printerStatus">Zebra Browser Print 상태를 확인하지 않았습니다.</div>
-        <div class="lockednote">ZPL 직접 인쇄는 이 PC에 <b>Zebra Browser Print</b>가 설치·실행되어 있고, GitHub 저장소 루트에 공식 SDK의 <b>BrowserPrint-3.1.250.min.js</b>와 <b>BrowserPrint-Zebra-1.1.250.min.js</b> 두 파일을 원래 이름 그대로 두는 것을 권장합니다. 라벨 화면을 흑백 비트맵으로 변환한 뒤 ZPL <b>^GFA</b> 명령으로 전송하므로 한글도 화면 모습 그대로 출력할 수 있습니다.</div>
-      </div>
-
-      <div class="panel adminOnly" id="featureFlagsPanel">
-        <h2><span class="n">⚙</span>출력 모드 사용 설정</h2>
-        <div class="lockednote" style="margin-bottom:10px;">끄면 홈 화면 및 상단 탭에서 해당 모드가 숨겨지고 접근할 수 없습니다. (관리자만 변경 가능)</div>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="featureFlagBatch" style="width:auto;"> 일괄 출력 모드 사용
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
-          <input type="checkbox" id="featureFlagLive" style="width:auto;"> 실시간 출력 모드 사용
-        </label>
-      </div>
-
-
-      <div class="panel" id="panelBatch">
-        <h2><span class="n">2</span>일괄 출력</h2>
-        <div class="readout" style="margin-bottom:8px;">드럼 <b id="batchDrumsOut">-</b>개 × <b id="batchWeightOut">-</b>kg</div>
+        <div id="panelBatch" class="jobSec">
+                <div class="readout" style="margin-bottom:8px;">드럼 <b id="batchDrumsOut">-</b>개 × <b id="batchWeightOut">-</b>kg</div>
         <div id="variantWrapBatch" style="display:none;"><label>출력 프로파일</label><div id="variantPickerBatch" class="labelTypePicker"></div></div>
         <label>출력할 라벨 종류</label>
         <div id="labelTypePickerBatch" class="labelTypePicker"></div>
-        <label class="checkrow"><input type="checkbox" id="batchReverseOrder"> 역순 출력 (N → 1)</label>
+        <div class="genRow"><label class="checkrow"><input type="checkbox" id="batchReverseOrder"> 역순 출력 (N → 1)</label>
         <div class="checkrow" style="gap:6px;flex-wrap:wrap;align-items:center;">
           <span>출력 범위</span>
           <input type="number" id="batchRangeStart" min="1" step="1" class="field" style="width:70px;" title="시작 번호">
           <span>→</span>
           <input type="number" id="batchRangeEnd" min="1" step="1" class="field" style="width:70px;" title="끝 번호">
-          <span style="font-size:11px;color:var(--sub);">시작 &gt; 끝이면 역순 (예: 6→1, 3→2). 역순 체크 시 N→1이 기본값</span>
+          
           <button type="button" class="btn btn-ghost auto" id="batchRangeReset" style="padding:3px 8px;font-size:11px;">기본값</button>
         </div>
         <div class="checkrow" style="gap:6px;flex-wrap:wrap;align-items:center;" title="실제 생산 수량이 이론값보다 많을 때를 대비해 라벨을 더 뽑습니다. 번호는 이어서 매겨집니다.">
           <span>여분 라벨 +</span><input type="number" id="batchSpare" min="0" max="100" step="1" value="0" class="field" style="width:70px;">
-          <span style="font-size:11px;color:var(--sub);">이론 수량(<b id="batchSpareBase">-</b>) 뒤에 이어서 번호가 붙습니다 (예: 28드럼 + 2 → 29·30번도 출력 가능)</span>
+          <b id="batchSpareBase" style="display:none">-</b>
         </div>
-        <div class="lockednote">체크 해제: 1 → N 순서 / 체크: N → 1 순서로 드럼 번호를 생성하고 출력합니다.</div>
-        <button class="btn btn-primary" id="genBatch">선택한 라벨만 전체 드럼 생성</button>
+                <button class="btn btn-primary" id="genBatch">선택한 라벨만 전체 드럼 생성</button></div>
+        <div class="genHint">시작 &gt; 끝이면 역순 (예: 6→1) · 역순 체크 시 N→1 · 여분 라벨은 마지막 번호 뒤에 이어서 (28드럼 + 2 → 29·30번)</div>
       </div>
-
-      <div class="panel" id="panelLive" style="display:none;">
-        <h2><span class="n">2</span>실시간 출력</h2>
-        <label>다음 드럼 번호</label><div class="readout" id="nextDrumOut">1</div>
+        <div id="panelLive" class="jobSec" style="display:none;">
+                <label>다음 드럼 번호</label><div class="readout" id="nextDrumOut">1</div>
         <div id="variantWrapLive" style="display:none;"><label>출력 프로파일</label><div id="variantPickerLive" class="labelTypePicker"></div></div>
         <label>출력할 라벨 종류</label>
         <div id="labelTypePickerLive" class="labelTypePicker"></div>
@@ -1313,21 +1334,16 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <button class="btn btn-ok" id="genLive">선택한 라벨만 즉시 출력</button>
         <button class="btn btn-ghost adminOnly" id="resetLive">드럼 카운트 초기화</button>
       </div>
-
-      <div class="panel">
-        <h2><span class="n">3</span>드럼 선택</h2>
+        <div class="jobSec jobDrums">
+        <label>드럼 선택</label>
         <div id="previewPicker" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
       </div>
-    </div>
-
-    <div class="opCol">
+      </div>
       <div class="panel">
         <div class="toolbar">
-          <h2 style="margin:0;">라벨 미리보기</h2>
+          <h2 style="margin:0;"><span class="n">3</span>라벨 미리보기</h2>
           <span id="previewRotateHost"></span>
           <button class="btn btn-primary auto" id="printAllBtn" style="display:none;">🖨 전체 드럼 인쇄</button>
-          <span id="printModeBadge" class="printModeBadge">인쇄 방식 확인중</span>
-          <span style="font-size:11px;color:var(--sub);">Zebra ZPL 또는 브라우저 인쇄를 설정에 따라 사용합니다.</span>
         </div>
         <div class="previewWrap" id="previewWrap"><div class="empty">라벨을 생성하세요.</div></div>
       </div>
@@ -3683,9 +3699,11 @@ function filteredOrders(){
   // 노루알엔씨 모드: 노루 작업지시만, 일반 모드: 노루 작업지시 제외
   let list=workOrders.filter(o=>NOROO.on?!!o.noroo:!o.noroo);
   const f=$('orderFilter').value;
-  if(f==='today') list=list.filter(o=>o.date===todayISO());
-  if(f==='pending') list=list.filter(o=>o.status!=='done');
-  if(f==='date'){
+  const lq=String($('orderLotSearch')?.value||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
+  if(lq){ list=list.filter(o=>{ let l=String(o.customLot||''); if(!l){ try{ l=String(computeLotInfo(o,1).lot||''); }catch(e){} } return l.replace(/[^0-9A-Za-z]/g,'').toUpperCase().includes(lq); }); }   // 로트 검색: 날짜 조건과 상관없이 전체에서
+  else if(f==='today') list=list.filter(o=>o.date===todayISO());
+  else if(f==='pending') list=list.filter(o=>o.status!=='done');
+  else if(f==='date'){
     const d=$('orderFilterDate')?.value||'';
     list = d ? list.filter(o=>o.date===d) : [];
   }
@@ -6644,7 +6662,7 @@ document.querySelectorAll('#homeView [data-go]').forEach(card=>card.addEventList
   else if(go==='products') $('tabProductMaster').click();
   else if(go==='lot') $('tabLotRules').click();
   else if(go==='history'){ $('tabBatch').click(); setTimeout(()=>{ if($('printHistoryPanel'))$('printHistoryPanel').style.display='block'; $('printHistoryPanel')?.scrollIntoView({behavior:'smooth',block:'start'}); },120); }
-  else if(go==='printer'){ $('tabBatch').click(); setTimeout(()=>$('printerSettingsPanel')?.scrollIntoView({behavior:'smooth',block:'start'}),120); }
+  else if(go==='printer'){ $('tabBatch').click(); setTimeout(()=>{ const pp=$('prPop'); if(pp) pp.style.display='block'; },120); }
 }));
 function showOp(){clearPopViews();$('opView').style.display='block';$('editorView').style.display='none';if($('productMasterView'))$('productMasterView').style.display='none';if($('lotRuleView'))$('lotRuleView').style.display='none';if($('expRuleView'))$('expRuleView').style.display='none';if($('mfgRuleView'))$('mfgRuleView').style.display='none';if($('varRuleView'))$('varRuleView').style.display='none';if($('freePrintView'))$('freePrintView').style.display='none';document.body.classList.remove('editing');if($('tabProductMaster'))$('tabProductMaster').classList.remove('active');if($('tabLotRules'))$('tabLotRules').classList.remove('active');if($('tabExpRules'))$('tabExpRules').classList.remove('active');if($('tabFreePrint'))$('tabFreePrint').classList.remove('active');}
 async function autoSaveLabelWorkBeforeLeaving(){
@@ -12264,6 +12282,14 @@ function stfEnsureButton(){ const h=document.querySelector('#norooPanel h2'); if
   h.insertAdjacentHTML('beforeend','<button type="button" class="btn btn-primary auto" id="stfOpenBtn" style="float:right;padding:5px 10px;font-size:12.5px;">📋 자재 현품표</button>');
   $('stfOpenBtn').addEventListener('click',stfOpen); }
 stfEnsureButton();
+
+/* v4.47 화면 배치: 프린터 설정 팝업 · 선택한 작업 카드 · 로트 검색 */
+$('prBarSearch')?.addEventListener('click',()=>$('zebraRefreshBtn')?.click());
+$('prBarToggle')?.addEventListener('click',e=>{ e.stopPropagation(); const p=$('prPop'); if(p) p.style.display=p.style.display==='none'?'block':'none'; });
+document.addEventListener('click',e=>{ const p=$('prPop'); if(p&&p.style.display!=='none'&&!e.target.closest('#prBar')) p.style.display='none'; });
+{ const _rap=refreshActiveOrderPanel; window.refreshActiveOrderPanel=refreshActiveOrderPanel=function(){ const r=_rap.apply(this,arguments); try{ $('jobCard')?.classList.toggle('noSel',!activeOrder()); }catch(e){} return r; }; }
+try{ $('jobCard')?.classList.toggle('noSel',!activeOrder()); }catch(e){}
+{ let t=null; $('orderLotSearch')?.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>renderOrderList(),200); }); }
 window.KSA_BSO_SYNC=bsSyncWorkOrders;
 (async()=>{ try{ await window.KSA_DB_PROMISE; }catch(e){} setTimeout(()=>bsSyncWorkOrders(true),3000); setInterval(()=>{ if(!document.hidden) bsSyncWorkOrders(true); },60000); })();
 </script>
