@@ -886,6 +886,27 @@ body.view-pallet #palletView{display:block;}
 /* 작업자 모드 프레스일지: LOT 입력·순번 칸 없음, 열 너비 조절 없이 화면 너비에 맞춤 */
 body:not(.admin-mode) #plBody .plRz{display:none!important;}
 body:not(.admin-mode) #plSumCtl{display:none!important;}
+/* 마스터 다운로드 · 업로드 · 자재 현품표 */
+.mxBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+#mxModal,#stfModal{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:9999;}
+#mxModal .card{background:#fff;border-radius:14px;padding:18px;width:min(980px,96vw);max-height:92vh;overflow:auto;}
+#mxModal h3{margin:0 0 4px;} #mxModal .sub{font-size:12px;color:#6b7280;margin:4px 0;}
+.mxTbl{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0;} .mxTbl th,.mxTbl td{border:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top;} .mxTbl th{background:#f3f6fb;}
+.mxNames{max-height:160px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;} .mxNames span{font-size:11.5px;border-radius:6px;padding:1px 6px;background:#eef4ff;} .mxNames span.c{background:#fff7e6;}
+.mxNote{font-size:12.5px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;line-height:1.6;}
+#mxModal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;} #mxModal .acts button{border:0;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer;background:#eef2f7;} #mxApply{background:var(--mes-blue,#1d4ed8)!important;color:#fff;}
+#stfModal .card{background:#fff;border-radius:14px;padding:14px 16px;width:min(1180px,98vw);height:94vh;display:flex;flex-direction:column;}
+.stfHead{display:flex;justify-content:space-between;align-items:center;} .stfHead h3{margin:0;} .stfHead .x{border:0;background:#eef2f7;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:800;}
+.stfGrid{display:grid;grid-template-columns:330px 1fr;gap:14px;min-height:0;flex:1;margin-top:8px;}
+.stfForm{overflow:auto;padding-right:4px;} .stfForm label{display:block;font-size:12px;font-weight:800;margin:7px 0 3px;} .stfForm label code{font-size:10.5px;color:#6b7280;font-weight:600;}
+.stfForm input,.stfForm select{width:100%;padding:7px 9px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;} .stfRow{display:flex;gap:6px;} .stfRow input{flex:0 0 140px;}
+.stfList{display:flex;flex-direction:column;gap:3px;margin-top:4px;} .stfList button{text-align:left;border:1px solid #e5e7eb;background:#f8fafc;border-radius:7px;padding:5px 8px;font-size:12.5px;cursor:pointer;}
+.stfPrevWrap{overflow:auto;background:#e5e7eb;border-radius:10px;padding:12px;} #stfPrev{transform:scale(.62);transform-origin:top left;width:210mm;}
+#stfPrev .stfSheet{background:#fff;width:210mm;height:297mm;padding:10mm;box-shadow:0 2px 10px rgba(0,0,0,.15);font-family:'Noto Sans KR','Malgun Gothic',sans-serif;}
+#stfPrev .stfSheet h1{text-align:center;font-size:22pt;margin:2mm 0 6mm;} #stfPrev table{width:100%;border-collapse:collapse;table-layout:fixed;} #stfPrev th,#stfPrev td{border:1.2px solid #000;padding:1mm 2mm;vertical-align:middle;}
+#stfPrev th{width:52mm;text-align:center;font-size:12pt;background:#f3f4f6;} #stfPrev th.y{background:#fff200;} #stfPrev th small{display:block;font-size:8pt;font-weight:500;color:#333;} #stfPrev td{font-weight:700;} #stfPrev tr.gap td{border-left:0;border-right:0;padding:0;}
+@media (max-width:820px){.stfGrid{grid-template-columns:1fr;} #stfPrev{transform:scale(.42);}}
+
 /* 잔량 이어받기 */
 .plCarryBox:empty{display:none;}
 table.plTable td.wr{position:relative;} td.wr>.plCarryBox{position:absolute;left:2px;right:2px;bottom:2px;z-index:1;} .ppBox>.plCarryBox{margin-bottom:4px;}
@@ -12067,6 +12088,156 @@ async function bsSyncWorkOrders(silent){
   }catch(e){ console.warn('배합 → 라벨 작업지시 연동 실패',e); if(!silent) flash('배합 작업지시 연동 실패: '+(e.message||e),true); return 0; }
   finally{ BSO_BUSY=false; }
 }
+
+/* ===== 마스터 다운로드 · 업로드 (v4.45) =====
+   마스터 > 라벨: [📥 마스터 다운로드] 지금 DB의 라벨 서식·라벨 마스터·제품마스터·규칙을 JSON 1개로 받기 (MES 내보내기와 같은 형식)
+                 [📤 마스터 업로드] 같은 형식 파일을 올리면 → 비교(새로 추가 / 다른 것 / 같은 것) → 고른 것만 반영 (반영 전 지금 마스터 자동 다운로드 = 백업) */
+const MX_KEYS=['ksa-label-layouts-master-v30','ksa-label-master-v472','ksa-label-master-deleted-v4115','ksa-custom-products-v43','ksa-deleted-master-product-ids-v4115','ksa-lot-rules-v41','ksa-exp-rules-v1','ksa-mfg-rules-v1','ksa-custom-vars-v1','ksa-var-labels-v1','ksa-pack-types-v1','ksa-shiptag-forms-v1'];
+const MX_NAME={'ksa-label-layouts-master-v30':'라벨 서식 (크기·위치·글꼴·로고)','ksa-label-master-v472':'라벨 마스터','ksa-label-master-deleted-v4115':'삭제한 라벨 목록','ksa-custom-products-v43':'제품마스터 (라벨 연결 포함)','ksa-deleted-master-product-ids-v4115':'삭제한 제품 목록','ksa-lot-rules-v41':'LOT 규칙','ksa-exp-rules-v1':'유효기한 규칙','ksa-mfg-rules-v1':'제조일자 규칙','ksa-custom-vars-v1':'사용자 변수','ksa-var-labels-v1':'변수 이름','ksa-pack-types-v1':'포장재','ksa-shiptag-forms-v1':'자재 현품표 서식'};
+const MX_DEF_OFF=new Set(['ksa-label-master-deleted-v4115','ksa-deleted-master-product-ids-v4115']);   // 삭제 목록은 기본 반영 안 함 (지금 쓰는 항목이 숨겨질 수 있음)
+function mxId(key,x,k){ if(key==='ksa-label-layouts-master-v30'||key==='ksa-var-labels-v1'&&!Array.isArray(x)) return k;
+  if(x==null||typeof x!=='object') return String(x);
+  if(key==='ksa-label-master-v472') return x.labelCode||x.layoutKey||JSON.stringify(x);
+  if(key==='ksa-custom-products-v43') return x.masterId||(x.code+'|'+(x.fullName||x.name||''));
+  if(key==='ksa-custom-vars-v1') return x.key||x.id||JSON.stringify(x);
+  return x.id||x.key||x.code||JSON.stringify(x); }
+function mxName(key,x,id){ if(x&&typeof x==='object'){ if(key==='ksa-label-master-v472') return `${x.labelCode||''} ${x.labelName||''}`; if(key==='ksa-custom-products-v43') return `${x.code||''} ${x.fullName||x.name||''}`; return x.name||x.label||id; } return id; }
+function mxItems(key,v){ if(v==null) return new Map(); const M=new Map();
+  if(Array.isArray(v)) v.forEach(x=>M.set(mxId(key,x),x)); else if(typeof v==='object') Object.entries(v).forEach(([k,x])=>M.set(k,x)); return M; }
+async function mxReadAll(){ const out={}; for(const k of MX_KEYS){ try{ const raw=await storeGet(k); if(raw!=null&&raw!=='') out[k]=JSON.parse(raw); }catch(e){ throw new Error(`${MX_NAME[k]||k} 읽기 실패: ${e.message||e}`); } } return out; }
+function mxDownloadObj(obj,name){ const b=new Blob([JSON.stringify(obj)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+async function mxDownload(tag){
+  try{ const data=await mxReadAll(); const ymd=todayISO().replace(/-/g,'');
+    mxDownloadObj({app:'KSA 라벨 출력 시스템',version:'v4.45',exportedAt:new Date().toISOString(),source:window.KSA_DB_READY?'shared-db':'local',keys:Object.keys(data),data},`${tag||'라벨마스터'}_${ymd}.json`);
+    flash(`마스터 다운로드 · ${Object.keys(data).length}개 항목`); return true;
+  }catch(e){ flash('마스터 다운로드 실패: '+(e.message||e),true); return false; } }
+let MX_UP=null;
+async function mxUpload(file){
+  if(!file) return; if(!isAdmin){ flash('관리자 모드에서만 업로드할 수 있습니다',true); return; }
+  let J; try{ J=JSON.parse(await file.text()); }catch(e){ flash('JSON 파일이 아닙니다',true); return; }
+  const inc=J&&J.data&&typeof J.data==='object'?J.data:null; if(!inc){ flash('마스터 파일 형식이 아닙니다 (data 없음)',true); return; }
+  let cur; try{ cur=await mxReadAll(); }catch(e){ flash(e.message,true); return; }
+  const rows=[];
+  Object.keys(inc).forEach(k=>{ if(!MX_KEYS.includes(k)) return;
+    const A=mxItems(k,cur[k]), B=mxItems(k,inc[k]), add=[], chg=[]; let same=0;
+    B.forEach((x,id)=>{ if(!A.has(id)) add.push(id); else if(JSON.stringify(A.get(id))!==JSON.stringify(x)) chg.push(id); else same++; });
+    rows.push({k,A,B,add,chg,same,onlyCur:[...A.keys()].filter(id=>!B.has(id)).length,isObj:inc[k]&&!Array.isArray(inc[k])&&typeof inc[k]==='object'}); });
+  const skipped=Object.keys(inc).filter(k=>!MX_KEYS.includes(k));
+  MX_UP={file:file.name,J,cur,inc,rows};
+  $('mxModal')?.remove();
+  const m=document.createElement('div'); m.id='mxModal';
+  const list=(r,ids,cls)=>ids.length?`<details><summary>${ids.length}건 보기</summary><div class="mxNames">${ids.slice(0,300).map(id=>`<span class="${cls}">${escapeHtml(mxName(r.k,r.B.get(id),id))}</span>`).join('')}${ids.length>300?` …외 ${ids.length-300}건`:''}</div></details>`:'';
+  m.innerHTML=`<div class="card"><h3>📤 마스터 업로드 · 비교</h3><div class="sub">${escapeHtml(file.name)} · ${escapeHtml(J.app||'')} ${escapeHtml(J.version||'')} · ${escapeHtml(String(J.exportedAt||'').replace('T',' ').slice(0,16))}</div>
+    <table class="mxTbl"><tr><th>항목</th><th>새로 추가</th><th>다른 것 (교체)</th><th>같음</th><th>지금만 있음</th></tr>
+    ${rows.map((r,i)=>`<tr><td><b>${escapeHtml(MX_NAME[r.k]||r.k)}</b></td>
+      <td>${r.add.length?`<label><input type="checkbox" data-mxadd="${i}"${MX_DEF_OFF.has(r.k)?'':' checked'}> ${r.add.length}건 추가</label>${list(r,r.add,'a')}`:'-'}</td>
+      <td>${r.chg.length?`<label><input type="checkbox" data-mxchg="${i}"> ${r.chg.length}건 파일 값으로 교체</label>${list(r,r.chg,'c')}`:'-'}</td>
+      <td>${r.same}</td><td>${r.onlyCur||'-'}<br><small>(그대로 둠)</small></td></tr>`).join('')}</table>
+    ${skipped.length?`<div class="sub">이 앱에서 쓰지 않는 항목은 건너뜀: ${skipped.map(escapeHtml).join(', ')}</div>`:''}
+    <div class="mxNote">· <b>다른 것(교체)</b>은 체크한 경우에만 업로드 파일 값으로 바꿉니다. 체크하지 않으면 지금 값을 그대로 둡니다.<br>· 반영 전에 지금 마스터를 <b>자동으로 다운로드(백업)</b>합니다. 문제가 있으면 그 파일을 다시 업로드하면 됩니다.<br>· 반영 후 화면을 새로 불러옵니다. 다른 기기도 새로고침해 주세요.</div>
+    <div class="acts"><button type="button" id="mxCancel">취소</button><button type="button" id="mxApply">선택한 것 반영</button></div></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click',e=>{ if(e.target===m||e.target.id==='mxCancel') m.remove(); });
+  m.querySelector('#mxApply').addEventListener('click',mxApply);
+}
+async function mxApply(){
+  const m=$('mxModal'), U=MX_UP; if(!m||!U) return;
+  const pick=U.rows.map((r,i)=>({r,add:!!m.querySelector(`[data-mxadd="${i}"]`)?.checked,chg:!!m.querySelector(`[data-mxchg="${i}"]`)?.checked})).filter(x=>(x.add&&x.r.add.length)||(x.chg&&x.r.chg.length));
+  if(!pick.length){ flash('반영할 항목을 체크하세요',true); return; }
+  const n=pick.reduce((a,x)=>a+(x.add?x.r.add.length:0)+(x.chg?x.r.chg.length:0),0);
+  if(!confirm(`${pick.length}개 항목 · ${n}건을 반영합니다. 지금 마스터는 먼저 백업 파일로 내려받습니다. 계속할까요?`)) return;
+  if(!(await mxDownload('라벨마스터_백업'))){ if(!confirm('백업 다운로드에 실패했습니다. 그래도 반영할까요?')) return; }
+  const btn=m.querySelector('#mxApply'); btn.disabled=true; btn.textContent='반영 중…';
+  try{
+    for(const {r,add,chg} of pick){
+      const curV=U.cur[r.k], incV=U.inc[r.k];
+      let out;
+      if(r.isObj||(!Array.isArray(curV)&&curV&&typeof curV==='object')){ out={...(curV||{})}; r.B.forEach((x,id)=>{ if((add&&r.add.includes(id))||(chg&&r.chg.includes(id))) out[id]=x; }); }
+      else{ out=Array.isArray(curV)?curV.slice():[]; const idx=new Map(out.map((x,i)=>[mxId(r.k,x),i]));
+        r.B.forEach((x,id)=>{ if(chg&&r.chg.includes(id)&&idx.has(id)) out[idx.get(id)]=x; else if(add&&r.add.includes(id)&&!idx.has(id)){ out.push(x); idx.set(id,out.length-1); } }); }
+      await storeSet(r.k,JSON.stringify(out));
+    }
+    try{ auditAppend([{id:'A'+Date.now().toString(36),t:new Date().toISOString(),who:(typeof palWho==='function'?palWho():''),type:'마스터',src:U.file,reason:'마스터 업로드',from:'',to:pick.map(x=>`${MX_NAME[x.r.k]} ${x.add?'+'+x.r.add.length:''}${x.chg?' 교체'+x.r.chg.length:''}`).join(', ')}]); }catch(e){}
+    flash(`마스터 업로드 반영 · ${n}건 — 화면을 새로 불러옵니다`); setTimeout(()=>location.reload(),1200);
+  }catch(e){ btn.disabled=false; btn.textContent='선택한 것 반영'; flash('반영 실패: '+(e.message||e),true); }
+}
+function mxEnsureButtons(){
+  const hero=document.querySelector('#labelMasterScreen .labelMasterHero'); if(!hero||hero.querySelector('.mxBtns')) return;
+  const b=document.createElement('div'); b.className='mxBtns adminOnly';
+  b.innerHTML='<button type="button" class="btn btn-ghost auto" id="mxDown">📥 마스터 다운로드</button><button type="button" class="btn btn-primary auto" id="mxUpBtn">📤 마스터 업로드</button><input type="file" id="mxFile" accept=".json,application/json" style="display:none">';
+  hero.appendChild(b);
+  b.querySelector('#mxDown').addEventListener('click',()=>mxDownload());
+  b.querySelector('#mxUpBtn').addEventListener('click',()=>{ const f=b.querySelector('#mxFile'); f.value=''; f.click(); });
+  b.querySelector('#mxFile').addEventListener('change',e=>mxUpload(e.target.files&&e.target.files[0]));
+}
+{ const _sl=showLabelMasterScreen; window.showLabelMasterScreen=showLabelMasterScreen=function(){ const r=_sl.apply(this,arguments); try{ mxEnsureButtons(); }catch(e){} return r; }; }
+
+/* ===== 자재 현품표 (v4.45 · 출고라벨) =====
+   서식 = ksa-shiptag-forms-v1 (MES 「자재 현품표 기본 (PV-103 · PV-106A · PV-106B)」) · A4 1장에 1개
+   변수: {CODE} {NAME} {SPEC} {UNIT} {TOTAL_QTY} {PROD_DATE} {EXP_DATE} {LOT} {SUPPLIER} {RECV_DATE} */
+const STF_KEY='ksa-shiptag-forms-v1';
+const STF_DEFAULT=[{"id":"STF1","name":"자재 현품표 기본 (PV-103 · PV-106A · PV-106B)","rows":[{"h":9,"eng":"Code","kind":"var","size":12.5,"align":"center","label":"코드","value":"{CODE}","yellow":true},{"h":12,"eng":"Name","kind":"var","size":12.5,"align":"center","label":"품명","value":"{NAME}","yellow":true},{"h":9,"eng":"Specification","kind":"var","size":12.5,"align":"center","label":"규격","value":"{SPEC}","yellow":true},{"h":9,"eng":"Unit","kind":"var","size":12.5,"align":"center","label":"단위","value":"{UNIT}","yellow":true},{"h":9,"eng":"Quantity","kind":"var","size":12.5,"align":"center","label":"총수량","value":"{TOTAL_QTY}","yellow":true},{"h":9,"eng":"Production date","kind":"var","size":12.5,"align":"center","label":"제조일","value":"{PROD_DATE}","yellow":true},{"h":9,"eng":"Expire date","kind":"var","size":12.5,"align":"center","label":"유효기간","value":"{EXP_DATE}","yellow":true},{"h":9,"eng":"LOT No","kind":"var","size":12.5,"align":"center","label":"로트번호","value":"{LOT}","yellow":true},{"h":3,"eng":"","kind":"gap","size":12.5,"align":"center","label":"","value":"","yellow":false},{"h":9,"eng":"Supplier","kind":"var","size":12.5,"align":"center","label":"공급사","value":"{SUPPLIER}","yellow":true},{"h":9,"eng":"Receiving date","kind":"var","size":12.5,"align":"center","label":"입고일","value":"{RECV_DATE}","yellow":false},{"h":12,"eng":"Q'ty (Warehouse → Production)","kind":"blank","size":12.5,"align":"center","label":"생산출고","value":"","yellow":false},{"h":12,"eng":"Q'ty (Production → Warehouse)","kind":"blank","size":12.5,"align":"center","label":"생산반입","value":"","yellow":false},{"h":20,"eng":"Remarks","kind":"blank","size":12.5,"align":"center","label":"비고","value":"","yellow":false},{"h":20,"eng":"Result","kind":"blank","size":12.5,"align":"center","label":"검사결과","value":"","yellow":false},{"h":12,"eng":"Defect type","kind":"blank","size":12.5,"align":"center","label":"불량명","value":"","yellow":false}],"paper":{"size":"A4","margin":10,"perSheet":1},"title":"자재 현품표(ITEM INFORMATION)","isDefault":true}];
+let STF_FORMS=null;
+async function stfLoad(){ if(STF_FORMS) return STF_FORMS; try{ const raw=await storeGet(STF_KEY); const v=raw?JSON.parse(raw):null; STF_FORMS=Array.isArray(v)&&v.length?v:JSON.parse(JSON.stringify(STF_DEFAULT)); }catch(e){ STF_FORMS=JSON.parse(JSON.stringify(STF_DEFAULT)); } return STF_FORMS; }
+const STF_VARS=[['CODE','코드'],['NAME','품명'],['SPEC','규격'],['UNIT','단위'],['TOTAL_QTY','총수량'],['PROD_DATE','제조일'],['EXP_DATE','유효기간'],['LOT','로트번호'],['SUPPLIER','공급사'],['RECV_DATE','입고일']];
+function stfFill(t,V){ return String(t||'').replace(/\{([A-Z_]+)\}/g,(a,k)=>V[k]!=null?V[k]:''); }
+function stfSheetHtml(F,V){
+  const rows=(F.rows||[]).map(r=>{ const h=`height:${+r.h||9}mm`;
+    if(r.kind==='gap') return `<tr class="gap" style="${h}"><td colspan="2"></td></tr>`;
+    const val=r.kind==='var'?escapeHtml(stfFill(r.value,V)):(r.kind==='static'?escapeHtml(r.value||''):'');
+    return `<tr style="${h}"><th class="${r.yellow?'y':''}"><b>${escapeHtml(r.label||'')}</b>${r.eng?`<small>${escapeHtml(r.eng)}</small>`:''}</th><td style="font-size:${+r.size||12.5}pt;text-align:${r.align||'center'}">${val}</td></tr>`; }).join('');
+  return `<div class="stfSheet"><h1>${escapeHtml(F.title||'자재 현품표')}</h1><table>${rows}</table></div>`;
+}
+const STF_CSS=`@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;color:#000}
+.stfSheet{width:210mm;height:297mm;padding:10mm;page-break-after:always;overflow:hidden}.stfSheet:last-child{page-break-after:auto}
+.stfSheet h1{text-align:center;font-size:22pt;margin:2mm 0 6mm;letter-spacing:1px}
+.stfSheet table{width:100%;border-collapse:collapse;table-layout:fixed}.stfSheet th,.stfSheet td{border:1.2px solid #000;padding:1mm 2mm;vertical-align:middle;word-break:break-all}
+.stfSheet th{width:52mm;text-align:center;font-size:12pt;background:#f3f4f6}.stfSheet th.y{background:#fff200}.stfSheet th small{display:block;font-size:8pt;font-weight:500;color:#333}
+.stfSheet td{font-weight:700}.stfSheet tr.gap td{border-left:0;border-right:0;padding:0}`;
+function stfVals(){ const V={}; STF_VARS.forEach(([k])=>{ V[k]=($('stf_'+k)?.value||'').trim(); }); return V; }
+function stfPreview(){ const F=(STF_FORMS||[])[+($('stfForm')?.value||0)]||STF_DEFAULT[0]; const pv=$('stfPrev'); if(pv) pv.innerHTML=stfSheetHtml(F,stfVals()); }
+function stfFromProduct(p){ if(!p) return; const nm=p.fullName||p.name||p.shortName||'';
+  const set=(k,v)=>{ const el=$('stf_'+k); if(el) el.value=v??''; };
+  set('CODE',p.code||''); set('NAME',nm); set('SPEC',[p.kg>0?`${p.kg}KG`:'',p.volume>0?`${p.volume}L`:''].filter(Boolean).join(' / ')); set('UNIT',palUnitFor(p.code,nm)); }
+function stfFromOrder(o){ if(!o) return; let p=null; try{ p=resolveOrderProduct(o); }catch(e){} stfFromProduct(p||{code:o.productCode,name:o.productName});
+  let lot=o.customLot||''; try{ lot=lot||String(computeLotInfo(o,1).lot||''); }catch(e){}
+  const set=(k,v)=>{ const el=$('stf_'+k); if(el) el.value=v??''; };
+  const n=Math.max(1,Math.round(+o.batchDrums||1)); set('LOT',lot); set('PROD_DATE',o.date||''); set('TOTAL_QTY',`${n} ${palUnitFor(o.productCode,o.productName)}`);
+  try{ const ex=computeExpiryDate(o,p,getExpRuleById(getProductExpRuleId(p))); if(ex) set('EXP_DATE',`${ex.getFullYear()}-${pad2(ex.getMonth()+1)}-${pad2(ex.getDate())}`); }catch(e){} }
+async function stfOpen(){
+  await stfLoad(); $('stfModal')?.remove();
+  const m=document.createElement('div'); m.id='stfModal'; const d=todayISO();
+  const sup=(()=>{ try{ return localStorage.getItem('ksa-stf-supplier')||'TOPSEAL'; }catch(e){ return 'TOPSEAL'; } })();
+  m.innerHTML=`<div class="card"><div class="stfHead"><h3>📋 자재 현품표</h3><button type="button" class="x" id="stfClose">✕</button></div>
+   <div class="stfGrid"><div class="stfForm">
+    <label>서식</label><select id="stfForm">${STF_FORMS.map((f,i)=>`<option value="${i}"${f.isDefault?' selected':''}>${escapeHtml(f.name||f.title||('서식 '+(i+1)))}</option>`).join('')}</select>
+    <label>작업지시에서 불러오기</label><div class="stfRow"><input type="date" id="stfDate" value="${d}"><select id="stfOrder"></select></div>
+    <label>또는 제품 검색</label><input type="text" id="stfProdQ" placeholder="품목코드 · 품목명"><div id="stfProdList" class="stfList"></div>
+    ${STF_VARS.map(([k,l])=>`<label>${l} <code>{${k}}</code></label><input type="${/DATE/.test(k)?'date':'text'}" id="stf_${k}" value="${k==='SUPPLIER'?escapeHtml(sup):(k==='RECV_DATE'?d:'')}">`).join('')}
+    <label>매수</label><input type="number" id="stfCopies" value="1" min="1" max="50">
+    <button type="button" class="btn btn-primary" id="stfPrint" style="margin-top:10px;width:100%">🖨 A4 출력</button>
+   </div><div class="stfPrevWrap"><div id="stfPrev"></div></div></div></div>`;
+  document.body.appendChild(m);
+  const fillOrders=()=>{ const dd=$('stfDate').value; const L=(workOrders||[]).filter(o=>o.date===dd);
+    $('stfOrder').innerHTML=`<option value="">${L.length?`작업지시 선택 (${L.length})`:'이 날 작업지시 없음'}</option>`+L.map(o=>`<option value="${o.id}">${escapeHtml([o.machine,o.productCode,o.customLot||'',o.productName].filter(Boolean).join(' · '))}</option>`).join(''); };
+  fillOrders(); $('stfDate').addEventListener('change',fillOrders);
+  $('stfOrder').addEventListener('change',e=>{ const o=(workOrders||[]).find(x=>String(x.id)===e.target.value); stfFromOrder(o); stfPreview(); });
+  $('stfProdQ').addEventListener('input',e=>{ const q=normalizeProductSearch(e.target.value); const L=q?ALL_PRODUCTS.filter(p=>normalizeProductSearch([p.code,p.fullName,p.name,p.shortName].join(' ')).includes(q)).slice(0,12):[];
+    $('stfProdList').innerHTML=L.map(p=>`<button type="button" data-stfp="${escapeHtml(p.masterId||p.code)}">${escapeHtml(p.code)} · ${escapeHtml(p.fullName||p.name||'')}</button>`).join(''); });
+  $('stfProdList').addEventListener('click',e=>{ const b=e.target.closest('[data-stfp]'); if(!b) return; const p=ALL_PRODUCTS.find(x=>(x.masterId||x.code)===b.dataset.stfp); stfFromProduct(p); $('stfProdList').innerHTML=''; stfPreview(); });
+  m.addEventListener('input',e=>{ if(e.target.id&&/^stf_|stfForm/.test(e.target.id)) stfPreview(); });
+  $('stfForm').addEventListener('change',stfPreview);
+  $('stfClose').addEventListener('click',()=>m.remove());
+  $('stfPrint').addEventListener('click',()=>{ const F=STF_FORMS[+$('stfForm').value]||STF_DEFAULT[0], V=stfVals(), n=Math.max(1,Math.min(50,+$('stfCopies').value||1));
+    try{ localStorage.setItem('ksa-stf-supplier',V.SUPPLIER||''); }catch(e){}
+    const w=window.open('','_blank'); if(!w){ flash('팝업이 막혔습니다. 팝업 허용 후 다시 누르세요',true); return; }
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>자재 현품표 · ${escapeHtml(V.LOT||V.CODE||'')}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet"><style>${STF_CSS}</style></head><body>${Array.from({length:n},()=>stfSheetHtml(F,V)).join('')}<script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close(); });
+  stfPreview();
+}
+function stfEnsureButton(){ const h=document.querySelector('#norooPanel h2'); if(!h||h.querySelector('#stfOpenBtn')) return;
+  h.insertAdjacentHTML('beforeend','<button type="button" class="btn btn-primary auto" id="stfOpenBtn" style="float:right;padding:5px 10px;font-size:12.5px;">📋 자재 현품표</button>');
+  $('stfOpenBtn').addEventListener('click',stfOpen); }
+stfEnsureButton();
 window.KSA_BSO_SYNC=bsSyncWorkOrders;
 (async()=>{ try{ await window.KSA_DB_PROMISE; }catch(e){} setTimeout(()=>bsSyncWorkOrders(true),3000); setInterval(()=>{ if(!document.hidden) bsSyncWorkOrders(true); },60000); })();
 </script>
