@@ -1036,7 +1036,7 @@ const plsN=v=>String(v||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
 /* 작업지시 배치(LOT)별 프레스일지 생산량 · 연결제품 코드별 수량 */
 function plsMatch(o,lots,N,codes){if(!PLS.rows.length)return null;const C=new Set(codes.filter(Boolean));const R=PLS.rows.filter(r=>C.has(r.code)&&r.d>=plsDay(o.date,-1)&&r.d<=plsDay(o.date,1));if(!R.length)return null;
   const used=new Set(),kg=Array(N).fill(null),base={};
-  for(let k=0;k<N;k++){const L=lots[k]||(N===1?lots[0]:'')||'';if(!L)continue;const a=[plsN(L),plsN(erpLotFmt(L))];
+  for(let k=0;k<N;k++){const L=lots[k]||(N===1?lots[0]:'')||'';if(!L&&!(o.label&&o.label.lots&&o.label.lots[k]))continue;const a=[plsN(L),plsN(erpLotFmt(L))];{const LL=((o.label&&o.label.lots)||[])[k];if(LL&&LL.lot&&!/[{_]/.test(LL.lot))a.push(plsN(LL.lot))}
     const ex=R.filter(r=>!used.has(r)&&(a.includes(plsN(r.lot))||plsN(r.lot).startsWith(a[1])&&a[1].length>=8));
     if(ex.length){ex.forEach(r=>used.add(r));kg[k]=ex.reduce((s,r)=>s+(+r.net||0),0);continue}
     const b=plsN(erpLotBase(L));(base[b]=base[b]||[]).push(k)}
@@ -1630,8 +1630,8 @@ function lblLot(pat,c){const d=c.date||today();const Y=d.slice(0,4),Mo=d.slice(5
   return String(pat||'').replace(/\{(\w+)\}/g,(m,k)=>{if(k==='YYYY')return Y;if(k==='YY')return Y.slice(2);if(k==='MM')return Mo;if(k==='DD')return Dd;
     if(k==='M')return String(c.mixer||'').replace(/\D/g,'')||'?';if(k==='BC')return String(c.bc||1);if(k==='BS')return String(c.bs||1).padStart(2,'0');
     if(k==='YCODE'||k==='MCODE'||k==='DCODE'){const LC=lotCodes();const t=k[0];const key=t==='Y'?Y:t==='M'?String(+Mo):String(+Dd);const v=LC[t]&&LC[t][key];return v!=null&&v!==''?String(v):m}
-    if(k==='LOTSEQ')return c.seq!=null?String(c.seq).padStart(+lotCodes().w||3,'0'):m;
-    if(k==='DRUM')return c.drum!=null?String(c.drum):m;const q=/^(INPUT|MANUAL)(\d*)$/.exec(k);if(q){const n=+q[2]||0;const v=String(c.input||'');return v?(n?v.padStart(n,'0').slice(-n):v):'_'.repeat(n||3)}
+    if(k==='LOTSEQ')return c.seq!=null?String(c.seq).padStart(c.seqW||+lotCodes().w||3,'0'):m;
+    if(k==='DRUM')return c.drum!=null?String(c.drum):m;const q=/^(INPUT|MANUAL)(\d*)$/.exec(k);if(q){const n=+q[2]||0;const v=n>=4?String(c.input||'').replace(/\D/g,''):String(c.input||'');return v?(n?v.padStart(n,'0').slice(-n):v):'_'.repeat(n||3)}
     return m})}
 function lotCodeHtml(ro){const LC=lotCodes();const Y0=new Date().getFullYear();const dis=ro?' disabled':'';
   const inp=(t,k)=>`<label style="display:flex;flex-direction:column;gap:2px;font-size:12px;width:62px"><span class="base">${k}</span><input class="num" type="text" maxlength="3" data-lc="${t}|${k}" value="${esc((LC[t]||{})[k]??'')}" style="min-height:36px;padding:4px 6px;text-align:center"${dis}></label>`;
@@ -1652,7 +1652,7 @@ function lblPlan(od,prodCode,lots,bs){const fc=String(od.fcode??(DB.settings.fma
   const useby=+(item&&item.u)||0;const exp=useby?addDays(od.date,useby):'';const fam=(DATA[od.fam]||{}).label||'';const wt=+od.lblWt>0?+od.lblWt:(+(item&&item.k)>0?+item.k:drumCap(fam));const cnt=bs>0&&wt>0?Math.ceil(bs/wt-1e-9):0;
   const base={item,src,ruleId,rule,useby,exp,abbr:item&&item.a&&item.a[0]||'',cust:item&&item.g||'',pat:rule?rule.p:'',lots:[],wt,cnt,name:item&&item.n||''};
   if(!rule)return base;const n=lblInLen(rule.p);const dn=Math.max(1,cnt||+(item&&item.d)||1);
-  const hasSeq=/\{LOTSEQ\}/.test(rule.p);const preP=hasSeq?rule.p.slice(0,rule.p.indexOf('{LOTSEQ}')):'';const seqB={};const nextSeq=c=>{const pre=lblLot(preP,c);if(/\{/.test(pre))return null;if(seqB[pre]==null)seqB[pre]=lotSeqBase(pre,od.editId||'');return ++seqB[pre]};
+  const hasSeq=/\{LOTSEQ\}/.test(rule.p);const fix10=ruleId==='LOT_DOW'||/다우/.test(rule.n||'');/* 다우 라벨 LOT는 꼭 10자리: 순번 자릿수 = 10 − 나머지 */const seqWOf=c=>fix10?Math.max(1,10-lblLot(rule.p.replace('{LOTSEQ}',''),c).length):0;const preP=hasSeq?rule.p.slice(0,rule.p.indexOf('{LOTSEQ}')):'';const seqB={};const nextSeq=c=>{if(fix10)c.seqW=seqWOf(c);const pre=lblLot(preP,c);if(/\{/.test(pre))return null;if(seqB[pre]==null)seqB[pre]=lotSeqBase(pre,od.editId||'');return ++seqB[pre]};
   for(let k=1;k<=N;k++){const il=lots[od.lotUnit==='batch'?k-1:0]||'';let inp=String(od.lblInput||'').trim();if(!inp&&n&&il)inp=String(il).replace(/\D/g,'').slice(-n);
     const c={date:od.date,mixer:od.mixer,bs:N,bc:k,input:inp};const drums=/\{DRUM\}/.test(rule.p)?Array.from({length:dn},(_,i)=>{const cc={...c,drum:i+1};if(hasSeq)cc.seq=nextSeq(cc);return lblLot(rule.p,cc)}):null;
     const c1={...c};if(hasSeq&&!drums)c1.seq=nextSeq(c1);base.lots.push({bc:k,own:il,lot:drums?drums[0]:lblLot(rule.p,c1),drums})}
