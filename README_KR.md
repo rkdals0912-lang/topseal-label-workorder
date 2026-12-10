@@ -1,10 +1,20 @@
-# 탑씰 라벨 출력 시스템 (KSA Label Print) v4.33
+# 탑씰 라벨 출력 시스템 (KSA Label Print) v4.35
 
 PC·모바일 공용 웹앱입니다. 생산계획 → 라벨 작업지시 → 라벨 출력 → 프레스일지 → 파레트·현품표까지 한 화면 흐름으로 처리합니다.
 데이터는 Supabase(공유 DB)에 저장되고, 설정이 없으면 브라우저 localStorage로 동작합니다.
 
-- 주소: https://rkdals0912-lang.github.io/-/
+- 주소: https://rkdals0912-lang.github.io/topseal-label-workorder/
 - 관리자 PIN: `1384` (화면 잠금용. 실제 보안이 필요하면 사내 로그인 연동 권장)
+
+## 배합 작업지시 통합 (v4.35)
+- 한 주소에서 두 화면을 씁니다. 화면 맨 위 검은 줄의 **[배합 작업지시] / [라벨 출력]** 으로 오갑니다.
+  - 라벨 출력: https://rkdals0912-lang.github.io/topseal-label-workorder/
+  - 배합 작업지시: https://rkdals0912-lang.github.io/topseal-label-workorder/batch/ (`batch/index.html`, `batch/config.js` = 배합용 Supabase)
+- **연동**: 관리자 모드에서 일괄 출력을 열거나 생산 계획 [새로고침]을 누르면, 배합 작업지시에서 확정한 작업지시(미확정·취소 제외, 최근 7일 이후)가 생산 계획 표에 자동으로 들어옵니다.
+  - 같은 작업지시는 다시 가져와도 새로 생기지 않고 갱신(`extId = BS-작업지시ID`)
+  - 넘어오는 값: 생산일 · 근무조 · 설비(=믹서 번호) · 품목코드(완제품 코드 우선) · 제품명 · 배치 수 · 배치별 드럼 수(배합 앱 라벨 LOT 기준) · 배치 크기(생산계획 kg ÷ 배치 수) · 현장알림
+  - 배합 쪽에서 취소된 작업지시는, 아직 라벨 작업지시를 만들지 않은 경우에만 생산 계획에서 지웁니다.
+- 배합 앱을 고친 뒤에는 `batch/index.html` 만 바꿔 올리면 됩니다(맨 위 검은 줄 코드가 `<body>` 바로 뒤에 있어야 화면 전환 버튼이 보임).
 
 ## 파일 구성
 
@@ -24,7 +34,7 @@ PC·모바일 공용 웹앱입니다. 생산계획 → 라벨 작업지시 → �
 5. `i18n.js`
 
 ## 배포 (GitHub Pages)
-저장소에 로그인한 계정(쓰기 권한 필요)으로 https://github.com/rkdals0912-lang/-/upload/main 에 바뀐 파일을 올리고 Commit 하면 1~2분 뒤 반영됩니다.
+저장소에 로그인한 계정(쓰기 권한 필요)으로 https://github.com/rkdals0912-lang/topseal-label-workorder/upload/main 에 바뀐 파일을 올리고 Commit 하면 1~2분 뒤 반영됩니다.
 
 ## 주요 기능
 
