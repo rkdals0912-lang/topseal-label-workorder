@@ -10883,8 +10883,25 @@ async function plSaveCols(ids){
   });
 })();
 
+/* 공유 DB를 새로 연결했을 때(빈 DB): 이 기기에만 저장돼 있던 데이터를 DB에 올린다 · DB에 이미 있는 키는 건드리지 않음 */
+async function ksaSeedFromLocal(){
+  if(!window.KSA_DB_READY||!window.ksaSupabase) return 0;
+  const SKIP=/^ksa-(edzoom|pal-form|pal-increm|pal-type|pb-collapsed|pl-colw|preview-rotation|printer-settings|zb-dev|master-last|pl-shift)/;
+  const flag='ksa-seeded:'+((window.KSA_CONFIG||{}).SUPABASE_URL||''); try{ if(localStorage.getItem(flag)) return 0; }catch(e){ return 0; }
+  try{
+    const {data,error}=await window.ksaSupabase.from('ksa_app_state').select('key'); if(error) throw error;
+    const have=new Set((data||[]).map(r=>r.key)); let n=0;
+    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!k||!k.startsWith('ksa-')||SKIP.test(k)||have.has(k)) continue;
+      const v=localStorage.getItem(k); let j; try{ j=JSON.parse(v); }catch(_){ continue; }
+      const {error:e2}=await window.ksaSupabase.from('ksa_app_state').upsert({key:k,value_json:j,updated_at:new Date().toISOString()},{onConflict:'key'}); if(!e2) n++; }
+    localStorage.setItem(flag,new Date().toISOString());
+    if(n) try{ flash(`이 기기에 있던 데이터 ${n}건을 공유 DB에 올렸습니다`); }catch(_){}
+    return n;
+  }catch(e){ console.warn('local→DB seed',e); return 0; }
+}
 async function initApp(){
   try{await window.KSA_DB_PROMISE;}catch(e){}
+  try{ await ksaSeedFromLocal(); }catch(e){}
   const dbBadge=$('dbStatus');
   if(dbBadge){
     if(window.KSA_DB_READY){
@@ -10896,6 +10913,8 @@ async function initApp(){
       dbBadge.style.background=window.KSA_DB_ERROR?'#fdecea':'#fff4e2';
       dbBadge.style.color=window.KSA_DB_ERROR?'var(--danger)':'var(--amber)';
       dbBadge.title=(window.KSA_DB_ERROR||'config.js의 Supabase 설정을 확인하세요.')+' | build v4.11.6 · 클릭하면 재시도';
+      // 연결이 안 되면 30초마다 조용히 다시 시도 → 붙으면 공유 데이터로 새로고침
+      if(!window.__ksaDbRetry) window.__ksaDbRetry=setInterval(async()=>{ if(window.KSA_DB_READY) return; try{ if(await initKsaSupabase(false)){ clearInterval(window.__ksaDbRetry); flash('공유 DB 연결됨 · 새로고침합니다'); setTimeout(()=>location.reload(),1200); } }catch(e){} },30000);
     }
     dbBadge.style.cursor='pointer';
     dbBadge.onclick=()=>window.retryKsaDb&&window.retryKsaDb();
@@ -10916,6 +10935,22 @@ async function initApp(){
 }
 setupSeparatedLabelScreens();
 initApp();
+/* ===== 전용 링크: ?only=presslog (프레스일지만) · ?only=noroo (출고라벨만) — 홈 · 다른 메뉴 숨김 (화면만 가리는 방식) ===== */
+(function onlyMode(){
+  const raw=new URLSearchParams(location.search).get('only'); if(!raw) return;
+  const go={presslog:'presslog',press:'presslog',noroo:'noroo',ship:'noroo','출고라벨':'noroo'}[String(raw).toLowerCase()]||null; if(!go) return;
+  window.KSA_ONLY=go; document.body.classList.add('only-mode','only-'+go);
+  const st=document.createElement('style'); st.textContent=`body.only-mode #homeView,body.only-mode #homeBtn,body.only-mode #workspaceNav,body.only-mode #masterSubNav,body.only-mode #tsNav{display:none!important}
+  body.only-mode .rolebar .cur{display:none}`; document.head.appendChild(st);
+  const T={presslog:'프레스일지',noroo:'출고라벨'}[go]; document.title=T+' 전용 · '+document.title;
+  const open=async()=>{ try{ await window.KSA_DB_PROMISE; }catch(e){}
+    if(go==='presslog'){ await showPressLogView(); }
+    else{ openWorkspace(); $('tabBatch').click(); setNorooMode(true); }
+    const pill=$('rolePill'); if(pill&&!document.getElementById('onlyTag')) pill.insertAdjacentHTML('beforebegin',`<span id="onlyTag" class="pill" style="background:#1f3a68;color:#fff;">${T} 전용</span>`); };
+  setTimeout(open,700);
+  // 홈으로 가는 동작이 생기면 다시 전용 화면으로
+  const _home=showHome; window.showHome=function(){ _home(); setTimeout(open,50); };
+})();
 
 applyHomePerms();
 setTimeout(showHome,0);
@@ -11335,8 +11370,8 @@ function palRenderDock(){
     const K=new Set((window.PL_SUM_KEYS||[]).flat());
     const done=PAL.pallets.filter(p=>p.status!=='open'&&[...(p.items||[]),...(p.shipped||[])].some(x=>K.has(x.key))).slice(0,30);
     const zbOn=!!(typeof ZB!=='undefined'&&ZB.ch&&ZB.dev&&ZB.dev.gatt&&ZB.dev.gatt.connected);
-    const doneHtml=done.length?`<table class="palDone"><tr><th>파레트</th><th>상태</th><th>품목</th><th>LOT</th><th>수량</th><th>출력</th><th></th></tr>${done.map(p=>{ const t=palTotals(p), lots=[...new Set([...(p.items||[]),...(p.shipped||[])].map(x=>x.lot))]; return `<tr><td><b>${palEsc(p.id)}</b></td><td>${palEsc(PAL_ST[p.status]||p.status)}${p.reissue?` · 재발행 ${p.reissue}차`:''}</td><td>${palEsc(palProduct(p).product)}</td><td class="lt">${lots.map(palEsc).join(', ')}</td><td>${t.pails}${palEsc(palUnit(p))}</td><td>${p.printCount||0}회</td><td class="ac"><button type="button" class="g" data-palpreview="${palEsc(p.id)}">미리보기</button><button type="button" data-palprint="${palEsc(p.id)}">재출력</button><button type="button" data-pala4="${palEsc(p.id)}">A4</button>${p.status==='closed'?`<button type="button" class="r" data-palreopen="${palEsc(p.id)}">마감 취소</button>`:''}</td></tr>`; }).join('')}</table>`:'';
-    dock.innerHTML=`<div class="psHead"><b>▦ 파레트 담기</b><span>요약 표 [🛒 담기] → 수량 조정 → [담고 마감 · 현품표 출력] · 남은 수량은 다음 파레트로</span><span class="stPill zbBtStateX ${zbOn?'done':'err'}">${zbOn?'프린터 연결됨':'프린터 미연결'}</span><label class="psRem" title="⚖ 잔량(1개 미만) 또는 작업지시 수량을 넘는 칸을 파레트 수량에 포함"><input type="checkbox" id="palIncRem"${palIncRem()?' checked':''}> 잔량 포함</label><label class="psRem" title="[담고 마감] 때 나오는 현품표 양식">현품표 <select id="palFormSel" style="height:28px;font-size:12px;"><option value="label"${palFormMode()==='label'?' selected':''}>100×100 라벨</option><option value="a4"${palFormMode()==='a4'?' selected':''}>A4 현품표</option><option value="both"${palFormMode()==='both'?' selected':''}>둘 다</option></select></label><button type="button" class="g" data-zbconnect="1">현품표 프린터 연결</button></div>`
+    const doneHtml=done.length?`<table class="palDone"><tr><th>파레트</th><th>상태</th><th>품목</th><th>LOT</th><th>수량</th><th>출력</th><th></th></tr>${done.map(p=>{ const t=palTotals(p), lots=[...new Set([...(p.items||[]),...(p.shipped||[])].map(x=>x.lot))]; return `<tr><td><b>${palEsc(p.id)}</b></td><td>${palEsc(PAL_ST[p.status]||p.status)}${p.reissue?` · 재발행 ${p.reissue}차`:''}</td><td>${palEsc(palProduct(p).product)}</td><td class="lt">${lots.map(palEsc).join(', ')}</td><td>${t.pails}${palEsc(palUnit(p))}</td><td>${p.printCount||0}회</td><td class="ac"><button type="button" class="g" data-palpreview="${palEsc(p.id)}">미리보기</button><button type="button" data-palprint="${palEsc(p.id)}">재출력</button>${p.status==='closed'?`<button type="button" class="r" data-palreopen="${palEsc(p.id)}">마감 취소</button>`:''}</td></tr>`; }).join('')}</table>`:'';
+    dock.innerHTML=`<div class="psHead"><b>▦ 파레트 담기</b><span>요약 표 [🛒 담기] → 수량 조정 → [담고 마감 · 현품표 출력] · 남은 수량은 다음 파레트로</span><span class="stPill zbBtStateX ${zbOn?'done':'err'}">${zbOn?'프린터 연결됨':'프린터 미연결'}</span><label class="psRem" title="⚖ 잔량(1개 미만) 또는 작업지시 수량을 넘는 칸을 파레트 수량에 포함"><input type="checkbox" id="palIncRem"${palIncRem()?' checked':''}> 잔량 포함</label><button type="button" class="g" data-zbconnect="1">현품표 프린터 연결</button></div>`
       +(cartHtml||(open.length?'':'<div class="psEmpty">장바구니가 비어 있습니다. 위 요약 표에서 [🛒 담기]를 누르세요.</div>'))+openHtml
       +(doneHtml?`<div class="psSub">이 기간 LOT가 담긴 파레트 (${done.length})</div>${doneHtml}`:'');
   }
@@ -11606,13 +11641,38 @@ let ZB={dev:null,ch:null};
 function zbUpdateState(){ try{ const on=!!(ZB.ch&&ZB.dev&&ZB.dev.gatt&&ZB.dev.gatt.connected); document.querySelectorAll('.zbBtStateX').forEach(x=>{ x.className='stPill zbBtStateX '+(on?'done':'err'); x.textContent=on?'프린터 연결됨':'프린터 미연결'; }); }catch(e){} const el=document.getElementById('zbBtState'); if(!el) return; const on=!!(ZB.ch&&ZB.dev&&ZB.dev.gatt&&ZB.dev.gatt.connected); el.className='stPill '+(on?'done':'err'); el.textContent=on?`프린터 연결됨 · ${ZB.dev.name||'ZD'}`:(navigator.bluetooth?'프린터 미연결':'이 기기는 Bluetooth 출력 불가'); }
 async function zbConnect(){
   if(!navigator.bluetooth){ flash('이 브라우저는 Web Bluetooth를 지원하지 않습니다 (Windows·Android의 Chrome/Edge 필요)',true); return false; }
+  if(!ZB.dev&&await zbAutoReconnect(false)) return true;   // 기억한 프린터면 고르는 창 없이 바로
   try{
     const dev=ZB.dev||await navigator.bluetooth.requestDevice({filters:[{namePrefix:'ZD'},{services:[ZB_SVC]}],optionalServices:[ZB_SVC]});
     ZB.dev=dev; if(!dev._zbBound){ dev.addEventListener('gattserverdisconnected',()=>{ ZB.ch=null; zbUpdateState(); }); dev._zbBound=true; }
     const srv=await dev.gatt.connect(); ZB.ch=await (await srv.getPrimaryService(ZB_SVC)).getCharacteristic(ZB_WR);
+    try{ localStorage.setItem('ksa-zb-dev',JSON.stringify({id:dev.id,name:dev.name||''})); }catch(_){}
     zbUpdateState(); flash(`${dev.name||'프린터'} 연결됨`); return true;
   }catch(e){ console.warn(e); ZB.ch=null; zbUpdateState(); if(String(e&&e.name)!=='NotFoundError') flash('프린터 연결 실패: '+(e.message||e),true); return false; }
 }
+/* 새로고침해도 프린터 연결 유지: 한 번 연결한 프린터를 기억했다가 자동으로 다시 붙는다
+   (Chrome/Edge의 navigator.bluetooth.getDevices 필요. 끊기면(절전 등) 몇 번 다시 시도) */
+let ZB_AUTO=false;
+async function zbAutoReconnect(quiet){
+  if(ZB_AUTO||(ZB.ch&&ZB.dev&&ZB.dev.gatt&&ZB.dev.gatt.connected)) return true;
+  if(!navigator.bluetooth||!navigator.bluetooth.getDevices) return false;
+  let saved=null; try{ saved=JSON.parse(localStorage.getItem('ksa-zb-dev')||'null'); }catch(_){} if(!saved) return false;
+  ZB_AUTO=true;
+  try{
+    const list=await navigator.bluetooth.getDevices(); const dev=list.find(d=>d.id===saved.id)||list.find(d=>saved.name&&d.name===saved.name); if(!dev) return false;
+    ZB.dev=dev; if(!dev._zbBound){ dev.addEventListener('gattserverdisconnected',()=>{ ZB.ch=null; zbUpdateState(); setTimeout(()=>zbAutoReconnect(true),3000); }); dev._zbBound=true; }
+    const go=async()=>{ const srv=await dev.gatt.connect(); ZB.ch=await (await srv.getPrimaryService(ZB_SVC)).getCharacteristic(ZB_WR); zbUpdateState(); if(!quiet) flash(`${dev.name||'프린터'} 자동 연결됨`); return true; };
+    try{ return await go(); }catch(e){
+      // 바로 안 붙으면 광고 신호를 기다렸다가 연결 (최대 12초)
+      if(dev.watchAdvertisements){ return await new Promise(res=>{ const ac=new AbortController(); const t=setTimeout(()=>{ ac.abort(); res(false); },12000);
+        dev.addEventListener('advertisementreceived',async()=>{ clearTimeout(t); ac.abort(); try{ res(await go()); }catch(_){ res(false); } },{once:true});
+        dev.watchAdvertisements({signal:ac.signal}).catch(()=>{ clearTimeout(t); res(false); }); }); }
+      return false; }
+  }catch(e){ console.warn('프린터 자동 연결',e); return false; }
+  finally{ ZB_AUTO=false; zbUpdateState(); }
+}
+window.addEventListener('load',()=>setTimeout(()=>zbAutoReconnect(false),1500));
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') zbAutoReconnect(true); });
 async function zbSend(zpl){
   if(!ZB.ch||!(ZB.dev&&ZB.dev.gatt&&ZB.dev.gatt.connected)){ if(ZB.dev){ try{ const srv=await ZB.dev.gatt.connect(); ZB.ch=await (await srv.getPrimaryService(ZB_SVC)).getCharacteristic(ZB_WR); }catch(e){ ZB.ch=null; } } }
   if(!ZB.ch) throw new Error('프린터가 연결되지 않았습니다');
@@ -11637,7 +11697,7 @@ function palBrowserPrint(canvas){
   w.document.write(`<!DOCTYPE html><html><head><title>현품표</title><style>@page{size:100mm 100mm;margin:0}html,body{margin:0}img{width:100mm;height:100mm;display:block}</style></head><body><img src="${url}" onload="setTimeout(()=>{print();},150)"></body></html>`); w.document.close();
 }
 /* ===== A4 현품표 (제품 입·출고 / 재고 식별용): 전산코드 · 제품명 · 수량 · 입고일자 · LOT No. · 구분 · QR · 작성자/확인 ===== */
-function palFormMode(){ try{ return localStorage.getItem('ksa-pal-form')||'label'; }catch(e){ return 'label'; } }
+function palFormMode(){ return 'label'; }   // 프레스일지 [담고 마감]은 100×100 라벨만 (A4는 파레트 화면의 🖨 A4 현품표 버튼)
 function palA4Html(p){
   const t=palTotals(p), U=palUnit(p), pr=palProduct(p);
   let full=pr.product||''; try{ const m=(ALL_PRODUCTS||[]).find(x=>String(x.code||'')===String(pr.code||'')); if(m) full=m.fullName||m.name||m.shortName||full; }catch(e){}
