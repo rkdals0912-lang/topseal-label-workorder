@@ -627,6 +627,10 @@ button.plStat{cursor:pointer;}
 table.plTable td.lb{background:#eef4fb;padding:4px;}
 
 .plPailBtn{display:block;margin:5px auto 0;border:1px solid #b36b00;background:#fff;color:#b36b00;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:800;cursor:pointer;}
+.ppTd{vertical-align:top;padding:6px 8px!important;background:#fffdf6;} .ppBox{display:flex;flex-direction:column;gap:5px;} .ppBox.ppDraft .ppLine input{color:#8a94a3;border-style:dashed;}
+.ppLine{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;} .ppLine input{width:74px!important;min-width:0;height:32px;padding:2px 6px;font-size:15px;font-weight:800;text-align:right;border:1.5px solid #c9a35b;border-radius:7px;background:#fff;} .ppLine input[data-pf="n"]{width:66px!important;}
+.ppLine b{font-weight:800;color:#5b4210;} .ppEq{color:#5b6672;font-weight:700;} .ppTag{font-style:normal;font-size:11px;background:#fdeccc;color:#8a5a00;border-radius:5px;padding:1px 6px;font-weight:800;} .ppDel{border:0;background:#f3f4f6;border-radius:6px;cursor:pointer;padding:2px 7px;}
+.ppFoot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;} .ppAdd,.ppOkBtn{border:1px solid #b36b00;background:#fff;color:#b36b00;border-radius:7px;padding:3px 9px;font-size:12px;font-weight:800;cursor:pointer;} .ppOkBtn{background:#b36b00;color:#fff;} .ppHint{font-size:11.5px;color:#5b6672;font-weight:600;} .ppTot{display:block;color:#8a5a00;}
 #plPailModal{position:fixed;inset:0;background:rgba(15,37,64,.55);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;}
 #plPailModal .card{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:380px;box-shadow:0 14px 40px rgba(0,0,0,.3);}
 #plPailModal h3{margin:0 0 4px;font-size:16px;color:var(--navy);}
@@ -1036,6 +1040,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   </div>
 </div>
 <div id="opView">
+  <style>#planBoard{display:none!important}</style><!-- 생산 계획 표는 쓰지 않음: 작업지시는 [Excel 작업지시 반영]으로 올림 -->
   <section id="planBoard" class="mesCard">
     <div class="mesHead">
       <div>
@@ -1086,7 +1091,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <div id="workOrderExcelResult" class="masterHint compactResult" style="display:none;"></div>
 
         <div id="manualOrderFormBody" style="display:none;">
-          <div class="mesHint" style="margin:0 0 10px;">작업지시는 기본적으로 위 <b>생산 계획</b>에서 만듭니다. 계획에 없는 작업(재작업·긴급 건 등)만 여기서 직접 추가하세요.</div>
+          <div class="mesHint" style="margin:0 0 10px;">작업지시는 <b>📥 Excel 작업지시 반영</b>으로 올립니다 (배합 작업지시에서 받은 「작업지시_기간_전체.xlsx」 그대로). 엑셀에 없는 작업(재작업·긴급 건 등)만 여기서 직접 추가하세요.</div>
           <div id="norooPanel" style="display:none;border:2px solid #7c3aed;border-radius:10px;padding:10px 12px;margin:0 0 12px;">
             <h2 style="margin:0 0 8px;font-size:14px;"><span class="n" style="background:#7c3aed;">N</span>노루알엔씨 라벨 · 재고 생성일 / 시리얼</h2>
             <div class="row2">
@@ -4160,7 +4165,7 @@ async function importWorkOrderExcel(file){
 
     // 헤더 행 탐색 및 열 위치 자동 감지
     let start=0;
-    let colDate=-1, colMachine=-1, colCode=-1, colName=-1, colBatch=-1, colDrums=-1, colLot=-1, colWeight=-1, colMemo=-1, colShift=-1;
+    let colDate=-1, colMachine=-1, colCode=-1, colName=-1, colBatch=-1, colDrums=-1, colLot=-1, colWeight=-1, colMemo=-1, colShift=-1, colLinkCode=-1, colLinkName=-1, colId=-1, colStatus=-1;
     for(let i=0;i<Math.min(rows.length,15);i++){
       const r=rows[i]||[];
       const norm=r.map(v=>normalizeProductSearch(v));
@@ -4172,6 +4177,11 @@ async function importWorkOrderExcel(file){
         r.forEach((cell,ci)=>{
           const str=normalizeProductSearch(cell);
           if(!str) return;
+          // 배합 작업지시 엑셀: 연결품목코드 · 연결품목명(완제품) · 상태 · 작업지시ID
+          if(str.includes('연결')){ if(str.includes('코드')){ if(colLinkCode===-1) colLinkCode=ci; } else if(colLinkName===-1) colLinkName=ci; return; }
+          if(colId===-1 && (str.includes('작업지시id')||str==='id')){ colId=ci; return; }
+          if(colStatus===-1 && str==='상태'){ colStatus=ci; return; }
+          if(str.includes('출력매수')) return;
           if(colDate===-1 && (str.includes('날짜')||str.includes('일자')||str==='date')) colDate=ci;
           else if(colMachine===-1 && (str.includes('설비')||str.includes('믹서')||str.includes('호기')||str==='machine')) colMachine=ci;
           else if(colCode===-1 && (str.includes('코드')||str.includes('품번')||str==='code')) colCode=ci;
@@ -4222,12 +4232,20 @@ async function importWorkOrderExcel(file){
       const shift=(colShift>=0 && row[colShift]!=null && String(row[colShift]).includes('야'))?'야간':'주간';
 
       if(!productName && !productCode){ if(memo) notices.push({row:r+1,memo}); continue; }
+      if(colStatus>=0 && /취소/.test(String(row[colStatus]||''))) continue;
+      const linkCode=(colLinkCode>=0&&row[colLinkCode]!=null)?String(row[colLinkCode]).trim():'', linkName=(colLinkName>=0&&row[colLinkName]!=null)?String(row[colLinkName]).trim():'';
+      const woId=(colId>=0&&row[colId]!=null)?String(row[colId]).trim():'';
       if(!lastDate){issues.push(`${r+1}행: 날짜를 확인할 수 없습니다.`);continue;}
       if(!lastMachine){issues.push(`${r+1}행: 설비명이 없습니다.`);continue;}
       const batchCount=Math.max(0,Math.floor(Number(row[colBatch])||0));
       if(batchCount<1){issues.push(`${r+1}행 ${productName||productCode}: Batch 수가 없습니다.`);continue;}
 
-      const matched=matchScheduleProduct(productName, productCode);
+      // 연결품목(완제품 F_)이 있으면 그 제품으로, 없거나 못 찾으면 품목코드(반제품)로
+      // 순서: 연결품목코드 정확 일치 → 품목코드 정확 일치 → 연결품목명 → 품목명 (코드가 있으면 이름 비슷한 다른 제품으로 잡지 않음)
+      const exactOf=(c,nm)=>{ const q=normalizeProductSearch(c); if(!q) return null; const L=ALL_PRODUCTS.map((p,i)=>({p,i})).filter(x=>normalizeProductSearch(x.p.code||'')===q); if(!L.length) return null; return matchScheduleProduct(nm,c); };
+      let matched;
+      if(linkCode){ matched=exactOf(linkCode,linkName); if(!matched||!matched.product){ issues.push(`${r+1}행: 연결품목 ${linkCode} ${linkName}이(가) 제품마스터에 없습니다 — 제품마스터에 추가 후 다시 올리세요`); continue; } }
+      else{ matched=exactOf(productCode,productName)||matchScheduleProduct(productName, productCode); }
       if(!matched.product){issues.push(`${r+1}행: ${matched.reason}`);continue;}
       const p=matched.product,productIdx=matched.index;
       const variants=availableVariants(p);
@@ -4250,7 +4268,7 @@ async function importWorkOrderExcel(file){
           labelCode:labelCode||'',variant:variant||'',lotRuleId:ruleId||'',
           productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',
           productName:p.shortName||p.name||p.scheduleName||productName,memo,
-          importSource:'excel_schedule',sourceFile:file.name,sourceRow:r+1,importKey:importedOrderKey(file.name,r+1,seq)
+          importSource:'excel_schedule',sourceFile:file.name,sourceRow:r+1,importKey:woId?`bs:${woId}|${seq}`:importedOrderKey(file.name,r+1,seq),...(woId?{bsOrderId:woId}:{})
         });
       }
     }
@@ -6194,17 +6212,17 @@ function openPackManager(){
   const m=document.createElement('div'); m.id='packMgrModal'; m.className='ksaModal';
   const used=id=>(ALL_PRODUCTS||[]).filter(p=>p.packType===id).length;
   const draw=()=>{ m.innerHTML=`<div class="card" style="max-width:560px;"><div style="display:flex;justify-content:space-between;align-items:center;"><h3>포장재 관리</h3><button class="x" data-close>✕</button></div>
-    <div class="sub">‘수량 × 개당 중량’ 포장재는 프레스일지에서 ⚖ 계산(개수 × 개당 kg + 잔량)으로 입력하고, 파레트에는 개수로 담깁니다.</div>
-    <table class="palDone" style="width:100%;border-collapse:collapse;margin:10px 0;font-size:13px;"><tr><th style="text-align:left;">이름</th><th>방식</th><th>개당 kg</th><th>사용 제품</th><th></th></tr>
-    ${PACK_TYPES.map(t=>`<tr><td><input type="text" data-pkn="${escapeHtml(t.id)}" value="${escapeHtml(t.name)}" style="width:100%;"></td><td><select data-pkm="${escapeHtml(t.id)}"><option value="drum"${t.mode==='drum'?' selected':''}>드럼별 중량</option><option value="count"${t.mode==='count'?' selected':''}>수량 × 개당 중량</option></select></td><td><input type="number" step="any" min="0" data-pkk="${escapeHtml(t.id)}" value="${t.kg??''}" placeholder="-" style="width:80px;"></td><td style="text-align:center;">${used(t.id)}</td><td>${used(t.id)?'':`<button type="button" class="btn btn-ghost auto" data-pkdel="${escapeHtml(t.id)}">삭제</button>`}</td></tr>`).join('')}</table>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><input type="text" id="pkNewName" placeholder="새 포장재 이름 (예: 톤백, 박스)" style="flex:1;min-width:160px;"><select id="pkNewMode"><option value="count">수량 × 개당 중량</option><option value="drum">드럼별 중량</option></select><input type="number" step="any" min="0" id="pkNewKg" placeholder="개당 kg" style="width:90px;"><button type="button" class="btn btn-ghost auto" id="pkAdd">＋ 추가</button></div>
+    <div class="sub">‘수량 × 개당 중량’ 포장재는 프레스일지에서 「개당 kg × 개수」 줄(끝량 줄 추가 가능)로 입력하고, 파레트에는 개수로 담깁니다. <b>표시 단위</b>가 현품표 · 프레스일지 · 장바구니에 찍힙니다 (비우면 이름).</div>
+    <table class="palDone" style="width:100%;border-collapse:collapse;margin:10px 0;font-size:13px;"><tr><th style="text-align:left;">이름</th><th>표시 단위</th><th>방식</th><th>개당 kg</th><th>사용 제품</th><th></th></tr>
+    ${PACK_TYPES.map(t=>`<tr><td><input type="text" data-pkn="${escapeHtml(t.id)}" value="${escapeHtml(t.name)}" style="width:100%;"></td><td><input type="text" data-pku="${escapeHtml(t.id)}" value="${escapeHtml(t.unit||'')}" placeholder="${escapeHtml(t.name)}" style="width:70px;" title="현품표 · 프레스일지 · 장바구니에 찍히는 단위 (비우면 이름)"></td><td><select data-pkm="${escapeHtml(t.id)}"><option value="drum"${t.mode==='drum'?' selected':''}>드럼별 중량</option><option value="count"${t.mode==='count'?' selected':''}>수량 × 개당 중량</option></select></td><td><input type="number" step="any" min="0" data-pkk="${escapeHtml(t.id)}" value="${t.kg??''}" placeholder="-" style="width:80px;"></td><td style="text-align:center;">${used(t.id)}</td><td>${used(t.id)?'':`<button type="button" class="btn btn-ghost auto" data-pkdel="${escapeHtml(t.id)}">삭제</button>`}</td></tr>`).join('')}</table>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><input type="text" id="pkNewName" placeholder="새 포장재 이름 (예: 톤백, 박스)" style="flex:1;min-width:160px;"><input type="text" id="pkNewUnit" placeholder="표시 단위 (예: 백)" style="width:110px;"><select id="pkNewMode"><option value="count">수량 × 개당 중량</option><option value="drum">드럼별 중량</option></select><input type="number" step="any" min="0" id="pkNewKg" placeholder="개당 kg" style="width:90px;"><button type="button" class="btn btn-ghost auto" id="pkAdd">＋ 추가</button></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button type="button" class="btn btn-ghost auto" data-close>닫기</button><button type="button" class="btn btn-primary auto" id="pkSave">저장</button></div></div>`; };
-  const sync=()=>{ m.querySelectorAll('[data-pkn]').forEach(el=>{ const t=packById(el.dataset.pkn); if(t) t.name=el.value.trim()||t.name; }); m.querySelectorAll('[data-pkm]').forEach(el=>{ const t=packById(el.dataset.pkm); if(t) t.mode=el.value; }); m.querySelectorAll('[data-pkk]').forEach(el=>{ const t=packById(el.dataset.pkk); if(t){ const v=el.value.trim(); if(v===''||!(+v>0)) delete t.kg; else t.kg=+v; } }); };
+  const sync=()=>{ m.querySelectorAll('[data-pkn]').forEach(el=>{ const t=packById(el.dataset.pkn); if(t) t.name=el.value.trim()||t.name; }); m.querySelectorAll('[data-pkm]').forEach(el=>{ const t=packById(el.dataset.pkm); if(t) t.mode=el.value; }); m.querySelectorAll('[data-pku]').forEach(el=>{ const t=packById(el.dataset.pku); if(t){ const v=el.value.trim(); if(v) t.unit=v; else delete t.unit; } }); m.querySelectorAll('[data-pkk]').forEach(el=>{ const t=packById(el.dataset.pkk); if(t){ const v=el.value.trim(); if(v===''||!(+v>0)) delete t.kg; else t.kg=+v; } }); };
   draw(); document.body.appendChild(m);
   m.addEventListener('click',async e=>{
     if(e.target===m||e.target.closest('[data-close]')){ await loadPackTypes(); m.remove(); return; }
     const d=e.target.closest('[data-pkdel]'); if(d){ sync(); PACK_TYPES=PACK_TYPES.filter(x=>x.id!==d.dataset.pkdel); draw(); return; }
-    if(e.target.id==='pkAdd'){ sync(); const n=m.querySelector('#pkNewName').value.trim(); if(!n){ flash('포장재 이름을 입력하세요',true); return; } if(PACK_TYPES.some(x=>x.name===n)){ flash('이미 있는 이름입니다',true); return; } const kg=+m.querySelector('#pkNewKg').value; PACK_TYPES.push({id:'pk'+Date.now().toString(36),name:n,mode:m.querySelector('#pkNewMode').value,...(kg>0?{kg}:{})}); draw(); return; }
+    if(e.target.id==='pkAdd'){ sync(); const n=m.querySelector('#pkNewName').value.trim(); if(!n){ flash('포장재 이름을 입력하세요',true); return; } if(PACK_TYPES.some(x=>x.name===n)){ flash('이미 있는 이름입니다',true); return; } const kg=+m.querySelector('#pkNewKg').value; const un=(m.querySelector('#pkNewUnit')||{}).value; PACK_TYPES.push({id:'pk'+Date.now().toString(36),name:n,mode:m.querySelector('#pkNewMode').value,...(kg>0?{kg}:{}),...(un&&un.trim()?{unit:un.trim()}:{})}); draw(); return; }
     if(e.target.id==='pkSave'){ sync(); try{ await storeSet(PACK_KEY,JSON.stringify(PACK_TYPES)); }catch(err){ flash('저장 실패',true); return; } const cur=$('pmPack')?.value||''; packFillSelect($('pmPack'),cur);  m.remove(); flash('포장재를 저장했습니다'); try{ renderPressLogView(); }catch(_){} }
   });
 }
@@ -9684,8 +9702,9 @@ async function plRenderBody(){
       for(let li=0;li<it.lines;li++){
         const r=gr++;
         let tds='';
-        for(let ci=0;ci<6;ci++){ const i=li*6+ci; tds+=inp(key,i,cells[i]??'',r,ci); }
-        if(li===0) h+=`<tr data-pk="${escapeHtml(key)}">${plInfoTds(it,rec,key)}${tds}<td class="sm" rowspan="${it.lines}"><b class="smv">${plFmt(sum)}</b><span class="smc">입력 ${filled}${it.pail?'':` / ${it.n}`}</span>${it.pail&&!plLockNow?`<button type="button" class="plPailBtn" data-plpail="${escapeHtml(key)}">⚖ 계산</button>`:''}</td>${plLabelTd(it)}</tr>`;
+        if(it.pail){ if(li===0) tds=`<td class="wr ppTd" colspan="6" rowspan="${it.lines}">${plPailEditor(it,rec,key)}</td>`; }
+        else for(let ci=0;ci<6;ci++){ const i=li*6+ci; tds+=inp(key,i,cells[i]??'',r,ci); }
+        if(li===0) h+=`<tr data-pk="${escapeHtml(key)}">${plInfoTds(it,rec,key)}${tds}<td class="sm" rowspan="${it.lines}"><b class="smv">${plFmt(sum)}</b><span class="smc">${it.pail?plPailSmc(it,plPailLines(rec)):`입력 ${filled} / ${it.n}`}</span></td>${plLabelTd(it)}</tr>`;
         else if(segStart[li]!=null) h+=`<tr>${plInfoTds(it,rec,key,segStart[li],true)}${tds}</tr>`;
         else h+=`<tr>${tds}</tr>`;
       }
@@ -9786,6 +9805,29 @@ $('plClear')?.addEventListener('click',async()=>{
 $('plExport')?.addEventListener('click',()=>exportPressLogXlsx(plDate||todayISO(),plDate||todayISO(),plMachine,plEffShift()));
 
 /* ===== Hobbock(페일) 중량 계산: 개당 중량(마스터) × 생산 개수 (+ 잔량) → 합계 ===== */
+/* ===== 수량 × 개당 중량 품목(페일 · 파우치 · 캔): 프레스일지 「[kg] KG × [n] 페일」 줄 입력 · 끝량 줄 추가 ===== */
+// 표시 단위: 제품 마스터 포장재(표시 단위 이름) → 미지정이면 제품명(페일/드럼) → 드럼
+function plUnitOf(code,fallbackPail){ let nm=''; try{ const p=(ALL_PRODUCTS||[]).find(x=>String(x.code||'')===String(code||'')); if(p) nm=[p.fullName,p.name,p.shortName,p.scheduleName].filter(Boolean).join(' '); }catch(e){} let u=palUnitFor(code,nm); if(fallbackPail&&u==='드럼'&&!packOfCode(code)) u='페일'; return u; }
+// 저장된 줄 (예전 ⚖ 계산값 kg·n·잔량도 줄로 바꿔 읽음). 없으면 null
+function plPailLines(rec){ const pi=rec&&rec.pail; if(!pi) return null;
+  if(Array.isArray(pi.lines)&&pi.lines.length) return pi.lines.map(l=>({kg:+l.kg||0,n:Math.round(+l.n||0)}));
+  if(+pi.n>0){ const L=[{kg:+pi.kg||0,n:Math.round(+pi.n)}]; if(+pi.rem>0) L.push({kg:+pi.rem,n:1}); return L; } return null; }
+function plPailTot(L){ return {n:(L||[]).reduce((a,l)=>a+(+l.n||0),0),kg:Math.round((L||[]).reduce((a,l)=>a+(+l.kg||0)*(+l.n||0),0)*100)/100}; }
+function plPailSave(key,L){ const [d,s]=key.split('|'); if(plLocked(d,s)){ flash('확정된 일지는 수정할 수 없습니다',true); return false; }
+  const day=(PL_CACHE[d]=PL_CACHE[d]||{}), r=(day[key]=day[key]||{name:'',cells:[]});
+  const ok=L.filter(l=>+l.kg>0&&+l.n>0);
+  // 합계 · 엑셀 내보내기는 칸 값("개당kg x 개수")으로 계산되므로 칸에도 같이 넣는다
+  r.cells=ok.map(l=>`${l.kg} x ${l.n}`);while(r.cells.length<6) r.cells.push('');
+  r.pail=ok.length?{kg:ok[0].kg,n:ok[0].n,rem:0,lines:ok}:null; if(!r.pail) delete r.pail;
+  plScheduleSave(d); return true; }
+function plPailEditor(it,rec,key){
+  const U=plUnitOf(it.code,true), info=plPailInfo(it), saved=plPailLines(rec), L=saved||[{kg:+info.kg||0,n:Math.round(+it.n||0)}], ro=plLockNow;
+  const row=(l,i)=>plPailRowHtml(key,l,i,U,ro);
+  return `<div class="ppBox${saved?'':' ppDraft'}" data-ppbox="${escapeHtml(key)}">${L.map(row).join('')}
+    <div class="ppFoot">${ro?'':`<button type="button" class="ppAdd" data-ppadd="${escapeHtml(key)}">＋ 끝량 줄 추가</button>`}${!saved&&!ro?`<button type="button" class="ppOkBtn" data-ppok="${escapeHtml(key)}">✔ 이대로 입력</button><span class="ppHint">기본값 · 개당 ${escapeHtml(info.src)} · 계획 ${it.n}${escapeHtml(U)}</span>`:`<span class="ppHint">합계 ${plFmt(plPailTot(L).kg)} kg (${plPailTot(L).n}${escapeHtml(U)})</span>`}</div></div>`; }
+function plPailRowHtml(key,l,i,U,ro){ return `<div class="ppLine"><input type="number" step="any" min="0" inputmode="decimal" data-ppk="${escapeHtml(key)}" data-pi="${i}" data-pf="kg" value="${l.kg||''}"${ro?' readonly':''}><b>KG ×</b><input type="number" step="1" min="0" inputmode="numeric" data-ppk="${escapeHtml(key)}" data-pi="${i}" data-pf="n" value="${l.n||''}"${ro?' readonly':''}><b>${escapeHtml(U)}</b><span class="ppEq">= ${plFmt(Math.round((+l.kg||0)*(+l.n||0)*100)/100)} kg</span>${i>0&&!ro?`<button type="button" class="ppDel" data-ppdel="${escapeHtml(key)}" data-pi="${i}" title="이 줄 빼기">✕</button>`:''}${i>0?'<i class="ppTag">끝량</i>':''}</div>`; }
+function plPailRead(box){ const L=[];box.querySelectorAll('.ppLine').forEach((r,i)=>{ const kg=+(r.querySelector('[data-pf="kg"]')||{}).value||0, n=Math.round(+(r.querySelector('[data-pf="n"]')||{}).value||0); L.push({kg,n}); }); return L; }
+function plPailSmc(it,L){ const U=plUnitOf(it.code,true), t=plPailTot(L||[]); return `입력 ${t.n} / ${it.n} ${U}<br><b class="ppTot">총 중량 ${plFmt(t.kg)} kg</b>`; }
 function plPailInfo(it){
   let o=(workOrders||[]).find(x=>String(x.id)===String(it.oid))||plFindOrder(it.code,it.lot), p=null;
   try{ p=o?resolveOrderProduct(o):null; }catch(e){}
@@ -9840,6 +9882,21 @@ function plPailOpen(key){
   calc();
 }
 $('plBody')?.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-plpail]'); if(b) plPailOpen(b.dataset.plpail); });
+// 페일 줄 입력: 값 바꾸면 바로 저장 · 합계 갱신 / 끝량 줄 추가 · 빼기 / 기본값 그대로 입력
+function plPailLive(box){ const key=box.dataset.ppbox, L=plPailRead(box); if(!plPailSave(key,L)) return; box.classList.remove('ppDraft');
+  box.querySelectorAll('.ppLine').forEach((r,i)=>{ const e=r.querySelector('.ppEq'); if(e) e.textContent=`= ${plFmt(Math.round((+L[i].kg||0)*(+L[i].n||0)*100)/100)} kg`; });
+  const [d,s,code,lot]=key.split('|'); const it=buildPressLogRecords('','').find(r=>r.d===d&&r.s===s&&r.code===code&&r.lot===lot); const ok=L.filter(l=>l.kg>0&&l.n>0), t=plPailTot(ok);
+  const tr=box.closest('table')&&box.closest('table').querySelector(`tr[data-pk="${CSS.escape(key)}"]`); if(tr){ tr.querySelector('.smv').textContent=plFmt(t.kg); if(it) tr.querySelector('.smc').innerHTML=plPailSmc(it,ok); }
+  const h=box.querySelector('.ppHint'); if(h) h.textContent=`합계 ${plFmt(t.kg)} kg (${t.n}${it?plUnitOf(it.code,true):''})`; const okb=box.querySelector('.ppOkBtn'); if(okb) okb.remove(); }
+$('plBody')?.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('input[data-ppk]')) return; const box=el.closest('.ppBox'); if(box) plPailLive(box); });
+$('plBody')?.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-ppadd],[data-ppdel],[data-ppok]'); if(!t) return;
+  const box=t.closest('.ppBox'); if(!box) return; const key=box.dataset.ppbox, [d,s,code]=key.split('|');
+  if(plLocked(d,s)){ flash('확정된 일지는 수정할 수 없습니다',true); return; }
+  if(t.dataset.ppok!=null){ if(plPailSave(key,plPailRead(box))){ flash('입력했습니다'); renderPressLogView(); } return; }
+  if(t.dataset.ppdel!=null){ const L=plPailRead(box); L.splice(+t.dataset.pi,1); if(plPailSave(key,L)) renderPressLogView(); return; }
+  if(t.dataset.ppadd!=null){ const L=plPailRead(box); const last=L[L.length-1]||{kg:0}; const i=L.length; box.querySelector('.ppFoot').insertAdjacentHTML('beforebegin',plPailRowHtml(key,{kg:'',n:1},i,plUnitOf(code,true),false)); const ni=box.querySelector(`.ppLine:nth-of-type(${i+1}) [data-pf="kg"]`)||box.querySelectorAll('[data-pf="kg"]')[i]; if(ni){ ni.focus(); } return; }
+});
 
 /* ===== 프레스일지 → 일괄 라벨 출력 화면 연결 (LOT별 라벨 버튼) ===== */
 // LOT 칸 아래 표시: 배치 수·드럼 수·LOT 안 드럼번호 범위 (같은 LOT를 합쳐도 배치 수가 보이도록)
@@ -9856,7 +9913,9 @@ function plLotChip(it){
     al=`<br><span class="plAl">판매 ${A.S}${A.sales.length>1?` (${A.sales.map(x=>escapeHtml(x.name||'-')+' '+x.drums).join(' / ')})`:(A.sales[0].name?' · '+escapeHtml(A.sales[0].name):'')} · 재고 ${A.stock}${escapeHtml(stk)}</span>`;
   }
   const btn=(isAdmin&&!plLockNow)?`<br><button type="button" class="plSame" data-plalloc="${escapeHtml(String(os[0].id))}">${A?'✎ 판매/재고 배정':'＋ 판매/재고 배정'}</button>`:'';
-  return `<span class="plChip">${nb>0?`<b>${nb}배치</b> · `:''}${n}드럼${rng?`<br>${rng}`:''}${off>0?'<br><i>↳ 이어서 작업</i>':''}${pu}${al}${btn}</span>`;
+  let qtx=`${n}드럼`;
+  if(it.pail){ const U=plUnitOf(it.code,true); let kg=0; try{ const L=plPailLines(plRecord(it.d,it.s,it.code,it.lot)); kg=L&&L[0]?L[0].kg:(+plPailInfo(it).kg||0); }catch(e){} qtx=`${kg?plFmt(kg)+'KG × ':''}${n} ${escapeHtml(U)}`; }
+  return `<span class="plChip">${nb>0?`<b>${nb}배치</b> · `:''}${qtx}${rng?`<br>${rng}`:''}${off>0?'<br><i>↳ 이어서 작업</i>':''}${pu}${al}${btn}</span>`;
 }
 function plBatchCell(it){
   let tot=0, dr=0, w0=0;
@@ -11125,8 +11184,8 @@ function palTypeOf(p){ return PAL_TYPES.find(t=>t.id===(p&&p.palletType))||null;
 function palTypeName(p){ const t=palTypeOf(p); return t?`${t.name} (${t.size})`:'종류 미지정'; }
 function palTypeOptions(sel){ let last=''; try{ last=localStorage.getItem('ksa-pal-type')||''; }catch(e){} const v=sel||last||PAL_TYPES[0].id; return PAL_TYPES.map(t=>`<option value="${t.id}"${t.id===v?' selected':''}>${t.name} · ${t.size}</option>`).join(''); }
 // 적재 단위: 페일 / 박스 / 드럼 (제품으로 판단)
-function palUnitFor(code,name){ const pk=packOfCode(code); if(pk) return pk.name; const n=String(name||''); try{ if(isPailProduct(code,n)) return '페일'; }catch(e){} if(/box|박스|carton|ctn/i.test(n)) return '박스'; return '드럼'; }
-function palUnit(p){ const x=(p.items||[])[0]||(p.shipped||[])[0]; return (x&&x.unit)||p.unit||'페일'; }
+function palUnitFor(code,name){ const pk=packOfCode(code); if(pk) return pk.unit||pk.name; const n=String(name||''); try{ if(isPailProduct(code,n)) return '페일'; }catch(e){} if(/box|박스|carton|ctn/i.test(n)) return '박스'; return '드럼'; }
+function palUnit(p){ const x=(p.items||[])[0]||(p.shipped||[])[0]; const c=(x&&x.code)||p.code; try{ const pk=c?packOfCode(c):null; if(pk) return pk.unit||pk.name; }catch(e){} return (x&&x.unit)||p.unit||'페일'; }
 function palEsc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function palWho(){ try{ return auditWho(); }catch(e){ return ''; } }
 function palNowStr(){ const d=new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
@@ -11150,6 +11209,10 @@ function palRowInfo(key){
   let it=null, product='', pname=''; try{ it=buildPressLogRecords('','').find(r=>r.d===d&&r.s===s&&r.code===code&&r.lot===lot); const o=it&&(workOrders||[]).find(x=>String(x.id)===String(it.oid)); const p=o?resolveOrderProduct(o):null; pname=(p&&(p.fullName||p.name||p.shortName))||''; product=(p&&(p.shortName||p.name))||''; if(p&&p.color&&!product.includes(p.color)) product+=' '+p.color; }catch(e){}
   const unit=palUnitFor(code,pname||product);
   const inc=palIncRem();
+  if(pi&&Array.isArray(pi.lines)&&pi.lines.length){   // 페일 줄 입력: 개당 kg × 개수 (+ 끝량 줄)
+    const L=plPailLines(rec), t=plPailTot(L);
+    return {d,s,code,lot,mode:'pail',unit:(unit==='드럼'&&!packOfCode(code))?'페일':unit,kgEach:+L[0].kg,lines:L,rem:0,remSkip:0,total:t.n,totalKg:t.kg,product:product||code};
+  }
   if(pi&&+pi.n>0){   // 페일: ⚖ 계산값 (개수 × 개당, 잔량 1개는 '잔량 포함'일 때만)
     const remOn=inc&&(+pi.rem>0);
     const total=(+pi.n)+(remOn?1:0), totalKg=Math.round(((+pi.kg)*(+pi.n)+(remOn?(+pi.rem||0):0))*100)/100;
@@ -11269,8 +11332,8 @@ function palRenderDock(){
     const K=new Set((window.PL_SUM_KEYS||[]).flat());
     const done=PAL.pallets.filter(p=>p.status!=='open'&&[...(p.items||[]),...(p.shipped||[])].some(x=>K.has(x.key))).slice(0,30);
     const zbOn=!!(typeof ZB!=='undefined'&&ZB.ch&&ZB.dev&&ZB.dev.gatt&&ZB.dev.gatt.connected);
-    const doneHtml=done.length?`<table class="palDone"><tr><th>파레트</th><th>상태</th><th>품목</th><th>LOT</th><th>수량</th><th>출력</th><th></th></tr>${done.map(p=>{ const t=palTotals(p), lots=[...new Set([...(p.items||[]),...(p.shipped||[])].map(x=>x.lot))]; return `<tr><td><b>${palEsc(p.id)}</b></td><td>${palEsc(PAL_ST[p.status]||p.status)}${p.reissue?` · 재발행 ${p.reissue}차`:''}</td><td>${palEsc(palProduct(p).product)}</td><td class="lt">${lots.map(palEsc).join(', ')}</td><td>${t.pails}${palEsc(palUnit(p))}</td><td>${p.printCount||0}회</td><td class="ac"><button type="button" class="g" data-palpreview="${palEsc(p.id)}">미리보기</button><button type="button" data-palprint="${palEsc(p.id)}">재출력</button>${p.status==='closed'?`<button type="button" class="r" data-palreopen="${palEsc(p.id)}">마감 취소</button>`:''}</td></tr>`; }).join('')}</table>`:'';
-    dock.innerHTML=`<div class="psHead"><b>▦ 파레트 담기</b><span>요약 표 [🛒 담기] → 수량 조정 → [담고 마감 · 현품표 출력] · 남은 수량은 다음 파레트로</span><span class="stPill zbBtStateX ${zbOn?'done':'err'}">${zbOn?'프린터 연결됨':'프린터 미연결'}</span><label class="psRem" title="⚖ 잔량(1개 미만) 또는 작업지시 수량을 넘는 칸을 파레트 수량에 포함"><input type="checkbox" id="palIncRem"${palIncRem()?' checked':''}> 잔량 포함</label><button type="button" class="g" data-zbconnect="1">현품표 프린터 연결</button></div>`
+    const doneHtml=done.length?`<table class="palDone"><tr><th>파레트</th><th>상태</th><th>품목</th><th>LOT</th><th>수량</th><th>출력</th><th></th></tr>${done.map(p=>{ const t=palTotals(p), lots=[...new Set([...(p.items||[]),...(p.shipped||[])].map(x=>x.lot))]; return `<tr><td><b>${palEsc(p.id)}</b></td><td>${palEsc(PAL_ST[p.status]||p.status)}${p.reissue?` · 재발행 ${p.reissue}차`:''}</td><td>${palEsc(palProduct(p).product)}</td><td class="lt">${lots.map(palEsc).join(', ')}</td><td>${t.pails}${palEsc(palUnit(p))}</td><td>${p.printCount||0}회</td><td class="ac"><button type="button" class="g" data-palpreview="${palEsc(p.id)}">미리보기</button><button type="button" data-palprint="${palEsc(p.id)}">재출력</button><button type="button" data-pala4="${palEsc(p.id)}">A4</button>${p.status==='closed'?`<button type="button" class="r" data-palreopen="${palEsc(p.id)}">마감 취소</button>`:''}</td></tr>`; }).join('')}</table>`:'';
+    dock.innerHTML=`<div class="psHead"><b>▦ 파레트 담기</b><span>요약 표 [🛒 담기] → 수량 조정 → [담고 마감 · 현품표 출력] · 남은 수량은 다음 파레트로</span><span class="stPill zbBtStateX ${zbOn?'done':'err'}">${zbOn?'프린터 연결됨':'프린터 미연결'}</span><label class="psRem" title="⚖ 잔량(1개 미만) 또는 작업지시 수량을 넘는 칸을 파레트 수량에 포함"><input type="checkbox" id="palIncRem"${palIncRem()?' checked':''}> 잔량 포함</label><label class="psRem" title="[담고 마감] 때 나오는 현품표 양식">현품표 <select id="palFormSel" style="height:28px;font-size:12px;"><option value="label"${palFormMode()==='label'?' selected':''}>100×100 라벨</option><option value="a4"${palFormMode()==='a4'?' selected':''}>A4 현품표</option><option value="both"${palFormMode()==='both'?' selected':''}>둘 다</option></select></label><button type="button" class="g" data-zbconnect="1">현품표 프린터 연결</button></div>`
       +(cartHtml||(open.length?'':'<div class="psEmpty">장바구니가 비어 있습니다. 위 요약 표에서 [🛒 담기]를 누르세요.</div>'))+openHtml
       +(doneHtml?`<div class="psSub">이 기간 LOT가 담긴 파레트 (${done.length})</div>${doneHtml}`:'');
   }
@@ -11307,6 +11370,7 @@ function palKgFor(info,pk,n){
   if(info.mode==='plan') return 0;
   if(info.mode==='cell') return plSum(info.cells.slice(pk.pails,pk.pails+n));
   if(n>=left) return Math.round((info.totalKg-pk.kg)*100)/100;
+  if(info.lines){ let skip=pk.pails, take=n, kg=0; for(const l of info.lines){ let c=+l.n||0; const sk=Math.min(skip,c); skip-=sk; c-=sk; const t=Math.min(take,c); kg+=t*(+l.kg||0); take-=t; if(!take) break; } return Math.round(kg*100)/100; }
   return Math.round(n*info.kgEach*100)/100;
 }
 async function palPutOpen(key){
@@ -11367,7 +11431,9 @@ async function palClose(id,opt={}){
   const r=await palMutate(P=>{ const p=P.pallets.find(x=>x.id===id); if(!p||p.status!=='open') return false; p.status='closed'; p.closedAt=palNowStr(); p.closedBy=palWho(); return p; },{id,from:'사용중',to:'마감'});
   if(!r){ flash('이미 마감되었거나 찾을 수 없습니다',true); return; }
   flash(`${id} 마감 저장`);
-  const ok=await palPrint(id,false);
+  const fm=palFormMode(); let ok=true;
+  if(fm==='a4'||fm==='both') ok=await palA4Print(id)&&ok;
+  if(fm!=='a4') ok=await palPrint(id,false)&&ok;
   if(!ok) alert(`${id} 파레트는 마감되었습니다.\n현품표 출력은 실패했습니다. 프린터를 연결한 뒤 [재출력]을 누르세요.`);
   palRefreshAll();
   if(!opt.silent&&confirm('다음 파레트를 새로 만들까요?')){ const np=await palCreate(r.date,r.shift,r.code,r.product,r.maxPails,r.palletType); if(np) flash(`${np.id} 생성`); palRefreshAll(); }
@@ -11451,7 +11517,7 @@ function palRenderDetail(){
   if(p.status==='closed'||p.status==='stored'){ act.push(`<button class="mesBtn primary" data-palprint="${palEsc(p.id)}">현품표 재출력</button>`); }
   if(p.status==='closed'){ act.push(`<button class="mesBtn" data-palreopen="${palEsc(p.id)}">마감 취소</button>`,`<button class="mesBtn" data-palst="stored" data-id="${palEsc(p.id)}">입고 (창고)</button>`); }
   if(p.status==='closed'||p.status==='stored'){ act.push(`<button class="mesBtn" data-palship="${palEsc(p.id)}">일부 출고</button>`,`<button class="mesBtn" data-palst="shipped" data-id="${palEsc(p.id)}">전체 출고</button>`); }
-  act.push(`<button class="mesBtn" data-palpreview="${palEsc(p.id)}">현품표 미리보기</button>`);
+  act.push(`<button class="mesBtn" data-palpreview="${palEsc(p.id)}">현품표 미리보기</button>`,`<button class="mesBtn" data-pala4="${palEsc(p.id)}">🖨 A4 현품표</button>`);
   box.innerHTML=`<div class="mesCard"><div class="mesHead"><div><div class="mesTitle" style="font-family:var(--mono);">${palEsc(p.id)} <span class="stPill ${p.status}" style="font-family:var(--sans);vertical-align:middle;">${PAL_ST[p.status]}</span>${p.reissue?` <span class="stPill part">재발행 ${p.reissue}차</span>`:''}</div>
     <div class="palSum"><span>생산 <b>${palEsc(p.date)}</b> ${palEsc(p.shift||'')}</span><span>제품 <b>${palEsc(palProduct(p).product||'-')}</b></span><span>${palUnit(p)} <b>${t.pails}</b> / ${p.maxPails}</span><span>파레트 <b>${palEsc(palTypeName(p))}</b></span><span><b>${plFmt(t.kg)}</b> kg</span><span>LOT <b>${t.lots}</b>개</span><span>출력 <b>${p.printCount||0}</b>회</span></div>
     <div class="pbCode">생성 ${palEsc(p.createdAt||'')} ${palEsc(p.createdBy||'')}${p.closedAt?` · 마감 ${palEsc(p.closedAt)} ${palEsc(p.closedBy||'')}`:''}</div></div></div>
@@ -11567,6 +11633,39 @@ function palBrowserPrint(canvas){
   const url=canvas.toDataURL('image/png'), w=window.open('','_blank'); if(!w){ flash('팝업이 차단되었습니다',true); return; }
   w.document.write(`<!DOCTYPE html><html><head><title>현품표</title><style>@page{size:100mm 100mm;margin:0}html,body{margin:0}img{width:100mm;height:100mm;display:block}</style></head><body><img src="${url}" onload="setTimeout(()=>{print();},150)"></body></html>`); w.document.close();
 }
+/* ===== A4 현품표 (제품 입·출고 / 재고 식별용): 전산코드 · 제품명 · 수량 · 입고일자 · LOT No. · 구분 · QR · 작성자/확인 ===== */
+function palFormMode(){ try{ return localStorage.getItem('ksa-pal-form')||'label'; }catch(e){ return 'label'; } }
+function palA4Html(p){
+  const t=palTotals(p), U=palUnit(p), pr=palProduct(p);
+  let full=pr.product||''; try{ const m=(ALL_PRODUCTS||[]).find(x=>String(x.code||'')===String(pr.code||'')); if(m) full=m.fullName||m.name||m.shortName||full; }catch(e){}
+  const its=(p.items&&p.items.length?p.items:(p.shipped||[]));
+  const L=new Map(); its.forEach(x=>{ const k=x.lot; const v=L.get(k)||{n:0,kg:0}; v.n+=+x.pails||0; v.kg+=+x.kg||0; L.set(k,v); });
+  const lots=[...L.entries()].map(([lot,v])=>`${palEsc(lot)} <small>(${v.n}${palEsc(U)})</small>`);
+  const tag=String(pr.code||'')+' '+full+' '+(pr.product||'');
+  const K=[['SGE',/SGE/i],['CTG',/CTG/i],['TUBE',/TUBE/i]]; const hit=K.filter(([k,re])=>re.test(tag)).map(([k])=>k);
+  const box=(on,l)=>`<span class="ck"><i>${on?'✔':''}</i>${l}</span>`;
+  const dt=String(p.storedAt||p.closedAt||'').slice(0,10)||todayISO();
+  let qr=''; try{ const q=qrcode(0,'M'); q.addData(p.id); q.make(); qr=q.createDataURL(8,2); }catch(e){}
+  const lf=lots.length>4?'22px':lots.length>2?'28px':'34px';
+  return `<div class="pg"><div class="hd"><b class="t">현 품 표</b><span class="st">제품 입·출고 / 재고 식별용</span><span class="co">(주)탑씰<small>${palEsc(p.id)}${p.reissue?` · 재발행 ${p.reissue}차`:''}</small></span></div>
+  <div class="bd"><table class="mt"><tr><th>전산코드</th><td class="mono">${palEsc(pr.code||'')}</td></tr><tr><th>제품명</th><td>${palEsc(full)}</td></tr><tr><th>수량</th><td><b>${t.pails}</b> ${palEsc(U)} <span class="kg">· ${plFmt(t.kg)} kg</span></td></tr><tr><th>입고일자</th><td>${palEsc(dt)}</td></tr><tr><th>LOT No.</th><td class="mono" style="font-size:${lf}">${lots.join('<br>')}</td></tr><tr><th>구분</th><td>${box(hit.includes('SGE'),'SGE')}${box(hit.includes('CTG'),'CTG')}${box(hit.includes('TUBE'),'TUBE')}${box(!hit.length,'기타')}</td></tr></table>
+  <div class="sd"><div class="qr">${qr?`<img src="${qr}">`:''}<span>스캔 → 전산 입·출고 처리</span></div><table class="sg"><tr><th>작성자</th><th>확인</th></tr><tr><td>${palEsc(p.closedBy||palWho()||'')}</td><td></td></tr></table></div></div></div>`;
+}
+const PAL_A4_CSS=`@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}html,body{margin:0;font-family:'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;color:#111}
+.pg{width:273mm;height:186mm;display:flex;flex-direction:column;page-break-after:always}.pg:last-child{page-break-after:auto}
+.hd{display:flex;align-items:flex-end;gap:18px;border-bottom:3px solid #1f3a68;padding-bottom:6mm;margin-bottom:8mm}.hd .t{font-size:44px;font-weight:900;color:#1f3a68;letter-spacing:14px}.hd .st{font-size:17px;color:#555;padding-bottom:6px}.hd .co{margin-left:auto;font-size:22px;font-weight:800;text-align:right}.hd .co small{display:block;font-size:12px;font-weight:600;color:#666;font-family:Consolas,monospace}
+.bd{flex:1;display:flex;gap:8mm}.mt{flex:1;border-collapse:collapse;border:2.5px solid #111;height:100%}.mt th{width:48mm;background:#f2f3f5;text-align:left;padding:0 6mm;font-size:22px;font-weight:800;border:1.5px solid #111}.mt td{border:1.5px solid #111;padding:2mm 6mm;font-size:30px;font-weight:700}.mt td.mono{font-family:Consolas,'D2Coding',monospace}.mt .kg{font-size:22px;color:#333}.mt td b{font-size:40px}
+.ck{display:inline-flex;align-items:center;gap:6px;margin-right:9mm;font-size:24px}.ck i{display:inline-block;width:22px;height:22px;border:2px solid #111;font-style:normal;font-size:18px;line-height:18px;text-align:center}
+.sd{width:62mm;display:flex;flex-direction:column;gap:6mm}.qr{flex:1.35;border:2.5px solid #111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;padding:4mm}.qr img{width:44mm;height:44mm;image-rendering:pixelated}.qr span{font-size:14px;color:#444}
+.sg{flex:1;border-collapse:collapse;border:2.5px solid #111;width:100%}.sg th{background:#f2f3f5;border:1.5px solid #111;height:11mm;font-size:17px}.sg td{border:1.5px solid #111;text-align:center;font-size:15px;vertical-align:middle}
+@media screen{body{background:#e5e7eb}.pg{background:#fff;margin:10px auto;padding:12mm;width:297mm;height:210mm;box-shadow:0 2px 8px #0003}}`;
+async function palA4Print(ids,auto){
+  await palLoad(); const P=(Array.isArray(ids)?ids:[ids]).map(palById).filter(Boolean); if(!P.length) return false;
+  const w=window.open('','_blank'); if(!w){ flash('팝업이 차단되었습니다 · 팝업 허용 후 다시 누르세요',true); return false; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>현품표 A4 · ${P.map(p=>p.id).join(', ')}</title><style>${PAL_A4_CSS}</style></head><body>${P.map(palA4Html).join('')}<script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close();
+  await palMutate(Q=>{ P.forEach(p=>{ const x=Q.pallets.find(q=>q.id===p.id); if(x){ x.prints=[...(x.prints||[]),{t:palNowStr(),who:palWho(),ok:true,a4:true,reissue:x.reissue||0}].slice(-50); x.printCount=(x.printCount||0)+1; } }); return true; },null);
+  return true;
+}
 async function palPreview(id){
   await palLoad(); const p=palById(id); if(!p) return; const c=await palDrawLabel(p,p.reissue||0);
   document.getElementById('palPrevModal')?.remove(); const m=document.createElement('div'); m.id='palPrevModal'; m.className='ksaModal';
@@ -11576,8 +11675,10 @@ async function palPreview(id){
 
 /* ---- 연결: 메뉴 · 이벤트 ---- */
 (function palBind(){
+  document.addEventListener('change',e=>{ if(e.target&&e.target.id==='palFormSel'){ try{ localStorage.setItem('ksa-pal-form',e.target.value); }catch(_){} flash('현품표 양식: '+e.target.selectedOptions[0].textContent); } });
   document.getElementById('tabPallet')?.addEventListener('click',()=>showPalletView());
   document.addEventListener('click',e=>{
+    const a4=e.target.closest&&e.target.closest('[data-pala4]'); if(a4){ palA4Print(a4.dataset.pala4).then(()=>palRefreshAll()); return; }
     const sb=e.target.closest&&e.target.closest('[data-palsumadd],[data-palrmx],[data-zbconnect],[data-palsettype]');
     if(sb){ const d=sb.dataset;
       if(d.palsettype){ palGoSetType(d.palsettype); return; }
