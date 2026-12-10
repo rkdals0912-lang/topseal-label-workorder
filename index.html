@@ -1091,7 +1091,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <div id="workOrderExcelResult" class="masterHint compactResult" style="display:none;"></div>
 
         <div id="manualOrderFormBody" style="display:none;">
-          <div class="mesHint" style="margin:0 0 10px;">작업지시는 <b>📥 Excel 작업지시 반영</b>으로 올립니다 (배합 작업지시에서 받은 「작업지시_기간_전체.xlsx」 그대로). 엑셀에 없는 작업(재작업·긴급 건 등)만 여기서 직접 추가하세요.</div>
+          
           <div id="norooPanel" style="display:none;border:2px solid #7c3aed;border-radius:10px;padding:10px 12px;margin:0 0 12px;">
             <h2 style="margin:0 0 8px;font-size:14px;"><span class="n" style="background:#7c3aed;">N</span>출고라벨 · 재고 생성일 / 시리얼</h2>
             <div class="row2">
@@ -4275,6 +4275,9 @@ async function importWorkOrderExcel(file){
       flash('Excel에서 등록 가능한 작업지시를 찾지 못했습니다.',true);return;
     }
     const existingMap=new Map(workOrders.filter(o=>o.importKey).map(o=>[o.importKey,o]));
+    // 같은 LOT가 이미 있으면(배합 작업지시에서 자동으로 들어온 것 등) 새로 만들지 않고 그 작업지시를 갱신
+    { const used=new Set(); planned.forEach(x=>{ if(existingMap.has(x.importKey)) return; const lot=String(x.customLot||'').trim(); if(!lot) return;
+        const o=workOrders.find(w=>String(w.customLot||'').trim()===lot&&!used.has(w.id)); if(o){ used.add(o.id); x.importKey=o.importKey||x.importKey; if(o.bsOrderId) x.bsOrderId=o.bsOrderId; if(!o.importKey) o.importKey=x.importKey; existingMap.set(x.importKey,o); } }); }
     let addCount=0,updateCount=0;
     planned.forEach(x=>existingMap.has(x.importKey)?updateCount++:addCount++);
     const msg=`작업지시 Excel 미리보기\n\n파일: ${file.name}\n생성 Batch: ${planned.length}건\n신규: ${addCount}건\n기존 행 갱신: ${updateCount}건\n확인 필요/제외: ${issues.length}건\n메모/공지 단독행: ${notices.length}건\n\n반영하시겠습니까?`;
@@ -11856,6 +11859,67 @@ async function bsBridgePull(silent){
   }catch(e){ console.warn('배합 작업지시 연동 실패',e); if(!silent) flash('배합 작업지시 연동 실패: '+(e.message||e),true); return 0; }
 }
 window.KSA_BS_PULL=bsBridgePull;
+/* ===== 같은 생산계획: 배합 작업지시(확정) → 라벨 작업지시 → 프레스일지 자동 연결 =====
+   배합 앱에서 확정한 작업지시를 배치(LOT)마다 라벨 작업지시 1건으로 만든다 (importKey = bso:배합작업지시ID|배치번호).
+   - 연결제품(F_)이 있으면 그 제품, 없으면 반제품 코드로 제품마스터에서 찾음 · LOT = 배합 앱 배치 LOT
+   - 아직 라벨을 출력하지 않은 건만 날짜 · 조 · 설비 · 드럼 · LOT를 배합 앱에 맞춰 갱신, 출력한 건은 그대로
+   - 배합 앱에서 취소 · 삭제 · 배치 수가 줄면 출력 전 라벨 작업지시는 지움
+   프레스일지는 라벨 작업지시로 만들어지므로 같은 계획을 그대로 따른다. */
+let BSO_BUSY=false;
+function bsoFindProduct(o){
+  const ex=c=>{ const q=normalizeProductSearch(c||''); if(!q) return null; const i=ALL_PRODUCTS.findIndex(p=>normalizeProductSearch(p.code||'')===q); return i>=0?{p:ALL_PRODUCTS[i],i}:null; };
+  const L=o.label||null;
+  return ex(o.fcode)||ex(L&&L.src)||((!o.fcode)?ex(o.prod):null);
+}
+async function bsSyncWorkOrders(silent){
+  if(BSO_BUSY) return 0; BSO_BUSY=true;
+  try{
+    const list=await bsBridgeOrders(); if(!Array.isArray(list)) return 0;
+    try{ await loadWorkOrders(); }catch(e){}
+    const byKey=new Map((workOrders||[]).filter(o=>String(o.importKey||'').startsWith('bso:')).map(o=>[o.importKey,o]));
+    const want=new Set(), miss=[]; let add=0,upd=0,del=0;
+    const seqPool=[...(workOrders||[])];
+    list.forEach(o=>{
+      if(!o||!o.date||o.status==='draft'||o.status==='cancel') return;
+      const m=bsoFindProduct(o); if(!m){ miss.push((o.fcode||o.prod||'')+' '+(o.fname||o.prodName||'')); return; }
+      const p=m.p, N=Math.max(1,parseInt(o.batches)||1), L=o.label||null, lots=Array.isArray(o.lots)?o.lots:[];
+      const drumsOf=k=>{ const z=L&&Array.isArray(L.lots)?L.lots[k]:null; if(z&&Array.isArray(z.drums)&&z.drums.length) return z.drums.length; if(L&&+L.cnt>0) return +L.cnt; return Math.max(1,Math.round(Number(p.drums)||1)); };
+      const variant=(availableVariants(p)[0]||''), labelCode=normalizeSelectedLabelType(p,'',variant), ruleId=labelEffectiveLotRule(p,labelCode,variant)||getProductLotRuleId(p);
+      for(let k=0;k<N;k++){
+        const key=`bso:${o.id}|${k+1}`; want.add(key);
+        const lot=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim();
+        const base={date:o.date,shift:/야/.test(String(o.shift||''))?'야간':'주간',machine:o.mixer||'',batchDrums:drumsOf(k),customLot:lot,productIdx:m.i,productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',productName:p.shortName||p.name||p.scheduleName||'',bsOrderId:o.id,importSource:'batch_app',importKey:key};
+        const old=byKey.get(key);
+        if(!old&&lot){ // 엑셀로 먼저 올라온 같은 LOT 작업지시가 있으면 새로 만들지 않고 연결
+          const ex=(workOrders||[]).find(x=>!String(x.importKey||'').startsWith('bso:')&&String(x.customLot||'').trim()===lot&&!x._bsoAdopted);
+          if(ex){ ex._bsoAdopted=1; ex.importKey=key; ex.bsOrderId=o.id; if(ex.productCode) ex.bsoKeepProd=1; byKey.set(key,ex); upd++;
+            if(String(ex.status||'pending')==='pending'){ const keep={productIdx:ex.productIdx,productMasterId:ex.productMasterId,productProfileKey:ex.productProfileKey,productCode:ex.productCode,productName:ex.productName};
+              Object.assign(ex,base,ex.bsoKeepProd?keep:{}); }
+            continue; } }
+        if(old){ if(String(old.status||'pending')!=='pending') continue;
+          const nb={...base}; if(old.bsoKeepProd) ['productIdx','productMasterId','productProfileKey','productCode','productName'].forEach(f=>delete nb[f]);
+          const ch=Object.keys(nb).some(f=>String(old[f]??'')!==String(nb[f]??'')); if(ch){ Object.assign(old,nb); upd++; } continue; }
+        const same=seqPool.filter(x=>x.date===base.date&&String(x.machine||'')===String(base.machine||''));
+        const mine=same.filter(x=>String(x.productCode||'')===String(base.productCode||''));
+        const bc=String(mine.length?(Number(mine[0].batchCount)||1):(same.reduce((a,x)=>Math.max(a,Number(x.batchCount)||0),0)+1)), bs=mine.reduce((a,x)=>Math.max(a,Number(x.batchSeq)||0),0)+1;
+        const wo={...base,batchCount:bc,batchSeq:bs,batchWeight:(p.kg==null||p.kg==='')?null:Number(p.kg),volume:(p.volume==null||p.volume==='')?null:Number(p.volume),includeBasic:true,manualLotInput:'',lotSeq:1,status:'pending',labelCode:labelCode||'',variant:variant||'',lotRuleId:ruleId||'',memo:String(o.note||'').trim(),id:Date.now()+Math.floor(Math.random()*1000000)};
+        workOrders.push(wo); seqPool.push(wo); add++;
+      }
+    });
+    // 배합 쪽에서 없어진 배치(취소 · 삭제 · 배치 수 감소): 출력 전 라벨 작업지시만 지움 (기간 안의 것만)
+    const since=bsDay(-7);
+    const before=workOrders.length; workOrders=workOrders.filter(x=>!(String(x.importKey||'').startsWith('bso:')&&!want.has(x.importKey)&&String(x.status||'pending')==='pending'&&String(x.date||'')>=since&&!/^bso:\d+\|/.test(x.importKey))); del=before-workOrders.length;
+    (workOrders||[]).forEach(x=>{ if(x._bsoAdopted) delete x._bsoAdopted; });
+    if(add||upd||del){ await saveWorkOrders(); try{ renderOrderList(); }catch(e){} try{ if(document.body.classList.contains('view-presslog')) renderPressLogView(); }catch(e){} }
+    if(!silent&&(add||upd||del)) flash(`배합 작업지시 반영 · 라벨 작업지시 신규 ${add} · 갱신 ${upd}${del?` · 삭제 ${del}`:''}`);
+    if(miss.length&&!silent) flash(`제품마스터에 없는 품목 ${miss.length}건: ${[...new Set(miss)].slice(0,3).join(', ')}`,true);
+    window.KSA_BSO_LAST={at:new Date().toISOString(),add,upd,del,miss:[...new Set(miss)]};
+    return add+upd+del;
+  }catch(e){ console.warn('배합 → 라벨 작업지시 연동 실패',e); if(!silent) flash('배합 작업지시 연동 실패: '+(e.message||e),true); return 0; }
+  finally{ BSO_BUSY=false; }
+}
+window.KSA_BSO_SYNC=bsSyncWorkOrders;
+(async()=>{ try{ await window.KSA_DB_PROMISE; }catch(e){} setTimeout(()=>bsSyncWorkOrders(true),3000); setInterval(()=>{ if(!document.hidden) bsSyncWorkOrders(true); },60000); })();
 </script>
 </body>
 </html>
