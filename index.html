@@ -1106,7 +1106,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <button type="button" id="workOrderExcelTemplateBtn" style="background:#fff;border:1.5px solid #c4d1e2;color:var(--navy);font-weight:700;">📄 엑셀 양식 다운로드</button>
           <button type="button" id="jumpOrderListBtn">☷ 작업지시 목록 보기</button>
         </div>
-        <input type="file" id="workOrderExcelFile" accept=".xlsx,.xls" style="display:none;">
+        <input type="file" id="workOrderExcelFile" accept=".xlsx,.xls,.csv" style="display:none;">
         <div id="workOrderExcelResult" class="masterHint compactResult" style="display:none;"></div>
 
         <div id="manualOrderFormBody" style="display:none;">
@@ -4174,8 +4174,8 @@ async function importWorkOrderExcel(file){
   if(resultEl){resultEl.style.display='block';resultEl.innerHTML='Excel을 분석하는 중입니다...';}
   try{
     if(!window.XLSX) throw new Error('Excel 라이브러리를 불러오지 못했습니다.');
-    const buf=await file.arrayBuffer();
-    const wb=XLSX.read(buf,{type:'array',cellDates:false});
+    const isCsv=/\.csv$/i.test(file.name||'');
+    const wb=isCsv?XLSX.read((await file.text()).replace(/^\uFEFF/,''),{type:'string',raw:true}):XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});   // CSV(LOT 관리 양식 등)는 UTF-8 글자로 읽음
     const ws=wb.Sheets[wb.SheetNames[0]];
     if(!ws) throw new Error('첫 번째 시트를 찾을 수 없습니다.');
     const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
@@ -4184,11 +4184,11 @@ async function importWorkOrderExcel(file){
 
     // 헤더 행 탐색 및 열 위치 자동 감지
     let start=0;
-    let colDate=-1, colMachine=-1, colCode=-1, colName=-1, colBatch=-1, colDrums=-1, colLot=-1, colWeight=-1, colMemo=-1, colShift=-1, colLinkCode=-1, colLinkName=-1, colId=-1, colStatus=-1;
+    let colDate=-1, colMachine=-1, colCode=-1, colName=-1, colBatch=-1, colDrums=-1, colLot=-1, colWeight=-1, colMemo=-1, colShift=-1, colLinkCode=-1, colLinkName=-1, colId=-1, colStatus=-1, colLabelLot=-1;
     for(let i=0;i<Math.min(rows.length,15);i++){
       const r=rows[i]||[];
       const norm=r.map(v=>normalizeProductSearch(v));
-      const hasDate=norm.some(v=>v.includes('날짜')||v.includes('일자'));
+      const hasDate=norm.some(v=>v.includes('날짜')||v.includes('일자')||v.includes('생산일'));
       const hasMachine=norm.some(v=>v.includes('설비')||v.includes('믹서')||v.includes('호기'));
       const hasProd=norm.some(v=>v.includes('제품')||v.includes('품목')||v.includes('품명')||v.includes('코드'));
       if((hasDate && hasMachine) || (hasDate && hasProd) || (hasMachine && hasProd)){
@@ -4200,6 +4200,10 @@ async function importWorkOrderExcel(file){
           if(str.includes('연결')){ if(str.includes('코드')){ if(colLinkCode===-1) colLinkCode=ci; } else if(colLinkName===-1) colLinkName=ci; return; }
           if(colId===-1 && (str.includes('작업지시id')||str==='id')){ colId=ci; return; }
           if(colStatus===-1 && str==='상태'){ colStatus=ci; return; }
+          // LOT 관리 양식: 대상 완제품 · 라벨 LOT (기본 LOT보다 라벨 LOT 우선) · 배치 「1/2」
+          if(str.includes('대상')||str.includes('완제품')){ if(colLinkName===-1) colLinkName=ci; return; }
+          if(str.includes('라벨')&&str.includes('lot')){ if(colLabelLot===-1) colLabelLot=ci; return; }
+          if(colDate===-1 && str.includes('생산일')){ colDate=ci; return; }
           if(str.includes('출력매수')) return;
           if(colDate===-1 && (str.includes('날짜')||str.includes('일자')||str==='date')) colDate=ci;
           else if(colMachine===-1 && (str.includes('설비')||str.includes('믹서')||str.includes('호기')||str==='machine')) colMachine=ci;
@@ -4245,7 +4249,8 @@ async function importWorkOrderExcel(file){
       const productCode=(colCode>=0 && row[colCode]!=null)?String(row[colCode]).trim():'';
       const productName=(colName>=0 && row[colName]!=null)?String(row[colName]).trim():'';
       const memo=(colMemo>=0 && row[colMemo]!=null)?String(row[colMemo]).trim():'';
-      const excelLot=(colLot>=0 && row[colLot]!=null)?String(row[colLot]).trim():'';
+      const excelLot=(colLabelLot>=0&&String(row[colLabelLot]??'').trim())?String(row[colLabelLot]).trim():((colLot>=0 && row[colLot]!=null)?String(row[colLot]).trim():'');
+      const bkN=/^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(String(row[colBatch]??''));   // 「1/2」 = 2배치 중 1번 배치 (행 하나 = 배치 하나)
       const excelDrums=(colDrums>=0 && row[colDrums]!=null)?Number(row[colDrums]):NaN;
       const excelWeight=(colWeight>=0 && row[colWeight]!=null)?Number(row[colWeight]):NaN;
       const shift=(colShift>=0 && row[colShift]!=null && String(row[colShift]).includes('야'))?'야간':'주간';
@@ -4256,7 +4261,7 @@ async function importWorkOrderExcel(file){
       const woId=(colId>=0&&row[colId]!=null)?String(row[colId]).trim():'';
       if(!lastDate){issues.push(`${r+1}행: 날짜를 확인할 수 없습니다.`);continue;}
       if(!lastMachine){issues.push(`${r+1}행: 설비명이 없습니다.`);continue;}
-      const batchCount=Math.max(0,Math.floor(Number(row[colBatch])||0));
+      const batchCount=bkN?Math.max(1,+bkN[2]):Math.max(0,Math.floor(Number(row[colBatch])||0));
       if(batchCount<1){issues.push(`${r+1}행 ${productName||productCode}: Batch 수가 없습니다.`);continue;}
 
       // 연결품목(완제품 F_)이 있으면 그 제품으로, 없거나 못 찾으면 품목코드(반제품)로
@@ -4264,6 +4269,7 @@ async function importWorkOrderExcel(file){
       const exactOf=(c,nm)=>{ const q=normalizeProductSearch(c); if(!q) return null; const L=ALL_PRODUCTS.map((p,i)=>({p,i})).filter(x=>normalizeProductSearch(x.p.code||'')===q); if(!L.length) return null; return matchScheduleProduct(nm,c); };
       let matched;
       if(linkCode){ matched=exactOf(linkCode,linkName); if(!matched||!matched.product){ issues.push(`${r+1}행: 연결품목 ${linkCode} ${linkName}이(가) 제품마스터에 없습니다 — 제품마스터에 추가 후 다시 올리세요`); continue; } }
+      else if(bkN&&productCode){ matched=exactOf(productCode,productName); if(!matched||!matched.product){ issues.push(`${r+1}행: 제품코드 ${productCode} ${productName}이(가) 제품마스터에 없습니다 — 제품마스터에 추가 후 다시 올리세요`); continue; } }
       else{ matched=exactOf(productCode,productName)||matchScheduleProduct(productName, productCode); }
       if(!matched.product){issues.push(`${r+1}행: ${matched.reason}`);continue;}
       const p=matched.product,productIdx=matched.index;
@@ -4277,7 +4283,8 @@ async function importWorkOrderExcel(file){
       const finalDrums = (Number.isFinite(excelDrums) && excelDrums>=1) ? Math.round(excelDrums) : Math.max(1,Math.round(Number(p.drums)||1));
       const finalWeight = (Number.isFinite(excelWeight) && excelWeight>=0) ? excelWeight : ((p.kg==null||p.kg==='')?null:Number(p.kg));
 
-      for(let seq=1;seq<=batchCount;seq++){
+      const linkTgt=(colLinkName>=0&&!linkCode)?linkName:'';
+      for(let seq=(bkN?+bkN[1]:1);seq<=(bkN?+bkN[1]:batchCount);seq++){
         planned.push({
           date:lastDate,shift,productIdx,machine:lastMachine,batchCount:String(batchCount),batchSeq:seq,
           batchDrums:finalDrums,batchWeight:finalWeight,
@@ -4286,8 +4293,8 @@ async function importWorkOrderExcel(file){
           customLot:excelLot||'', // 엑셀에 로트번호가 있으면 즉시 반영, 없으면 비워둠 (Pass 후 수정 가능)
           labelCode:labelCode||'',variant:variant||'',lotRuleId:ruleId||'',
           productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',
-          productName:p.shortName||p.name||p.scheduleName||productName,memo,
-          importSource:'excel_schedule',sourceFile:file.name,sourceRow:r+1,importKey:woId?`bs:${woId}|${seq}`:importedOrderKey(file.name,r+1,seq),...(woId?{bsOrderId:woId}:{})
+          productName:p.shortName||p.name||p.scheduleName||productName,memo:memo||(linkTgt?`대상 ${linkTgt}`:''),
+          importSource:'excel_schedule',sourceFile:file.name,sourceRow:r+1,importKey:woId?`bs:${woId}|${seq}`:(bkN&&excelLot?`lot:${excelLot}`:importedOrderKey(file.name,r+1,seq)),...(woId?{bsOrderId:woId}:{})
         });
       }
     }
