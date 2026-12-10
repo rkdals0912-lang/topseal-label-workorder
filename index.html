@@ -963,7 +963,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   <div class="homeGrid">
     <button class="homeCard" data-go="batch"><span class="homeIcon c-blue"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg></span><b>일괄 출력</b><small>작업지시 기반 출력</small></button>
     <button class="homeCard" data-go="live"><span class="homeIcon c-green"><svg viewBox="0 0 24 24"><path d="M3 15h12V6H8"/><path d="M15 10h3l3 3v2h-6"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg></span><b>실시간 출력</b><small>현장 즉시 발행</small></button>
-    <button class="homeCard" data-go="noroo"><span class="homeIcon c-purple"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h4"/><path d="M16 3v4"/></svg></span><b>노루알엔씨 라벨</b><small>재고 생성일 · 시리얼</small></button>
+    <button class="homeCard" data-go="noroo"><span class="homeIcon c-purple"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h4"/><path d="M16 3v4"/></svg></span><b>출고라벨</b><small>재고 생성일 · 시리얼</small></button>
     <button class="homeCard adminOnly" data-go="editor"><span class="homeIcon c-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.8 1.8 0 0 0 .4 2l.1.1-2.8 2.8-.1-.1a1.8 1.8 0 0 0-2-.4 1.8 1.8 0 0 0-1.1 1.6V21H10v-.1A1.8 1.8 0 0 0 8.9 19a1.8 1.8 0 0 0-2 .4l-.1.1L4 16.7l.1-.1a1.8 1.8 0 0 0 .4-2A1.8 1.8 0 0 0 3 13.5H3v-4h.1A1.8 1.8 0 0 0 4.5 8a1.8 1.8 0 0 0-.4-2L4 5.9 6.8 3l.1.1a1.8 1.8 0 0 0 2 .4A1.8 1.8 0 0 0 10 2h4a1.8 1.8 0 0 0 1.1 1.5 1.8 1.8 0 0 0 2-.4l.1-.1L20 5.9l-.1.1a1.8 1.8 0 0 0-.4 2A1.8 1.8 0 0 0 21 9.5V13.5a1.8 1.8 0 0 0-1.6 1.5z"/></svg></span><b>라벨 편집</b><small>텍스트 · 표 · 회전</small></button>
     <button class="homeCard adminOnly" data-go="products"><span class="homeIcon c-red"><svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v16H4V5h4l1-2z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span><b>제품 관리</b><small>품목 · 라벨 연결</small></button>
     <button class="homeCard adminOnly" data-go="lot"><span class="homeIcon c-purple"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><b>LOT 규칙</b><small>제품별 채번 규칙</small></button>
@@ -1093,7 +1093,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <div id="manualOrderFormBody" style="display:none;">
           <div class="mesHint" style="margin:0 0 10px;">작업지시는 <b>📥 Excel 작업지시 반영</b>으로 올립니다 (배합 작업지시에서 받은 「작업지시_기간_전체.xlsx」 그대로). 엑셀에 없는 작업(재작업·긴급 건 등)만 여기서 직접 추가하세요.</div>
           <div id="norooPanel" style="display:none;border:2px solid #7c3aed;border-radius:10px;padding:10px 12px;margin:0 0 12px;">
-            <h2 style="margin:0 0 8px;font-size:14px;"><span class="n" style="background:#7c3aed;">N</span>노루알엔씨 라벨 · 재고 생성일 / 시리얼</h2>
+            <h2 style="margin:0 0 8px;font-size:14px;"><span class="n" style="background:#7c3aed;">N</span>출고라벨 · 재고 생성일 / 시리얼</h2>
             <div class="row2">
               <div><label>재고 생성일 (임의 지정) → 라벨 제조일·시리얼 날짜 (작업지시별로 저장)</label><input type="date" id="norooStockDate"></div>
               <div><label>연번 보정 (+)</label><input type="number" id="norooSeqOffset" step="1" value="0"></div>
@@ -1117,7 +1117,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           </div>
           <label>제품 선택</label>
           <select id="product"></select>
-          <div id="masterProductInfo" class="lockednote" style="margin-top:8px;"></div>
+          <div id="masterProductInfo" class="lockednote" style="margin-top:8px;display:none;"></div>
           <div id="manualLotRuleBrief" class="lotBrief" style="display:none;"></div>
           <div class="row2">
             <div><label>설비명(믹서)</label><select id="machine"><option>M1</option><option>M2</option><option>M3</option><option>M4</option><option>M5</option><option>M6</option></select></div>
@@ -1575,10 +1575,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <div><label>USE BY (일 수)</label><input type="number" id="pmUseByDays" min="0" value="365"></div>
           <div class="span2"><label>비고</label><input type="text" class="field" id="pmNote" placeholder="고객사 / 포장 / 특이사항"></div>
         </div>
-        <div class="masterHint">
-          검색과 ECOUNT 연동 기준은 <b>품목코드 + 품목명(ECOUNT 풀네임)</b>입니다. <b>약어</b>는 라벨에 표시하기 위한 전용 값입니다.<br>
-          바코드는 필요한 품목만 입력하고, 숫자 표시/숨김을 품목별로 선택할 수 있습니다. 규칙식으로 <b>고정 텍스트 + LOT/품목/생산일자 변수</b>를 조합할 수 있습니다. 내부 연결은 이름이 아닌 고유 Master ID를 사용합니다.
-        </div>
+        
         <div class="editorActions" style="margin-top:10px;">
           <button class="btn btn-primary" id="pmSaveBtn">+ 신규 품목 등록</button>
           <button class="btn btn-ghost" id="pmResetBtn">입력 초기화</button>
@@ -1587,9 +1584,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 
       <div class="panel pmLabelPickerPanel">
         <h2><span class="n">🏷</span>이 제품에 사용할 라벨 선택 <span class="masterBadge" id="pmLabelPickerCount">0개 선택</span></h2>
-        <div class="masterHint" style="margin-bottom:10px;">
-          라벨 자체·서식·기본 LOT 체계는 <b>라벨 마스터·서식</b>에서 관리합니다. 여기서는 이 제품에 사용할 라벨만 선택합니다. <b>여러 개를 동시에 선택</b>할 수 있고, 출력할 때 선택한 라벨의 LOT 체계가 자동 적용됩니다.
-        </div>
+        
         <input type="text" class="field" id="pmLabelPickerSearch" placeholder="라벨코드 / 라벨명 검색 (예: LBL002, 탑씰 무지)">
         <div class="pmLabelPickerActions">
           <button type="button" class="btn btn-ghost auto" id="pmLabelPickerAll">검색결과 전체 선택</button>
@@ -1614,10 +1609,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 
         <div class="bulkPanel" style="border-color:#9db4d4;background:#f7fbff;">
           <h3>Excel 전체 동기화</h3>
-          <div class="masterHint" style="margin-top:0;">
-            엑셀의 <b>품목마스터_업로드 / 라벨 업로드 / LOT규칙_참조</b> 시트를 한 번에 읽습니다.<br>
-            Excel을 제품마스터의 기준본으로 사용합니다. 신규 행은 추가, 변경 행은 수정, Excel에서 삭제한 제품/라벨 연결은 웹에서도 제거됩니다.<br>실제 반영 전에 <b>신규 / 수정 / 삭제 / 라벨 연결 변경</b> 건수를 먼저 보여주고 확인을 받습니다.
-          </div>
+          
           <div class="bulkActions">
             <button class="btn btn-ghost" id="pmExcelTemplateBtn">엑셀 양식 다운로드</button>
             <button class="btn btn-ghost" id="pmExcelExportBtn">현재 마스터 엑셀 내보내기</button>
@@ -3081,7 +3073,7 @@ const MFG_DEFAULT_ID='MFG_PRODUCTION_DATE';
 const MFG_RULE_MODES=[
   ['production_date','생산일자 기준 (± 일수)'],
   ['print_date','출력일(오늘) 기준 (± 일수)'],
-  ['stock_date','재고 생성일 (노루알엔씨 라벨 화면에서 지정)'],
+  ['stock_date','재고 생성일 (출고라벨 화면에서 지정)'],
   ['month_start','생산월 1일'],
   ['month_end','생산월 말일'],
   ['none','제조일자 표시 안 함']
@@ -3217,6 +3209,9 @@ function drumPlan(o,dn){
 function computeLotFor(order,drumNo=1){ return computeLotInfo(order,drumNo); }
 function computeDongeunLot(order,drumNo){ return computeLotInfo(order,drumNo); }
 
+/* 라벨 변수: 드럼당 중량 kg · 용량 L (작업지시 값 우선, 없으면 제품마스터) */
+function labelQtyVars(p,weightKg,volume){ const has=v=>v!=null&&v!==''&&!isNaN(+v); const kg=has(weightKg)?+weightKg:(has(p&&p.kg)?+p.kg:''), vol=has(volume)?+volume:(has(p&&p.volume)?+p.volume:'');
+  return {drumKg:kg, drumKgText:kg===''?'':`${kg} kg`, drumKgTextUp:kg===''?'':`${kg} KG`, productKg:has(p&&p.kg)?+p.kg:'', volumeLText:vol===''?'':`${vol} L`, productVolumeLText:has(p&&p.volume)?`${+p.volume} L`:''}; }
 function buildContext(p,info,drumNo,weightKg,volume){
   const bp=resolveLatestBarcodeProduct(p)||p;
   const alias=p.shortName||p.name||p.scheduleName||p.fullName||'';
@@ -3225,6 +3220,7 @@ function buildContext(p,info,drumNo,weightKg,volume){
     code:p.code,fullName:(p.fullName||''),name:alias,shortName:alias,color:(p.color||''),type:(p.type||''),barcode:barcodeValue,barcodeText:(bp.barcodeShowText===false)?'':barcodeValue,barcodeRuleResult:barcodeValue,barcodeType:(bp.barcodeType||'CODE128'),lot:info.lot,lotRaw:info.lot,lotDateYYYYdotMMdotDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YYYY.MM.DD'),lotDateYYYYdashMMdashDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YYYY-MM-DD'),lotDateYYMMDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YYMMDD'),lotDateYYYYMMDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YYYYMMDD'),lotDateYYdotMMdotDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YY.MM.DD'),lotDateMMMYYYY:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'MMM. YYYY'),...productionDateFormats(info.prodDateRaw||info.prodDateDisp),weight:(weightKg!=null&&weightKg!=='')?`${weightKg} KG`:'          KG',proddate:info.prodDateDisp,drumNo:String(drumNo),
     // [v4.14.8] 제품관리(마스터)의 '용량 L'을 변수로 노출. volumeL=작업지시 용량(있으면) 우선, 없으면 제품마스터 값
     volumeL:(volume!=null&&volume!=='')?volume:(p.volume??''), productVolumeL:(p.volume??''),
+    ...labelQtyVars(p,weightKg,volume),
     productLine:`Product Name : ${p.name} ${p.color||''}`.trim(),
     weightLine:`Net Weight : ${(weightKg!=null&&weightKg!=='')?weightKg:'          '}kg`,volumeLine:`Volume : Approxi ${volume||'?'}L`,
     expireLine:`Expire date : ${info.exp}`,lotLine:`LOT NO : ${info.lot}`,
@@ -3250,6 +3246,7 @@ function buildDongeunContext(p,info,drumNo,weightKg){
   return {
     code:p.code,fullName:(p.fullName||''),name:alias,shortName:alias,color:(p.color||''),type:(p.type||''),barcode:barcodeValue,barcodeText:(bp.barcodeShowText===false)?'':barcodeValue,barcodeRuleResult:barcodeValue,barcodeType:(bp.barcodeType||'CODE128'),...productionDateFormats(info.prodDateRaw||info.prodDateDisp),drumNo:String(drumNo),lot:info.lot,lotRaw:info.lot,lotDateYYYYdotMMdotDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YYYY.MM.DD'),lotDateYYYYdashMMdashDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YYYY-MM-DD'),lotDateYYMMDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YYMMDD'),lotDateYYYYMMDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YYYYMMDD'),lotDateYYdotMMdotDD:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'YY.MM.DD'),lotDateMMMYYYY:formatExpiry(new Date(info.prodDateRaw+'T00:00:00'),'MMM. YYYY'),weight:(weightKg!=null&&weightKg!=='')?`${weightKg} KG`:'          KG',proddate:info.prodDateDisp,
     volumeL:(p.volume??''), productVolumeL:(p.volume??''),
+    ...labelQtyVars(p,weightKg,p.volume),
     lotLine:`LOT : ${info.lot}`,titleKr:alias,titleEn:alias,
     weightLineKr:`중     량 : ${(weightKg!=null&&weightKg!=='')?weightKg:'          '}kg`,weightLineEn:`ㆍWeight : ${(weightKg!=null&&weightKg!=='')?weightKg:'          '}kg`,
     dateLineKr:`생산일자 : ${info.prodDateDisp}`,mfdLineEn:`ㆍM.F.D : ${info.prodDateDisp}`,
@@ -3537,7 +3534,7 @@ function contextForSelectedLabel(p,info,drumNo,weight,volume,labelCode,selectedV
   return buildContext(pp,info,drumNo,weight,volume);
 }
 function renderMasterProductInfo(p){
-  const wrap=$('masterProductInfo'); if(!wrap) return;
+  const wrap=$('masterProductInfo'); if(!wrap) return; wrap.style.display='none'; return;   // 선택 제품 설명 상자 숨김
   const labels=(p.labels||[]).map(l=>`${l.labelCode} ${l.labelName} (${l.sizeText||'-'}, ${l.orientation||'-'})${l.variantCode?` · ${l.variantCode}`:''}${l.layoutKey?'':' · 서식 미등록'}`).join('<br>');
   const lr=getLotRuleById(getProductLotRuleId(p));
   wrap.innerHTML=`<b>${escapeHtml(p.code||'코드 없음')}</b> · ${escapeHtml(p.shortName||p.name||'')}${p.color?` / ${escapeHtml(p.color)}`:''}${p.type?` · ${escapeHtml(p.type)}`:''}<br><b>LOT:</b> ${escapeHtml(lr?.name||'-')} · <code>${escapeHtml(lr?.pattern||'-')}</code><br>${labels||'연결 라벨 없음'}`;
@@ -6865,7 +6862,7 @@ const FIELD_VARIABLES = [
   ['stockDate','재고 생성일 (YYYY-MM-DD)'],
   ['stockYYMMDD','재고 생성일 YYMMDD'],
   ['stockYYYYMMDD','재고 생성일 YYYYMMDD'],
-  ['serialNo','시리얼넘버 (노루알엔씨 라벨 패턴)'],
+  ['serialNo','시리얼넘버 (출고라벨 패턴)'],
   ['serialSeq','시리얼 연번 (2자리)'],
   ['usebyLineKr','USE BY(국문)'],
   ['usebyLineEn','USE BY(영문)'],
@@ -6873,6 +6870,12 @@ const FIELD_VARIABLES = [
   ['productLine','Product Name 문구'],
   ['weightLine','Net Weight 문구'],
   ['volumeLine','Volume 문구'],
+  ['drumKg','드럼당 중량 kg 숫자 (작업지시 우선, 없으면 제품마스터)'],
+  ['drumKgText','드럼당 중량 (예: 20 kg)'],
+  ['drumKgTextUp','드럼당 중량 (예: 20 KG)'],
+  ['productKg','드럼당 중량 kg (제품마스터 값)'],
+  ['volumeLText','용량 (예: 190 L · 작업지시 우선)'],
+  ['productVolumeLText','용량 (예: 190 L · 제품마스터 값)'],
   ['volumeL','용량 L (작업지시 용량 우선, 없으면 제품마스터)'],
   ['productVolumeL','용량 L (제품마스터 값)'],
   ['expireLine','Expire date 문구']
@@ -9538,7 +9541,7 @@ if($('zebraTestBtn')) $('zebraTestBtn').addEventListener('click',async()=>{
 const HOME_MENUS=[
   {key:'batch',   label:'일괄 출력',   desc:'작업지시 기반 출력', workerDefault:true},
   {key:'live',    label:'실시간 출력', desc:'현장 즉시 출력',     workerDefault:true},
-  {key:'noroo',   label:'노루알엔씨 라벨', desc:'재고일 · 시리얼 라벨', workerDefault:true},
+  {key:'noroo',   label:'출고라벨', desc:'재고일 · 시리얼 라벨', workerDefault:true},
   {key:'presslog',label:'프레스일지',  desc:'날짜별 LOT · xlsx',  workerDefault:true},
   {key:'history', label:'출력 이력',   desc:'품목 · 라벨 · LOT',  workerDefault:false},
   {key:'pallet',  label:'파레트 관리', desc:'파레트 · 현품표',    workerDefault:true},
