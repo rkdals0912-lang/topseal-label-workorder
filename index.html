@@ -886,6 +886,9 @@ body.view-pallet #palletView{display:block;}
 /* 작업자 모드 프레스일지: LOT 입력·순번 칸 없음, 열 너비 조절 없이 화면 너비에 맞춤 */
 body:not(.admin-mode) #plBody .plRz{display:none!important;}
 body:not(.admin-mode) #plSumCtl{display:none!important;}
+.plRowOk{display:block;width:100%;margin-top:6px;border:1.5px solid #15803d;background:#fff;color:#15803d;border-radius:8px;padding:5px 6px;font-weight:800;font-size:13px;cursor:pointer;}
+.plRowOk.on{background:#dcfce7;cursor:default;text-align:center;} .plRowOk.on button{border:0;background:none;color:#6b7280;font-size:11px;text-decoration:underline;cursor:pointer;margin-left:4px;}
+
 /* v4.47 일괄 출력 화면: 2칸 (작업지시 | 선택한 작업·드럼 생성 + 미리보기) · 프린터는 상단 오른쪽 */
 #opView .grid.opGrid{grid-template-columns:minmax(320px,400px) minmax(0,1fr)!important;}
 @media (max-width:1200px){#opView .grid.opGrid{grid-template-columns:300px minmax(0,1fr)!important;}}
@@ -9810,7 +9813,7 @@ async function plRenderBody(){
   let gr=0;
   PL_CR=plCarryDay(plDate);
   const inp=(key,i,val,r,c)=>{ const cx=PL_CR.get(key), out=cx&&cx.carryOut&&cx.carryOut.idx===i;
-    return `<td class="wr"${out?` data-out="${escapeHtml(cx.carryOut.toLot)}"`:''}><input type="text" inputmode="decimal" autocomplete="off" data-k="${escapeHtml(key)}" data-i="${i}" data-r="${r}" data-c="${c}" value="${escapeHtml(val)}"${plLockNow?' readonly':''}>${i===0?`<div class="plCarryBox" data-cn="${escapeHtml(key)}">${plCarryNote(key,cx)}</div>`:''}</td>`; };
+    return `<td class="wr"${out?` data-out="${escapeHtml(cx.carryOut.toLot)}"`:''}><input type="text" inputmode="decimal" autocomplete="off" data-k="${escapeHtml(key)}" data-i="${i}" data-r="${r}" data-c="${c}" value="${escapeHtml(val)}"${plLockNow||plRowOk(key)?' readonly':''}>${i===0?`<div class="plCarryBox" data-cn="${escapeHtml(key)}">${plCarryNote(key,cx)}</div>`:''}</td>`; };
   $('plBody').innerHTML=plDupBanner(recs)+pressLogBlocks(recs).map(bl=>{
     plLockNow=!!plConfirmOf(bl.d,bl.s);
     const body=bl.items.map(it=>{
@@ -9822,7 +9825,7 @@ async function plRenderBody(){
         let tds='';
         if(it.pail){ if(li===0) tds=`<td class="wr ppTd" colspan="6" rowspan="${it.lines}">${plPailEditor(it,rec,key)}</td>`; }
         else for(let ci=0;ci<6;ci++){ const i=li*6+ci; tds+=inp(key,i,cells[i]??'',r,ci); }
-        if(li===0) h+=`<tr data-pk="${escapeHtml(key)}">${plInfoTds(it,rec,key)}${tds}<td class="sm" rowspan="${it.lines}"><b class="smv">${plFmt(sum)}</b><span class="smc">${it.pail?plPailSmc(it,plPailLines(rec)):`입력 ${filled} / ${it.n}`}</span><span class="plNetBox" data-nn="${escapeHtml(key)}">${plNetHtml(PL_CR.get(key))}</span></td>${plLabelTd(it)}</tr>`;
+        if(li===0) h+=`<tr data-pk="${escapeHtml(key)}">${plInfoTds(it,rec,key)}${tds}<td class="sm" rowspan="${it.lines}"><b class="smv">${plFmt(sum)}</b><span class="smc">${it.pail?plPailSmc(it,plPailLines(rec)):`입력 ${filled} / ${it.n}`}</span><span class="plNetBox" data-nn="${escapeHtml(key)}">${plNetHtml(PL_CR.get(key))}</span>${plRowOkBtn(key,rec)}</td>${plLabelTd(it)}</tr>`;
         else if(segStart[li]!=null) h+=`<tr>${plInfoTds(it,rec,key,segStart[li],true)}${tds}</tr>`;
         else h+=`<tr>${tds}</tr>`;
       }
@@ -9850,7 +9853,7 @@ async function plRenderBody(){
 $('plBody')?.addEventListener('input',e=>{
   const el=e.target; if(!el.matches||!el.matches('input[data-k]')) return;
   const key=el.dataset.k, d=key.split('|')[0];
-  if(plLocked(d,key.split('|')[1])) return;
+  if(plRowLocked(key)) return;
   const day=(PL_CACHE[d]=PL_CACHE[d]||{});
   const rec=(day[key]=day[key]||{name:'',cells:[]});
   if(el.dataset.name){ rec.name=el.value; }
@@ -9932,7 +9935,7 @@ function plPailLines(rec){ const pi=rec&&rec.pail; if(!pi) return null;
   if(Array.isArray(pi.lines)&&pi.lines.length) return pi.lines.map(l=>({kg:+l.kg||0,n:Math.round(+l.n||0)}));
   if(+pi.n>0){ const L=[{kg:+pi.kg||0,n:Math.round(+pi.n)}]; if(+pi.rem>0) L.push({kg:+pi.rem,n:1}); return L; } return null; }
 function plPailTot(L){ return {n:(L||[]).reduce((a,l)=>a+(+l.n||0),0),kg:Math.round((L||[]).reduce((a,l)=>a+(+l.kg||0)*(+l.n||0),0)*100)/100}; }
-function plPailSave(key,L){ const [d,s]=key.split('|'); if(plLocked(d,s)){ flash('확정된 일지는 수정할 수 없습니다',true); return false; }
+function plPailSave(key,L){ const [d,s]=key.split('|'); if(plRowLocked(key)){ flash('확정된 일지는 수정할 수 없습니다',true); return false; }
   const day=(PL_CACHE[d]=PL_CACHE[d]||{}), r=(day[key]=day[key]||{name:'',cells:[]});
   const ok=L.filter(l=>+l.kg>0&&+l.n>0);
   // 합계 · 엑셀 내보내기는 칸 값("개당kg x 개수")으로 계산되므로 칸에도 같이 넣는다
@@ -9941,7 +9944,7 @@ function plPailSave(key,L){ const [d,s]=key.split('|'); if(plLocked(d,s)){ flash
   r.pail=ok.length?{kg:ok[0].kg,n:ok[0].n,rem:0,lines:ok,...(rOut?{remOut:rOut}:{})}:null; if(!r.pail) delete r.pail;
   plScheduleSave(d); return true; }
 function plPailEditor(it,rec,key){
-  const U=plUnitOf(it.code,true), info=plPailInfo(it), saved=plPailLines(rec), L=saved||[{kg:+info.kg||0,n:Math.round(+it.n||0)}], ro=plLockNow;
+  const U=plUnitOf(it.code,true), info=plPailInfo(it), saved=plPailLines(rec), L=saved||[{kg:+info.kg||0,n:Math.round(+it.n||0)}], ro=plLockNow||!!(rec&&rec.ok);
   const row=(l,i)=>plPailRowHtml(key,l,i,U,ro);
   const cx=(PL_CR&&PL_CR.get(key))||null, rOut=+(rec.pail&&rec.pail.remOut)||0;
   return `<div class="ppBox${saved?'':' ppDraft'}" data-ppbox="${escapeHtml(key)}"><div class="plCarryBox" data-cn="${escapeHtml(key)}">${plCarryNote(key,cx)}</div>${L.map(row).join('')}
@@ -10060,7 +10063,7 @@ function plCarryDay(d){
 }
 function plCarryNote(key,x){
   if(!x) return '';
-  const U=x.it.pail?plUnitOf(x.it.code,true):'드럼', lock=plLocked(...key.split('|').slice(0,2)), F=x.F, k=escapeHtml(key);
+  const U=x.it.pail?plUnitOf(x.it.code,true):'드럼', lock=plRowLocked(key), F=x.F, k=escapeHtml(key);
   if(x.carryIn&&!x.it.pail){ const c=x.carryIn, fill=F>0?Math.round((F-c.kg)*100)/100:0;   // 드럼 칸: 짧게 (자세한 내용은 툴팁)
     return `<div class="plCarry sm${c.src==='manual'?' man':''}" title="잔량 ${escapeHtml(c.lot)} #${escapeHtml(c.no)} ${plFmt(c.kg)}kg${F>0?` + 채움 ${plFmt(fill)}kg = 완드럼 ${plFmt(F)}kg`:''}">↩ <b>${escapeHtml(c.lot||'LOT 미입력')}${c.no?` #${escapeHtml(c.no)}`:''}</b><br>잔량 ${plFmt(c.kg)}${F>0&&fill>0?` +${plFmt(fill)}`:''}${lock?'':`<button type="button" data-plcarryoff="${k}" title="${c.src==='manual'?'취소':'이어받지 않음'}">✕</button>`}</div>`; }
   if(x.carryIn){ const c=x.carryIn, fill=F>0?Math.round((F-c.kg)*100)/100:0;
@@ -10090,7 +10093,7 @@ function plWriteSum(d){
     day.__sum={at:new Date().toISOString(),rows};
   }catch(e){ console.warn('presslog sum',e); }
 }
-function plCarryEdit(key,fn){ const [d,s]=key.split('|'); if(plLocked(d,s)){ flash('확정된 일지는 수정할 수 없습니다',true); return; }
+function plCarryEdit(key,fn){ const [d,s]=key.split('|'); if(plRowLocked(key)){ flash('확정된 일지는 수정할 수 없습니다',true); return; }
   const day=(PL_CACHE[d]=PL_CACHE[d]||{}), r=(day[key]=day[key]||{name:'',cells:[]}); fn(r); try{ LOTC&&LOTC.cd&&LOTC.cd.delete(d); }catch(e){} plScheduleSave(d); renderPressLogView(); }
 function plCarryOpen(key){
   const x=(PL_CR&&PL_CR.get(key))||plCarryDay(key.split('|')[0]).get(key); if(!x) return;
@@ -10121,11 +10124,25 @@ $('plBody')?.addEventListener('click',e=>{
 });
 // 페일 끝 잔량 입력
 $('plBody')?.addEventListener('input',e=>{ const el=e.target; if(!el.matches||!el.matches('input[data-pprem]')) return;
-  const key=el.dataset.pprem, [d,s]=key.split('|'); if(plLocked(d,s)) return; const box=el.closest('.ppBox');
+  const key=el.dataset.pprem, [d,s]=key.split('|'); if(plRowLocked(key)) return; const box=el.closest('.ppBox');
   const day=(PL_CACHE[d]=PL_CACHE[d]||{}), r=(day[key]=day[key]||{name:'',cells:[]});
   if(!r.pail&&box){ if(!plPailSave(key,plPailRead(box))) return; box.classList.remove('ppDraft'); }
   const v=+el.value||0; if(r.pail){ if(v>0) r.pail.remOut=v; else delete r.pail.remOut; }
   plCarryRefresh(d); plScheduleSave(d); });
+
+/* ===== 프레스일지 LOT별 확정 (v4.51) — 근무조 전체 확정과 별도로 한 줄(LOT)씩 확정 · 확정한 줄은 수정 불가 (관리자는 취소 가능) ===== */
+function plRowOk(key){ const d=String(key).split('|')[0]; return !!((PL_CACHE[d]||{})[key]||{}).ok; }
+function plRowLocked(key){ const [d,s]=String(key).split('|'); return plLocked(d,s)||plRowOk(key); }
+function plRowOkBtn(key,rec){ if(plLockNow) return ''; const ok=rec&&rec.ok, k=escapeHtml(key);
+  if(ok) return `<span class="plRowOk on" title="${escapeHtml((ok.by||'')+' '+(ok.at||''))}">🔒 확정${isAdmin?`<button type="button" data-plrowun="${k}">취소</button>`:''}</span>`;
+  return `<button type="button" class="plRowOk" data-plrowok="${k}">✔ 확정</button>`; }
+$('plBody')?.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-plrowok],[data-plrowun]'); if(!b) return; e.preventDefault();
+  const key=b.dataset.plrowok||b.dataset.plrowun, [d,s]=key.split('|'); if(plLocked(d,s)){ flash('근무조 일지가 이미 확정되었습니다',true); return; }
+  const day=(PL_CACHE[d]=PL_CACHE[d]||{}), r=(day[key]=day[key]||{name:'',cells:[]}), lot=key.split('|')[3];
+  if(b.dataset.plrowok!=null){ if(!(r.cells||[]).some(v=>String(v??'').trim()!=='')&&!r.pail&&!confirm(`${lot}: 입력한 값이 없습니다. 그래도 확정할까요?`)) return;
+    r.ok={by:palWho()||String($('workerName')?.value||'').trim(),at:new Date().toLocaleString('ko-KR')}; flash(`${lot} 확정`); }
+  else{ if(!isAdmin) return; if(!confirm(`${lot} 확정을 취소할까요?`)) return; delete r.ok; flash(`${lot} 확정 취소`); }
+  plScheduleSave(d); renderPressLogView(); });
 /* ===== 프레스일지 → 일괄 라벨 출력 화면 연결 (LOT별 라벨 버튼) ===== */
 // LOT 칸 아래 표시: 배치 수·드럼 수·LOT 안 드럼번호 범위 (같은 LOT를 합쳐도 배치 수가 보이도록)
 function plLotChip(it){
