@@ -3206,6 +3206,15 @@ function computeLotInfo(order,drumNo=1,lotRuleIdOverride='',labelCodeArg=''){
   const lmRule=labelCode?(labelMasterOf(labelCode)?.lotRuleId||''):'', lmLen=lmRule?lotRuleFixedLen(lmRule):null;
   if(lmLen&&order&&order.customLot&&String(order.customLot).trim().length!==lmLen){ order={...order,customLot:''}; if(!lotRuleIdOverride) lotRuleIdOverride=lmRule; }
   if(order && order.customLot && String(order.customLot).trim()){
+    // v4.55: 배합 앱 배치 LOT(26121251_03 = YYMMDD · 믹서 · 배치수 _ 배치순번)인데 이 라벨의 LOT 규칙이 드럼별({DRUM})이면
+    //        규칙 모양 그대로 배치 LOT 숫자를 넣고 드럼 번호를 붙인다 (예: {YY}{MM}{DD} {M}{BC}-{BS}-{DRUM} → 261212 51-03-4)
+    try{ const bm=/^(\d{2})(\d{2})(\d{2})(\d)(\d+)_(\d+)$/.exec(String(order.customLot).trim());
+      const rid=lotRuleIdOverride||lmRule||getProductLotRuleId(p), rr=bm&&rid?getLotRuleById(rid):null, pat=rr&&String(rr.pattern||'');
+      if(bm&&pat&&/\{DRUM2?\}/.test(pat)&&/\{YY(YY)?\}/.test(pat)){
+        const pat2=pat.replace(/\{YYYY\}/g,'20'+bm[1]).replace(/\{YY\}/g,bm[1]).replace(/\{MM\}/g,bm[2]).replace(/\{DD\}/g,bm[3]).replace(/\{M\}/g,bm[4]).replace(/\{BC\}/g,bm[5]).replace(/\{BS\}/g,bm[6]);
+        const lot=renderLotPattern(pat2,order,drumNo,p);
+        return {lot,exp,expDateRaw:expD?isoDateOf(expD):'',prodDateDisp:f.disp,prodDateRaw:order.date,...productionDateFormats(order.date),...mfgExtra,ruleId:rr.id,ruleName:rr.name+' · 배합 LOT',expRuleId:expRule.id,expRuleName:expRule.name};
+      } }catch(_){}
     const lot=String(order.customLot).trim()
       .replace(/\{DRUM\}/g, String(drumNo??1))
       .replace(/\{DRUM2\}/g, pad2(drumNo??1));
