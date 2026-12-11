@@ -1500,6 +1500,10 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <label class="checkrow"><input type="checkbox" id="inspTransparentBg" checked> 텍스트 배경 투명</label>
           <div class="lockednote">체크하면 라벨 원본 이미지/선 위에 텍스트만 투명하게 올라갑니다. 해제하면 흰색 배경으로 표시됩니다.</div>
         </div>
+        <div id="inspKindWrap">
+          <label>항목 종류 <span class="lockednote" style="display:inline;padding:0 4px;">고정 텍스트 ↔ 변수 바꾸기</span></label>
+          <select id="inspKind"><option value="static">고정 텍스트</option><option value="bind">변수</option></select>
+        </div>
         <div id="inspBindWrap">
           <label>연결 변수</label>
           <select id="inspBind"></select>
@@ -1507,6 +1511,8 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <div id="inspTextWrap">
           <label>고정 텍스트</label>
           <input type="text" class="field" id="inspText">
+          <select id="inspTextVar" style="margin-top:6px;" title="커서 위치에 변수를 넣습니다 (예: LOT : {lotRaw})"></select>
+          <div class="lockednote" style="margin-top:4px;">글 안에 <b>{변수}</b>를 넣으면 출력할 때 그 값으로 바뀝니다 (예: <code>LOT : {lotRaw}</code>, <code>{lotRaw}-{drumNo}</code>)</div>
         </div>
 
         <div id="inspShapeWrap">
@@ -3472,7 +3478,7 @@ function renderLabelHtml(layoutKey,ctx,editable=false){
     }
     const text=f.kind==='bind'
       ? ((f.bind==='color'||f.bind==='type') ? (ctx[f.bind]??'') : (ctx[f.bind]??`[${f.bind}]`))
-      : f.text;
+      : String(f.text??'').replace(/\{([A-Za-z0-9_]+)\}/g,(a,k)=>(ctx&&ctx[k]!=null)?String(ctx[k]):a);   // v4.57 고정 텍스트 안 {변수}
     const transparentBg=f.transparentBackground!==false;
     const styles=[posStyle,rotOverflow,`font-size:${f.size}pt`,`font-weight:${f.weight||400}`,`font-family:${fontCss(f.fontFamily,f.mono)} !important`,`text-align:${f.align||'left'}`,f.color==='sub'?'color:var(--sub)':'color:var(--ink)',f.border?'border:1.5px solid var(--ink)':'',transparentBg?'background:transparent':'background:#fff'].filter(Boolean).join(';');
     const content=(f.kind==='bind'&&f.bind==='barcode') ? renderBarcodeSvg(ctx.barcode||'',ctx.barcodeType||'CODE128') : `<span class="fldTextInner">${escapeHtml(text).replace(/\n/g,'<br>')}</span>`;
@@ -7112,6 +7118,8 @@ function selectField(fid,additive=false,preserveSet=false){
   if(isTable) dragHint.textContent='표 외곽 손잡이로 전체 크기, 표 안 주황색 점선으로 열 너비·행 높이를 조절하세요. 표 자체를 드래그하면 위치가 이동합니다.';
   $('inspBindWrap').style.display=isBind?'block':'none';
   $('inspTextWrap').style.display=(!isBind&&!isTable&&!isImage&&!isShape)?'block':'none';
+  if($('inspKindWrap')){ const tx=!isTable&&!isImage&&!isShape&&!(isBind&&f.bind==='barcode'); $('inspKindWrap').style.display=tx?'block':'none'; if(tx) $('inspKind').value=isBind?'bind':'static'; }
+  if($('inspTextVar')&&!isBind){ fillVariableSelect($('inspTextVar'),''); $('inspTextVar').insertAdjacentHTML('afterbegin','<option value="" selected>+ 변수 넣기…</option>'); $('inspTextVar').value=''; }
   if(isBind) fillVariableSelect($('inspBind'),f.bind); else if(!isTable&&!isImage&&!isShape) $('inspText').value=f.text||'';
   if($('inspShapeWrap')){
     $('inspShapeWrap').style.display=isShape?'block':'none';
@@ -7298,6 +7306,15 @@ $('inspFont').addEventListener('change',async()=>{if(selectedFieldId){
 $('inspBind').addEventListener('change',()=>{if(selectedFieldId){const f=fieldById(selectedFieldId);if(f.kind==='bind'){f.bind=$('inspBind').value;renderCanvasOnly();renderFieldList();}}});
 $('inspQrText')?.addEventListener('input',()=>{ if(!selectedFieldId) return; const f=fieldById(selectedFieldId); if(!f||f.kind!=='qr') return; f.text=$('inspQrText').value; renderCanvasOnly(); renderFieldList(); try{ $('inspQrPreview').textContent=qrFieldContent(f,applyCustomVariables(sampleContextForLabel(editorCurrentLabelMaster()?.labelCode||'',editorKey))); }catch(e){} });
 $('inspQrEcl')?.addEventListener('change',()=>{ if(!selectedFieldId) return; const f=fieldById(selectedFieldId); if(!f||f.kind!=='qr') return; pushEditorUndo('qr-ecl'); f.qrEcl=$('inspQrEcl').value; renderCanvasOnly(); });
+/* v4.57 기존 항목: 고정 텍스트 ↔ 변수 바꾸기 · 고정 텍스트에 변수 끼워 넣기 */
+$('inspKind')?.addEventListener('change',()=>{ if(!selectedFieldId) return; const f=fieldById(selectedFieldId); if(!f) return; const to=$('inspKind').value;
+  if(to==='bind'&&f.kind!=='bind'){ const m=/^\s*\{([A-Za-z0-9_]+)\}\s*$/.exec(String(f.text||'')); f._text=f.text; f.kind='bind'; f.bind=m?m[1]:(f._bind||'lotRaw'); }
+  else if(to==='static'&&f.kind==='bind'){ f._bind=f.bind; f.kind='static'; f.text=(f._text!=null&&f._text!=='')?f._text:`{${f.bind}}`; }
+  else return;
+  try{ selectField(f.id,false,true); }catch(e){} renderCanvasOnly(); renderFieldList(); try{ selectField(f.id,false,true); }catch(e){} });
+$('inspTextVar')?.addEventListener('change',()=>{ const k=$('inspTextVar').value; if(!k||!selectedFieldId) return; const f=fieldById(selectedFieldId); if(!f||f.kind==='bind') return;
+  const el=$('inspText'), v=el.value, a=el.selectionStart??v.length, b=el.selectionEnd??v.length, ins=`{${k}}`; el.value=v.slice(0,a)+ins+v.slice(b); f.text=el.value; $('inspTextVar').value='';
+  renderCanvasOnly(); renderFieldList(); try{ el.focus(); el.setSelectionRange(a+ins.length,a+ins.length); }catch(e){} });
 $('inspText').addEventListener('input',()=>{if(selectedFieldId){const f=fieldById(selectedFieldId);if(f.kind==='static'){f.text=$('inspText').value;renderCanvasOnly();renderFieldList();}}});
 if($('inspTransparentBg')) $('inspTransparentBg').addEventListener('change',()=>{if(selectedFieldId){const f=fieldById(selectedFieldId);if(f.kind!=='table'){f.transparentBackground=$('inspTransparentBg').checked;renderCanvasOnly();}}});
 function rotateWholeLayout(direction='cw'){
