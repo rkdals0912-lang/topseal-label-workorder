@@ -10052,7 +10052,10 @@ function plCarryDay(d){
   R.forEach(x=>{ const it=x.it, rec=x.rec, P=it.pail?plPailTot(plPailLines(rec)||[]):null;
     const gross=P?P.kg:plSum(rec.cells||[]), cin=x.carryIn?x.carryIn.kg:0, rOut=P&&x.remOut?x.remOut.kg:0;
     x.gross=gross; x.net=Math.round((gross+rOut-cin)*100)/100;
-    x.cnt=Math.max(0,P?P.n:((rec.cells||[]).filter(v=>String(v??'').trim()!=='').length-(x.carryOut?1:0))); });
+    // 생산 수량(개) = 완드럼(완페일)만: 완드럼 중량이 있으면 그 이상 채운 칸, 없으면 입력 칸 중 계획 수량까지 (끝 잔량 드럼 · 이관 드럼 제외)
+    { const vals=(rec.cells||[]).map(plNum).filter(v=>v>0), F=x.F; let c;
+      if(P) c=P.n; else if(F>0) c=vals.filter(v=>v>=F-Math.max(1,F*0.01)).length; else c=Math.min(vals.length-(x.carryOut?1:0), +it.n>0?+it.n:vals.length);
+      x.cnt=Math.max(0,c); } });
   C.cd.set(d,R); return R;
 }
 function plCarryNote(key,x){
