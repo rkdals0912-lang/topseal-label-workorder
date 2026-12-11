@@ -3209,8 +3209,8 @@ function computeLotInfo(order,drumNo=1,lotRuleIdOverride='',labelCodeArg=''){
     // v4.55: 배합 앱 배치 LOT(26121251_03 = YYMMDD · 믹서 · 배치수 _ 배치순번)인데 이 라벨의 LOT 규칙이 드럼별({DRUM})이면
     //        규칙 모양 그대로 배치 LOT 숫자를 넣고 드럼 번호를 붙인다 (예: {YY}{MM}{DD} {M}{BC}-{BS}-{DRUM} → 261212 51-03-4)
     try{ const bm=/^(\d{2})(\d{2})(\d{2})(\d)(\d+)_(\d+)$/.exec(String(order.customLot).trim());
-      const rid=lotRuleIdOverride||lmRule||getProductLotRuleId(p), rr=bm&&rid?getLotRuleById(rid):null, pat=rr&&String(rr.pattern||'');
-      if(bm&&pat&&/\{DRUM2?\}/.test(pat)&&/\{YY(YY)?\}/.test(pat)){
+      const rid=lotRuleIdOverride||lmRule||getProductLotRuleId(p), rr=bm&&rid&&labelCodeArg?getLotRuleById(rid):null, pat=rr&&String(rr.pattern||'');   // v4.56: 라벨 출력·미리보기(라벨 지정)일 때만 · 프레스일지 키 등은 배치 LOT 그대로
+      if(bm&&pat&&/\{YY(YY)?\}/.test(pat)){
         const pat2=pat.replace(/\{YYYY\}/g,'20'+bm[1]).replace(/\{YY\}/g,bm[1]).replace(/\{MM\}/g,bm[2]).replace(/\{DD\}/g,bm[3]).replace(/\{M\}/g,bm[4]).replace(/\{BC\}/g,bm[5]).replace(/\{BS\}/g,bm[6]);
         const lot=renderLotPattern(pat2,order,drumNo,p);
         return {lot,exp,expDateRaw:expD?isoDateOf(expD):'',prodDateDisp:f.disp,prodDateRaw:order.date,...productionDateFormats(order.date),...mfgExtra,ruleId:rr.id,ruleName:rr.name+' · 배합 LOT',expRuleId:expRule.id,expRuleName:expRule.name};
@@ -12166,6 +12166,15 @@ async function bsoAutoProduct(o){
   }
   return i>=0?{p:ALL_PRODUCTS[i],i}:null;
 }
+/* v4.56 라벨 작업지시 날짜 · 주야 · LOT가 바뀌면 프레스일지 입력값(셀 · 페일 · 잔량 · 확정)을 새 칸으로 옮긴다 */
+function plKeyOfOrder(o){ try{ let p=null; try{ p=resolveOrderProduct(o); }catch(e){} const code=String((p&&p.code)||o.productCode||''); const m=lotMetaFromOrder(o); LOTC=null; const lot=lotLot1(o); return code&&lot?{d:m.d,key:plKey(m.d,m.s,code,lot)}:null; }catch(e){ return null; } }
+async function plMoveRecs(L){ for(const mv of (L||[])){ try{ const a=mv.from, b=plKeyOfOrder(mv.o); if(!a||!b||a.key===b.key) continue;
+    const still=(workOrders||[]).some(x=>x!==mv.o&&String(x.date||'')===a.d&&(()=>{ const k=plKeyOfOrder(x); return k&&k.key===a.key; })()); if(still) continue;   // 같은 칸을 쓰는 다른 작업지시가 남아 있으면 그대로
+    const A=await plLoadDate(a.d,true), B=a.d===b.d?A:await plLoadDate(b.d,true); const r=A[a.key]; if(!r) continue;
+    const t=B[b.key]; const empty=!t||!((t.cells||[]).some(v=>String(v??'').trim()!=='')||t.pail||t.ok);
+    if(empty){ B[b.key]=r; delete A[a.key]; } else continue;
+    LOTC=null; for(const d of [...new Set([a.d,b.d])]){ plWriteSum(d); await storeSet(PL_STORE_PREFIX+d,JSON.stringify(PL_CACHE[d]||{})); }
+  }catch(e){ console.warn('presslog move',e); } } }
 async function bsSyncWorkOrders(silent){
   if(BSO_BUSY) return 0; BSO_BUSY=true;
   try{
@@ -12176,6 +12185,7 @@ async function bsSyncWorkOrders(silent){
     const seqPool=[...(workOrders||[])];
     let autoN=0;
     const nlot=x=>String(x||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
+    const plMoves=[];
     const actIds=new Set(list.filter(o=>o&&o.status!=='cancel'&&o.status!=='draft').map(o=>String(o.id)));   // v4.54: 취소된 배합 작업지시 id
     for(const o of list){ await (async()=>{
       if(!o||!o.date||o.status==='draft'||o.status==='cancel') return;
@@ -12200,7 +12210,10 @@ async function bsSyncWorkOrders(silent){
         const base={date:o.date,shift:/야/.test(String(o.shift||''))?'야간':'주간',machine:o.mixer||'',batchDrums:drumsOf(k,p),customLot:lot,productIdx:m.i,productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',productName:p.shortName||p.name||p.scheduleName||'',bsOrderId:o.id,importSource:'batch_app',importKey:key};
         let old=byKey.get(key);
         // v4.54: 같은 배합 작업지시를 다른 날짜 · 다른 LOT로 고쳐 쓴 경우 → 이미 출력된 예전 라벨 작업지시는 이력으로 떼어 두고 새로 만든다
-        if(old&&String(old.status||'pending')!=='pending'&&String(old.date||'')!==String(base.date)&&nlot(old.customLot)!==nlot(lot)){ old.importKey='bso-old:'+o.id+'|'+(k+1)+'@'+(old.date||''); byKey.delete(key); old=null; upd++; }
+        const codesB=new Set([base.productCode,o.prod,o.fcode,...(Array.isArray(o.links)?o.links:[]).map(l=>l&&l.code),...SPL.filter(Boolean).map(z=>z.code)].filter(Boolean).map(String));
+        const sameProd=x=>codesB.has(String(x.productCode||''))||(!!x.bsProd&&String(x.bsProd)===String(o.prod||''));
+        base.bsProd=String(o.prod||'');
+        if(old&&String(old.status||'pending')!=='pending'&&String(old.date||'')!==String(base.date)&&!sameProd(old)&&nlot(old.customLot)!==nlot(lot)){ old.importKey='bso-old:'+o.id+'|'+(k+1)+'@'+(old.date||''); byKey.delete(key); old=null; upd++; }
         // v4.54: 취소된 배합 작업지시에 묶여 있던 같은 날짜 · 같은 제품 · 같은 LOT 라벨 작업지시가 있으면 새로 만들지 않고 이 배치에 다시 연결
         if(!old){ const orph=(workOrders||[]).find(x=>{ const ik=String(x.importKey||''); if(!ik.startsWith('bso:')) return false; const id=ik.slice(4).split('|')[0]; return !actIds.has(id)&&x.date===base.date&&String(x.productCode||'')===String(base.productCode||'')&&lot&&nlot(x.customLot)===nlot(lot); });
           if(orph){ byKey.delete(orph.importKey); orph.importKey=key; orph.bsOrderId=o.id; byKey.set(key,orph); upd++;
@@ -12219,7 +12232,12 @@ async function bsSyncWorkOrders(silent){
             continue; }
         }
         if(!old&&String(o.date)<BSO_START) continue;
-        if(old){ if(String(old.status||'pending')!=='pending') continue;
+        if(old){ if(String(old.status||'pending')!=='pending'){
+            // v4.56: 출력한 라벨 작업지시라도 배합 쪽 날짜 · 주야 · 설비 · LOT가 바뀌면 따라간다 (프레스일지 입력값도 같이 옮김)
+            const mv={date:base.date,shift:base.shift,customLot:base.customLot,bsProd:base.bsProd,bsOrderId:o.id}; if(base.machine) mv.machine=base.machine;
+            if(String(old.date||'')===String(base.date)||(String(base.date)<BSO_START&&String(old.date||'')<BSO_START)){ if(!old.bsProd){ old.bsProd=base.bsProd; upd++; } continue; }   // 날짜가 같으면 출력한 라벨은 그대로 (예전 동작)
+            const ch=Object.keys(mv).some(f=>String(old[f]??'')!==String(mv[f]??'')); if(ch){ const moving=['date','shift','customLot','machine'].some(f=>mv[f]!=null&&String(old[f]??'')!==String(mv[f]??'')); if(moving) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,mv); upd++; }
+            continue; }
           const nb={...base}; if(old.bsoKeepProd){ ['productIdx','productMasterId','productProfileKey','productCode','productName'].forEach(f=>delete nb[f]); if(!nb.machine) delete nb.machine; }
           const ch=Object.keys(nb).some(f=>String(old[f]??'')!==String(nb[f]??'')); if(ch){ Object.assign(old,nb); upd++; } continue; }
         const same=seqPool.filter(x=>x.date===base.date&&String(x.machine||'')===String(base.machine||''));
@@ -12234,7 +12252,7 @@ async function bsSyncWorkOrders(silent){
     const since=bsDay(-7);
     const before=workOrders.length; workOrders=workOrders.filter(x=>!dropIds.has(x.id)&&!(x.importSource==='batch_app'&&!x.bsoKeepProd&&String(x.status||'pending')==='pending'&&String(x.date||'')<BSO_START)&&!(String(x.importKey||'').startsWith('bso:')&&!want.has(x.importKey)&&String(x.status||'pending')==='pending'&&String(x.date||'')>=since&&!/^bso:\d+\|/.test(x.importKey))); del=before-workOrders.length;
     (workOrders||[]).forEach(x=>{ if(x._bsoAdopted) delete x._bsoAdopted; });
-    if(add||upd||del){ await saveWorkOrders(); try{ renderOrderList(); }catch(e){} try{ if(document.body.classList.contains('view-presslog')) renderPressLogView(); }catch(e){} }
+    if(add||upd||del){ await saveWorkOrders(); try{ LOTC=null; await plMoveRecs(plMoves); }catch(e){ console.warn('presslog move',e); } try{ renderOrderList(); }catch(e){} try{ if(document.body.classList.contains('view-presslog')) renderPressLogView(); }catch(e){} }
     if(!silent&&(add||upd||del)) flash(`배합 작업지시 반영 · 라벨 작업지시 신규 ${add} · 갱신 ${upd}${del?` · 삭제 ${del}`:''}`);
     if(miss.length&&!silent) flash(`제품마스터에 없는 품목 ${miss.length}건: ${[...new Set(miss)].slice(0,3).join(', ')}`,true);
     window.KSA_BSO_LAST={at:new Date().toISOString(),add,upd,del,miss:[...new Set(miss)]};
