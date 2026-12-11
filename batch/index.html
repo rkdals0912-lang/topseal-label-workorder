@@ -2747,6 +2747,10 @@ async function impSave(){const sel=IMP.list.filter(x=>x.on!==false&&x.cid);if(!s
     if(DB.mode==='db'){try{await serial('fams/'+id,()=>DB.db.doc('fams/'+id).set(clone(doc)))}catch(e){DB.fams[id]=prev;toast(e&&e.code==='invalid_argument'?'엑셀 양식 등록은 편집자(Editor) 이상만 할 수 있습니다':'저장하지 못했습니다');rebuildFams();renderImport();return}}else localSave();
     n+=types.length}
   rebuildFams();IMP={list:null,warn:[],name:'',busy:false,msg:`${n}개 유형을 레시피로 등록했습니다. 레시피 관리 · 작업지시 · 공정도에서 바로 쓸 수 있습니다.`,delAsk:''};renderImport()}
+/* 산출조건 수정 표: 배치시트 공정 투입 순서(공정 순서 → 공정별 원료 순서 · 레시피 개정 순서 반영)로 정렬 */
+function feOrd(e){const n=e.d.bom.length,idx=[...Array(n).keys()];try{const cur=DB.fams[e.id];const t=cur&&(cur.types||[]).find(x=>x.type===e.type);if(!t)return idx;const rv=famRev(cur.label,e.type);const et=rv?effType(t,[rv.r]):t;
+  const pos={};let i=0;(et.routes||[]).forEach(r=>(r.mats||[]).forEach(m=>{if(m&&m.key!=null&&pos[m.key]==null)pos[m.key]=i++}));
+  return idx.sort((a,b)=>{const pa=pos[e.d.bom[a].key],pb=pos[e.d.bom[b].key];return (pa==null?1e9+a:pa)-(pb==null?1e9+b:pb)})}catch(_){return idx}}
 function famEditHtml(){const e=IMP.fe;if(!e)return '';const P=e.d.params;const tot=e.d.bom.reduce((a,z)=>a+(z.active!==false&&!z.pig?(+z.bom||0):0),0);
   const PV=(()=>{try{const fam=DATA.find(d=>d.label===e.label);const prods=fam?fam.products:[];const hasPig=e.d.bom.some(z=>z.pig&&z.active!==false&&!(z.pigKg>0));
       if(e.pv===undefined)e.pv='';
@@ -2761,7 +2765,7 @@ function famEditHtml(){const e=IMP.fe;if(!e)return '';const P=e.d.params;const t
       <div class="fld"><label>수동 보정량 (kg)</label><input type="number" step="any" data-fep="manual" value="${esc(P.manual??0)}"></div>
       <div class="fld"><label>기준 배합량 (kg) · 비우면 BOM 합계</label><input type="number" step="any" data-fep="baseInput" value="${esc(P.baseInput??'')}"></div></div>
     <div class="tblw"><table class="adt" style="min-width:1200px"><thead><tr><th>키</th><th>원재료명</th><th class="r">BOM 표준량</th><th class="r" title="총배합량 × 비율 (포장 처리 전)">처리 전 (kg)</th><th class="r" title="포장 단위 · 올림/반올림/내림 · 잔량 조정 후 실제 투입량">처리 후 (kg)</th><th class="r" title="처리 후 합계 = 100% 기준 비율">Ratio (%)</th><th class="r">소수 자리</th><th class="r">포장 단위</th><th>포장 처리</th><th>잔량 조정</th><th>CODE</th><th>사용</th></tr></thead><tbody>
-    ${e.d.bom.map((z,k)=>`<tr class="${z.active===false?'off':''}"><td class="num">${esc(z.key)}</td>
+    ${feOrd(e).map(k=>[e.d.bom[k],k]).map(([z,k])=>`<tr class="${z.active===false?'off':''}"><td class="num">${esc(z.key)}</td>
       <td>${z.pig?'색소 (품목 마스터)':`<input type="text" data-fe="name" data-k="${k}" value="${esc(z.name||'')}" title="${esc(z.name||'')}" style="width:180px;min-width:160px" list="rawNames" autocomplete="off">`}</td>
       <td class="r">${z.pig?`<input type="number" step="any" min="0" class="num" data-fe="pigKg" data-k="${k}" value="${esc(z.pigKg??'')}" placeholder="마스터 값" title="1배치(비율 1) 색소 kg · 비우면 품목 마스터의 kg/1000kg 사용" style="width:110px"><div class="base" style="font-size:11px">${z.pigKg>0?'고정 kg/1배치':'비우면 마스터'}</div>`:`<input type="number" step="any" class="num" data-fe="bom" data-k="${k}" value="${esc(z.bom??'')}" title="${esc(z.bom??'')}" style="width:130px;min-width:130px">`}</td>
       ${(()=>{const r=PV&&PV.rows[k];if(!r||z.active===false)return '<td class="r base">-</td><td class="r base">-</td><td class="r base">-</td>';const _tI=PV.rows.reduce((a,x)=>a+(x.active?x.I:0),0);const d=r.dig==null?1:r.dig;const ch=Math.abs(r.I-r.N)>1e-9;return `<td class="r num">${fmt(r.N,3)}</td><td class="r num"><b style="${ch?'color:var(--warn)':''}">${fmt(r.I,Math.max(d,String(r.pack||'').split('.')[1]?.length||0))}</b>${ch?`<div class="base" style="font-size:11px">${r.I>r.N?'+':''}${fmt(r.I-r.N,3)}</div>`:''}</td><td class="r num">${_tI>0?fmt(r.I/_tI*100,2):'-'}</td>`})()}
