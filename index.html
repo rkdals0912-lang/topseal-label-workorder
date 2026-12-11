@@ -12166,6 +12166,8 @@ async function bsSyncWorkOrders(silent){
     const want=new Set(), miss=[], dropIds=new Set(); let add=0,upd=0,del=0;
     const seqPool=[...(workOrders||[])];
     let autoN=0;
+    const nlot=x=>String(x||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
+    const actIds=new Set(list.filter(o=>o&&o.status!=='cancel'&&o.status!=='draft').map(o=>String(o.id)));   // v4.54: 취소된 배합 작업지시 id
     for(const o of list){ await (async()=>{
       if(!o||!o.date||o.status==='draft'||o.status==='cancel') return;
       const N=Math.max(1,parseInt(o.batches)||1), L=o.label||null, lots=Array.isArray(o.lots)?o.lots:[];
@@ -12187,7 +12189,14 @@ async function bsSyncWorkOrders(silent){
         const ll=L&&Array.isArray(L.lots)?L.lots[k]:null, lab=ll&&ll.lot&&!(Array.isArray(ll.drums)&&ll.drums.length>1)&&!/[{_]/.test(String(ll.lot))?String(ll.lot).trim():'';
         const lot=lab||lot0;   // 배합 앱 라벨 LOT(다우 10자리 등)가 있으면 그 값, 없으면 배치 LOT
         const base={date:o.date,shift:/야/.test(String(o.shift||''))?'야간':'주간',machine:o.mixer||'',batchDrums:drumsOf(k,p),customLot:lot,productIdx:m.i,productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',productName:p.shortName||p.name||p.scheduleName||'',bsOrderId:o.id,importSource:'batch_app',importKey:key};
-        const old=byKey.get(key);
+        let old=byKey.get(key);
+        // v4.54: 같은 배합 작업지시를 다른 날짜 · 다른 LOT로 고쳐 쓴 경우 → 이미 출력된 예전 라벨 작업지시는 이력으로 떼어 두고 새로 만든다
+        if(old&&String(old.status||'pending')!=='pending'&&String(old.date||'')!==String(base.date)&&nlot(old.customLot)!==nlot(lot)){ old.importKey='bso-old:'+o.id+'|'+(k+1)+'@'+(old.date||''); byKey.delete(key); old=null; upd++; }
+        // v4.54: 취소된 배합 작업지시에 묶여 있던 같은 날짜 · 같은 제품 · 같은 LOT 라벨 작업지시가 있으면 새로 만들지 않고 이 배치에 다시 연결
+        if(!old){ const orph=(workOrders||[]).find(x=>{ const ik=String(x.importKey||''); if(!ik.startsWith('bso:')) return false; const id=ik.slice(4).split('|')[0]; return !actIds.has(id)&&x.date===base.date&&String(x.productCode||'')===String(base.productCode||'')&&lot&&nlot(x.customLot)===nlot(lot); });
+          if(orph){ byKey.delete(orph.importKey); orph.importKey=key; orph.bsOrderId=o.id; byKey.set(key,orph); upd++;
+            if(String(orph.status||'pending')==='pending'){ const nb={...base}; Object.assign(orph,nb); }
+            continue; } }
         if(old&&old.bsoKeepProd&&SPL[k]&&String(old.productCode||'')!==String(p.code||'')&&String(old.status||'pending')==='pending') delete old.bsoKeepProd;   // 연결제품 나눔 배치는 배합 앱 품목으로 맞춤
         // 엑셀로 먼저 올라온 같은 날짜 · 같은 제품 작업지시가 있으면 새로 만들지 않고 그것을 연결 (LOT 표기가 달라도)
         const mine0=old&&old.importSource==='batch_app'&&!old.bsoKeepProd&&String(old.status||'pending')==='pending';
