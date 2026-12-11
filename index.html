@@ -12122,18 +12122,27 @@ async function bsSyncWorkOrders(silent){
     let autoN=0;
     for(const o of list){ await (async()=>{
       if(!o||!o.date||o.status==='draft'||o.status==='cancel') return;
-      let m=bsoFindProduct(o); if(!m&&String(o.date)>=BSO_START){ m=await bsoAutoProduct(o); if(m) autoN++; }
-      if(!m){ miss.push((o.fcode||o.prod||'')+' '+(o.fname||o.prodName||'')); return; }
-      const p=m.p, N=Math.max(1,parseInt(o.batches)||1), L=o.label||null, lots=Array.isArray(o.lots)?o.lots:[];
-      const drumsOf=k=>{ const z=L&&Array.isArray(L.lots)?L.lots[k]:null; if(z&&Array.isArray(z.drums)&&z.drums.length) return z.drums.length; if(L&&+L.cnt>0) return +L.cnt; return Math.max(1,Math.round(Number(p.drums)||1)); };
-      const variant=(availableVariants(p)[0]||''), labelCode=normalizeSelectedLabelType(p,'',variant), ruleId=labelEffectiveLotRule(p,labelCode,variant)||getProductLotRuleId(p);
+      const N=Math.max(1,parseInt(o.batches)||1), L=o.label||null, lots=Array.isArray(o.lots)?o.lots:[];
+      const drumsOf=(k,p)=>{ const z=L&&Array.isArray(L.lots)?L.lots[k]:null; if(z&&Array.isArray(z.drums)&&z.drums.length) return z.drums.length; if(L&&+L.cnt>0) return +L.cnt; return Math.max(1,Math.round(Number(p.drums)||1)); };
+      // 연결제품 나눔(배치 수 지정): 앞 배치부터 그 연결제품으로, 나머지 배치는 기본 연결제품(fcode) — 배합 앱 생산입고 II와 같은 순서
+      const SPL=[]; { let kk=0; (Array.isArray(o.links)?o.links:[]).forEach(l=>{ const b=+(l&&l.b)||0; if(!(b>0)||!l.code) return; for(let i=0;i<b&&kk<N;i++,kk++) SPL[kk]={code:String(l.code).trim(),name:String(l.name||'').trim()}; }); }
+      const PC=new Map();
+      const pick=async k=>{ const sp=SPL[k], ck=sp?sp.code:'__def'; if(PC.has(ck)) return PC.get(ck); let m=null;
+        if(sp){ const q=normalizeProductSearch(sp.code), i=ALL_PRODUCTS.findIndex(x=>normalizeProductSearch(x.code||'')===q); m=i>=0?{p:ALL_PRODUCTS[i],i}:null;
+          if(!m&&String(o.date)>=BSO_START){ m=await bsoAutoProduct({...o,fcode:sp.code,fname:sp.name,label:{...(L||{}),src:sp.code}}); if(m) autoN++; } }
+        else{ m=bsoFindProduct(o); if(!m&&String(o.date)>=BSO_START){ m=await bsoAutoProduct(o); if(m) autoN++; } }
+        if(m){ const p=m.p, variant=(availableVariants(p)[0]||''), labelCode=normalizeSelectedLabelType(p,'',variant); m={...m,variant,labelCode,ruleId:labelEffectiveLotRule(p,labelCode,variant)||getProductLotRuleId(p)}; }
+        PC.set(ck,m); return m; };
       for(let k=0;k<N;k++){
         const key=`bso:${o.id}|${k+1}`; want.add(key);
+        const m=await pick(k); if(!m){ miss.push((SPL[k]?SPL[k].code+' '+SPL[k].name:(o.fcode||o.prod||'')+' '+(o.fname||o.prodName||''))); continue; }
+        const p=m.p, variant=m.variant, labelCode=m.labelCode, ruleId=m.ruleId;
         const lot0=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim();
         const ll=L&&Array.isArray(L.lots)?L.lots[k]:null, lab=ll&&ll.lot&&!(Array.isArray(ll.drums)&&ll.drums.length>1)&&!/[{_]/.test(String(ll.lot))?String(ll.lot).trim():'';
         const lot=lab||lot0;   // 배합 앱 라벨 LOT(다우 10자리 등)가 있으면 그 값, 없으면 배치 LOT
-        const base={date:o.date,shift:/야/.test(String(o.shift||''))?'야간':'주간',machine:o.mixer||'',batchDrums:drumsOf(k),customLot:lot,productIdx:m.i,productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',productName:p.shortName||p.name||p.scheduleName||'',bsOrderId:o.id,importSource:'batch_app',importKey:key};
+        const base={date:o.date,shift:/야/.test(String(o.shift||''))?'야간':'주간',machine:o.mixer||'',batchDrums:drumsOf(k,p),customLot:lot,productIdx:m.i,productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',productName:p.shortName||p.name||p.scheduleName||'',bsOrderId:o.id,importSource:'batch_app',importKey:key};
         const old=byKey.get(key);
+        if(old&&old.bsoKeepProd&&SPL[k]&&String(old.productCode||'')!==String(p.code||'')&&String(old.status||'pending')==='pending') delete old.bsoKeepProd;   // 연결제품 나눔 배치는 배합 앱 품목으로 맞춤
         // 엑셀로 먼저 올라온 같은 날짜 · 같은 제품 작업지시가 있으면 새로 만들지 않고 그것을 연결 (LOT 표기가 달라도)
         const mine0=old&&old.importSource==='batch_app'&&!old.bsoKeepProd&&String(old.status||'pending')==='pending';
         if(!old||mine0){
