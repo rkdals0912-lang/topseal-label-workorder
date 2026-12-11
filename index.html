@@ -9734,8 +9734,13 @@ async function plLoadDate(d,force){
   if(PL_CACHE[d] && !force) return PL_CACHE[d];
   let v={};
   try{ const raw=await storeGet(PL_STORE_PREFIX+d); if(raw){ const o=JSON.parse(raw); if(o&&typeof o==='object') v=o; } }catch(e){ console.warn('presslog load failed',d,e); }
-  PL_CACHE[d]=v; return v;
+  PL_CACHE[d]=v; plMesCheck(d); return v;
 }
+/* v4.52: 입력이 있는 날인데 MES 양식 자료(__mes)가 없거나 작업지시 줄이 바뀌었으면 한 번 다시 저장 */
+function plMesCheck(d){ setTimeout(()=>{ try{ const v=PL_CACHE[d]; if(!v||!Object.keys(v).some(k=>!k.startsWith('__'))) return; if(plLockNow===undefined) return;
+  const cur=buildPressLogRecordsRO('','').filter(r=>r.d===d).map(r=>r.s+'|'+r.code+'|'+r.lot+'|'+(r.lines||1)+'|'+(r.mc||'')).join(',');
+  const old=((v.__mes&&v.__mes.items)||[]).map(r=>r.s+'|'+r.code+'|'+r.lot+'|'+(r.lines||1)+'|'+(r.mc||'')).join(',');
+  if(cur&&cur!==old) plScheduleSave(d); }catch(e){} },1500); }
 async function plLoadDates(ds){ for(const d of ds) await plLoadDate(d); }
 function plSetStatus(t,err){ const el=$('plStatus'); if(el){ el.textContent=t; el.style.color=err?'var(--danger)':'var(--sub)'; } }
 function plScheduleSave(d){
@@ -10091,6 +10096,11 @@ function plWriteSum(d){
     plCarryDay(d).forEach((x,k)=>{ if(!(x.gross>0)&&!x.carryIn) return; rows[k]={code:x.it.code,lot:x.it.lot,s:x.it.s,mc:x.it.mc,pail:!!x.it.pail,n:x.cnt,kg:x.gross,net:x.net,
       cin:x.carryIn?{lot:x.carryIn.lot,kg:x.carryIn.kg}:null,cout:x.carryOut?{lot:x.carryOut.toLot,kg:x.carryOut.kg}:null}; });
     day.__sum={at:new Date().toISOString(),rows};
+    /* v4.52 MES 생산입고 양식용: 그날 프레스일지 화면 그대로(엑셀 내보내기와 같은 줄 · 칸) → 배합 작업지시 생산입고 II 「MES 생산입고」 엑셀 */
+    try{ const EXC=plExportCols(), items=buildPressLogRecordsRO('','').filter(r=>r.d===d).map(it=>{ const rec=plRecord(d,it.s,it.code,it.lot), pi=plProdInfo(it);
+        return {s:it.s,mc:it.mc||'',code:it.code,lot:String(it.lot),info:EXC.map(c=>plExportInfo(c,it,rec)),lines:it.lines||1,cells:(rec.cells||[]).slice(0,(it.lines||1)*6),sum:plSum(rec.cells||[]),short:pi.short||'-',color:pi.color||'-',b:plBatchCount(it),ok:!!rec.ok}; });
+      day.__mes={at:new Date().toISOString(),cols:EXC.map(c=>plDef(c).l),items};
+    }catch(e){ console.warn('presslog mes',e); }
   }catch(e){ console.warn('presslog sum',e); }
 }
 function plCarryEdit(key,fn){ const [d,s]=key.split('|'); if(plRowLocked(key)){ flash('확정된 일지는 수정할 수 없습니다',true); return; }
