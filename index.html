@@ -12252,7 +12252,11 @@ async function bsSyncWorkOrders(silent){
         if(old){ if(String(old.status||'pending')!=='pending'){
             // v4.56: 출력한 라벨 작업지시라도 배합 쪽 날짜 · 주야 · 설비 · LOT가 바뀌면 따라간다 (프레스일지 입력값도 같이 옮김)
             const mv={date:base.date,shift:base.shift,customLot:base.customLot,bsProd:base.bsProd,bsOrderId:o.id}; if(base.machine) mv.machine=base.machine;
-            if(String(old.date||'')===String(base.date)||(String(base.date)<BSO_START&&String(old.date||'')<BSO_START)){ if(!old.bsProd){ old.bsProd=base.bsProd; upd++; } continue; }   // 날짜가 같으면 출력한 라벨은 그대로 (예전 동작)
+            if(String(base.date)<BSO_START&&String(old.date||'')<BSO_START){ if(!old.bsProd){ old.bsProd=base.bsProd; upd++; } continue; }
+            if(String(old.date||'')===String(base.date)){   // v4.58 날짜가 같으면 LOT는 그대로 두고 주야 · 호기만 맞춤 (프레스일지 칸도 같이 이동)
+              const m2={shift:base.shift,bsProd:base.bsProd}; if(base.machine) m2.machine=base.machine;
+              const mvg=['shift','machine'].some(f=>m2[f]!=null&&String(old[f]??'')!==String(m2[f]??'')); const ch2=mvg||String(old.bsProd||'')!==String(m2.bsProd||'');
+              if(ch2){ if(mvg) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,m2); upd++; } continue; }
             const ch=Object.keys(mv).some(f=>String(old[f]??'')!==String(mv[f]??'')); if(ch){ const moving=['date','shift','customLot','machine'].some(f=>mv[f]!=null&&String(old[f]??'')!==String(mv[f]??'')); if(moving) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,mv); upd++; }
             continue; }
           const nb={...base}; if(old.bsoKeepProd){ ['productIdx','productMasterId','productProfileKey','productCode','productName'].forEach(f=>delete nb[f]); if(!nb.machine) delete nb.machine; }
@@ -12269,6 +12273,17 @@ async function bsSyncWorkOrders(silent){
     const since=bsDay(-7);
     const before=workOrders.length; workOrders=workOrders.filter(x=>!dropIds.has(x.id)&&!(x.importSource==='batch_app'&&!x.bsoKeepProd&&String(x.status||'pending')==='pending'&&String(x.date||'')<BSO_START)&&!(String(x.importKey||'').startsWith('bso:')&&!want.has(x.importKey)&&String(x.status||'pending')==='pending'&&String(x.date||'')>=since&&!/^bso:\d+\|/.test(x.importKey))); del=before-workOrders.length;
     (workOrders||[]).forEach(x=>{ if(x._bsoAdopted) delete x._bsoAdopted; });
+    /* v4.58: 배합 작업지시가 삭제 · 취소된 라벨 작업지시는 출력했더라도 지운다 (프레스일지에 입력이 없는 것만 · 입력이 있으면 실제 생산 기록이라 남김)
+       예전 배치에서 떼어 둔 이력(bso-old)도 같은 기준 */
+    if(list.length){ try{
+      const gone=(workOrders||[]).filter(x=>{ const ik=String(x.importKey||''); if(String(x.date||'')<BSO_START) return false;
+        if(ik.startsWith('bso-old:')) return true;
+        if(!ik.startsWith('bso:')||/^bso:\d+\|/.test(ik)) return false; const id=ik.slice(4).split('|')[0]; return !actIds.has(id)||!want.has(ik); });
+      if(gone.length){ await plLoadDates([...new Set(gone.map(x=>String(x.date||'')))]); LOTC=null;
+        const used=x=>{ const k=plKeyOfOrder(x); if(!k) return false; const r=(PL_CACHE[k.d]||{})[k.key]; return !!(r&&(((r.cells||[]).some(v=>String(v??'').trim()!==''))||r.pail||r.ok||r.carry)); };
+        const rm=new Set(gone.filter(x=>!used(x)).map(x=>x.id));
+        if(rm.size){ const b2=workOrders.length; workOrders=workOrders.filter(x=>!rm.has(x.id)); del+=b2-workOrders.length; }
+      } }catch(e){ console.warn('bso gone cleanup',e); } }
     if(add||upd||del){ await saveWorkOrders(); try{ LOTC=null; await plMoveRecs(plMoves); }catch(e){ console.warn('presslog move',e); } try{ renderOrderList(); }catch(e){} try{ if(document.body.classList.contains('view-presslog')) renderPressLogView(); }catch(e){} }
     if(!silent&&(add||upd||del)) flash(`배합 작업지시 반영 · 라벨 작업지시 신규 ${add} · 갱신 ${upd}${del?` · 삭제 ${del}`:''}`);
     if(miss.length&&!silent) flash(`제품마스터에 없는 품목 ${miss.length}건: ${[...new Set(miss)].slice(0,3).join(', ')}`,true);
