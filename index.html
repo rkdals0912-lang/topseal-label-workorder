@@ -12222,15 +12222,16 @@ async function bsSyncWorkOrders(silent){
         const m=await pick(k); if(!m){ miss.push((SPL[k]?SPL[k].code+' '+SPL[k].name:(o.fcode||o.prod||'')+' '+(o.fname||o.prodName||''))); continue; }
         const p=m.p, variant=m.variant, labelCode=m.labelCode, ruleId=m.ruleId;
         const lot0=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim();
-        const ll=L&&Array.isArray(L.lots)?L.lots[k]:null, lab=ll&&ll.lot&&!(Array.isArray(ll.drums)&&ll.drums.length>1)&&!/[{_]/.test(String(ll.lot))?String(ll.lot).trim():'';
-        const shp=x=>String(x||'').trim().replace(/\d/g,'9');
-        const lot=(lab&&lot0&&shp(lab)===shp(lot0))?lot0:(lab||lot0);   // 배합 앱 라벨 LOT(다우 10자리 등)가 있으면 그 값, 없으면 배치 LOT · v4.59: 라벨 LOT가 배치 LOT와 같은 모양(KR26121201 / KR26121401)이면 배치 LOT 우선 (날짜 · 순번이 맞고 겹치지 않음)
+        const ll=L&&Array.isArray(L.lots)?L.lots[k]:null, lab=ll&&ll.lot&&!(Array.isArray(ll.drums)&&ll.drums.length>1)&&!/\{/.test(String(ll.lot))?String(ll.lot).trim():'';
+        const lot=lab||lot0;   // v4.60: 라벨 LOT는 무조건 배합 작업지시의 「라벨 표기 LOT」(26121651_01 · YY00QCGT51 · SA-261216 …) · 없을 때만 기본 LOT   // 배합 앱 라벨 LOT(다우 10자리 등)가 있으면 그 값, 없으면 배치 LOT · v4.59: 라벨 LOT가 배치 LOT와 같은 모양(KR26121201 / KR26121401)이면 배치 LOT 우선 (날짜 · 순번이 맞고 겹치지 않음)
         const base={date:o.date,shift:/야/.test(String(o.shift||''))?'야간':'주간',machine:o.mixer||'',batchDrums:drumsOf(k,p),customLot:lot,productIdx:m.i,productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',productName:p.shortName||p.name||p.scheduleName||'',bsOrderId:o.id,importSource:'batch_app',importKey:key};
         let old=byKey.get(key);
         // v4.54: 같은 배합 작업지시를 다른 날짜 · 다른 LOT로 고쳐 쓴 경우 → 이미 출력된 예전 라벨 작업지시는 이력으로 떼어 두고 새로 만든다
         const codesB=new Set([base.productCode,o.prod,o.fcode,...(Array.isArray(o.links)?o.links:[]).map(l=>l&&l.code),...SPL.filter(Boolean).map(z=>z.code)].filter(Boolean).map(String));
         const sameProd=x=>codesB.has(String(x.productCode||''))||(!!x.bsProd&&String(x.bsProd)===String(o.prod||''));
-        base.bsProd=String(o.prod||'');
+        base.bsProd=String(o.prod||''); base.bsLot=lot;
+        // v4.60 라벨 출력모드에서 LOT를 직접 고친 작업지시(배합이 준 LOT와 다름)는 덮어쓰지 않는다 → 배합 앱 작업지시 화면에 「수정된 로트」 알림
+        const manualLot=x=>x&&x.bsLot!=null&&String(x.bsLot)!==''&&nlot(x.customLot)!==nlot(x.bsLot);
         if(old&&String(old.status||'pending')!=='pending'&&String(old.date||'')!==String(base.date)&&!sameProd(old)&&nlot(old.customLot)!==nlot(lot)){ old.importKey='bso-old:'+o.id+'|'+(k+1)+'@'+(old.date||''); byKey.delete(key); old=null; upd++; }
         // v4.54: 취소된 배합 작업지시에 묶여 있던 같은 날짜 · 같은 제품 · 같은 LOT 라벨 작업지시가 있으면 새로 만들지 않고 이 배치에 다시 연결
         if(!old){ const orph=(workOrders||[]).find(x=>{ const ik=String(x.importKey||''); if(!ik.startsWith('bso:')) return false; const id=ik.slice(4).split('|')[0]; return !actIds.has(id)&&x.date===base.date&&String(x.productCode||'')===String(base.productCode||'')&&lot&&nlot(x.customLot)===nlot(lot); });
@@ -12245,25 +12246,26 @@ async function bsSyncWorkOrders(silent){
           const C=(workOrders||[]).filter(x=>!String(x.importKey||'').startsWith('bso:')&&!x._bsoAdopted&&x.date===base.date&&String(x.productCode||'')===String(base.productCode||'')&&(!x.machine||!base.machine||String(x.machine)===String(base.machine)));
           const ex=C.find(x=>lot&&nl(x.customLot)===nl(lot))||C.sort((a,b)=>(Number(a.batchSeq)||0)-(Number(b.batchSeq)||0)||(Number(a.sourceRow)||0)-(Number(b.sourceRow)||0))[0];
           if(ex){ if(mine0) dropIds.add(old.id);
-            ex._bsoAdopted=1; ex.importKey=key; ex.bsOrderId=o.id; ex.bsoKeepProd=1; byKey.set(key,ex); upd++;
+            ex._bsoAdopted=1; ex.importKey=key; ex.bsOrderId=o.id; ex.bsoKeepProd=1; ex.bsLot=lot; byKey.set(key,ex); upd++;
             if(String(ex.status||'pending')==='pending'){ const nb={...base}; ['productIdx','productMasterId','productProfileKey','productCode','productName'].forEach(f=>delete nb[f]); if(!nb.machine) delete nb.machine; Object.assign(ex,nb); }
             continue; }
         }
         if(!old&&String(o.date)<BSO_START) continue;
         if(old){ if(String(old.status||'pending')!=='pending'){
             // v4.56: 출력한 라벨 작업지시라도 배합 쪽 날짜 · 주야 · 설비 · LOT가 바뀌면 따라간다 (프레스일지 입력값도 같이 옮김)
-            const mv={date:base.date,shift:base.shift,customLot:base.customLot,bsProd:base.bsProd,bsOrderId:o.id}; if(base.machine) mv.machine=base.machine;
-            if(String(base.date)<BSO_START&&String(old.date||'')<BSO_START){ if(!old.bsProd){ old.bsProd=base.bsProd; upd++; } continue; }
+            const isMan=manualLot(old); const mv={date:base.date,shift:base.shift,customLot:base.customLot,bsProd:base.bsProd,bsLot:lot,bsOrderId:o.id}; if(base.machine) mv.machine=base.machine; if(isMan) delete mv.customLot;
+            if(String(base.date)<BSO_START&&String(old.date||'')<BSO_START){ if(!old.bsProd||old.bsLot==null){ old.bsProd=base.bsProd; if(old.bsLot==null) old.bsLot=String(old.customLot||lot); upd++; } continue; }
             if(String(old.date||'')===String(base.date)){   // v4.58 날짜가 같으면 LOT는 그대로 두고 주야 · 호기만 맞춤 (프레스일지 칸도 같이 이동)
-              const m2={shift:base.shift,bsProd:base.bsProd}; if(base.machine) m2.machine=base.machine;
-              // v4.59 출력한 라벨이라도 LOT가 배합 LOT와 같은 모양인데 다르거나(KR26121201 → KR26121401) 다른 작업지시와 겹치면 배합 LOT로 바로잡음
-              if(base.customLot&&nlot(old.customLot)!==nlot(base.customLot)&&(shp(old.customLot)===shp(base.customLot)||(workOrders||[]).some(x=>x!==old&&x.date===old.date&&nlot(x.customLot)===nlot(old.customLot)))) m2.customLot=base.customLot;
-              const mvg=['shift','machine','customLot'].some(f=>m2[f]!=null&&String(old[f]??'')!==String(m2[f]??'')); const ch2=mvg||String(old.bsProd||'')!==String(m2.bsProd||'');
+              const m2={shift:base.shift,bsProd:base.bsProd,bsLot:lot}; if(base.machine) m2.machine=base.machine;
+              // v4.60 출력한 라벨이라도 라벨 LOT는 배합 「라벨 표기 LOT」를 따른다 (라벨 출력모드에서 직접 고친 LOT는 그대로)
+              if(base.customLot&&!isMan&&nlot(old.customLot)!==nlot(base.customLot)) m2.customLot=base.customLot;
+              const mvg=['shift','machine','customLot'].some(f=>m2[f]!=null&&String(old[f]??'')!==String(m2[f]??'')); const ch2=mvg||String(old.bsProd||'')!==String(m2.bsProd||'')||String(old.bsLot??'')!==String(lot);
               if(ch2){ if(mvg) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,m2); upd++; } continue; }
             const ch=Object.keys(mv).some(f=>String(old[f]??'')!==String(mv[f]??'')); if(ch){ const moving=['date','shift','customLot','machine'].some(f=>mv[f]!=null&&String(old[f]??'')!==String(mv[f]??'')); if(moving) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,mv); upd++; }
             continue; }
           const nb={...base}; if(old.bsoKeepProd){ ['productIdx','productMasterId','productProfileKey','productCode','productName'].forEach(f=>delete nb[f]); if(!nb.machine) delete nb.machine; }
-          const ch=Object.keys(nb).some(f=>String(old[f]??'')!==String(nb[f]??'')); if(ch){ Object.assign(old,nb); upd++; } continue; }
+          if(manualLot(old)) delete nb.customLot;
+          const ch=Object.keys(nb).some(f=>String(old[f]??'')!==String(nb[f]??'')); if(ch){ if(['date','shift','customLot','machine'].some(f=>nb[f]!=null&&String(old[f]??'')!==String(nb[f]??''))) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,nb); upd++; } continue; }
         const same=seqPool.filter(x=>x.date===base.date&&String(x.machine||'')===String(base.machine||''));
         const mine=same.filter(x=>String(x.productCode||'')===String(base.productCode||''));
         const bc=String(mine.length?(Number(mine[0].batchCount)||1):(same.reduce((a,x)=>Math.max(a,Number(x.batchCount)||0),0)+1)), bs=mine.reduce((a,x)=>Math.max(a,Number(x.batchSeq)||0),0)+1;
