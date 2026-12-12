@@ -12223,7 +12223,8 @@ async function bsSyncWorkOrders(silent){
         const p=m.p, variant=m.variant, labelCode=m.labelCode, ruleId=m.ruleId;
         const lot0=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim();
         const ll=L&&Array.isArray(L.lots)?L.lots[k]:null, lab=ll&&ll.lot&&!(Array.isArray(ll.drums)&&ll.drums.length>1)&&!/[{_]/.test(String(ll.lot))?String(ll.lot).trim():'';
-        const lot=lab||lot0;   // 배합 앱 라벨 LOT(다우 10자리 등)가 있으면 그 값, 없으면 배치 LOT
+        const shp=x=>String(x||'').trim().replace(/\d/g,'9');
+        const lot=(lab&&lot0&&shp(lab)===shp(lot0))?lot0:(lab||lot0);   // 배합 앱 라벨 LOT(다우 10자리 등)가 있으면 그 값, 없으면 배치 LOT · v4.59: 라벨 LOT가 배치 LOT와 같은 모양(KR26121201 / KR26121401)이면 배치 LOT 우선 (날짜 · 순번이 맞고 겹치지 않음)
         const base={date:o.date,shift:/야/.test(String(o.shift||''))?'야간':'주간',machine:o.mixer||'',batchDrums:drumsOf(k,p),customLot:lot,productIdx:m.i,productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productCode:p.code||'',productName:p.shortName||p.name||p.scheduleName||'',bsOrderId:o.id,importSource:'batch_app',importKey:key};
         let old=byKey.get(key);
         // v4.54: 같은 배합 작업지시를 다른 날짜 · 다른 LOT로 고쳐 쓴 경우 → 이미 출력된 예전 라벨 작업지시는 이력으로 떼어 두고 새로 만든다
@@ -12255,7 +12256,9 @@ async function bsSyncWorkOrders(silent){
             if(String(base.date)<BSO_START&&String(old.date||'')<BSO_START){ if(!old.bsProd){ old.bsProd=base.bsProd; upd++; } continue; }
             if(String(old.date||'')===String(base.date)){   // v4.58 날짜가 같으면 LOT는 그대로 두고 주야 · 호기만 맞춤 (프레스일지 칸도 같이 이동)
               const m2={shift:base.shift,bsProd:base.bsProd}; if(base.machine) m2.machine=base.machine;
-              const mvg=['shift','machine'].some(f=>m2[f]!=null&&String(old[f]??'')!==String(m2[f]??'')); const ch2=mvg||String(old.bsProd||'')!==String(m2.bsProd||'');
+              // v4.59 출력한 라벨이라도 LOT가 배합 LOT와 같은 모양인데 다르거나(KR26121201 → KR26121401) 다른 작업지시와 겹치면 배합 LOT로 바로잡음
+              if(base.customLot&&nlot(old.customLot)!==nlot(base.customLot)&&(shp(old.customLot)===shp(base.customLot)||(workOrders||[]).some(x=>x!==old&&x.date===old.date&&nlot(x.customLot)===nlot(old.customLot)))) m2.customLot=base.customLot;
+              const mvg=['shift','machine','customLot'].some(f=>m2[f]!=null&&String(old[f]??'')!==String(m2[f]??'')); const ch2=mvg||String(old.bsProd||'')!==String(m2.bsProd||'');
               if(ch2){ if(mvg) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,m2); upd++; } continue; }
             const ch=Object.keys(mv).some(f=>String(old[f]??'')!==String(mv[f]??'')); if(ch){ const moving=['date','shift','customLot','machine'].some(f=>mv[f]!=null&&String(old[f]??'')!==String(mv[f]??'')); if(moving) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,mv); upd++; }
             continue; }
