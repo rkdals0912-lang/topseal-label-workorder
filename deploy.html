@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOPSEAL 배포 도우미</title>
+<style>
+  :root{--navy:#1f3a5f;--blue:#1d4ed8;--line:#d5dbe3;--sub:#6b7280;--bad:#b91c1c;--ok:#15803d}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f4f6fa;color:#111827}
+  main{max-width:560px;margin:0 auto;padding:18px 16px 60px}
+  h1{font-size:20px;margin:6px 0 4px;color:var(--navy)}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:15px;margin:0 0 10px}
+  label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+  input[type=text],input[type=password],select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  input[type=file]{font-size:15px;width:100%}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1 1 0;min-height:44px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font-size:15px;font-weight:700;color:#374151}
+  .seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn{display:block;width:100%;min-height:50px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:17px;font-weight:800;margin-top:12px}
+  .btn:disabled{opacity:.45}
+  .btn.ghost{background:#eef2f7;color:var(--navy);min-height:40px;font-size:14px}
+  .msg{font-size:13.5px;line-height:1.55;margin-top:8px;white-space:pre-wrap}
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .muted{color:var(--sub)}
+  .kv{display:grid;grid-template-columns:96px 1fr;gap:4px 8px;font-size:13.5px;margin-top:8px}
+  .kv b{font-weight:700;color:#374151}
+  code{font-size:12.5px;background:#f1f4f9;padding:1px 5px;border-radius:5px}
+  ol{padding-left:20px;font-size:13.5px;line-height:1.6;margin:6px 0}
+  details summary{cursor:pointer;font-weight:700;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>TOPSEAL 배포 도우미</h1>
+  <div class="sub">PC 없이 휴대폰 · 아이패드(사파리)에서 Claude가 만든 파일을 GitHub 사이트에 올립니다.</div>
+
+  <div class="card">
+    <h2>① GitHub 토큰 <span id="tokState" class="muted" style="font-weight:400;font-size:13px"></span></h2>
+    <div id="tokForm">
+      <label for="tok">토큰 (이 기기에만 저장 · 처음 한 번)</label>
+      <input type="password" id="tok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+      <button type="button" class="btn ghost" id="tokSave">이 기기에 저장</button>
+      <details style="margin-top:10px"><summary>토큰 만드는 방법</summary>
+        <ol>
+          <li>사파리에서 GitHub 로그인 → <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b></li>
+          <li>Repository access: <b>Only select repositories</b> → <code>topseal-label-workorder</code></li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li>
+          <li>Expiration은 원하는 기간 · 만든 토큰을 위 칸에 붙여 넣고 저장</li>
+        </ol>
+        <div class="muted" style="font-size:12.5px">토큰은 GitHub에만 보내고 이 기기 브라우저 안에만 저장합니다. 기기를 바꾸거나 잃어버리면 GitHub에서 그 토큰을 삭제하세요.</div>
+      </details>
+    </div>
+    <button type="button" class="btn ghost" id="tokClear" style="display:none">이 기기에서 토큰 지우기</button>
+  </div>
+
+  <div class="card">
+    <h2>② 어디에 올릴까요</h2>
+    <div class="seg" id="target">
+      <button type="button" data-v="index.html" aria-pressed="true">라벨 출력<br><small style="font-weight:400">index.html</small></button>
+      <button type="button" data-v="batch/index.html" aria-pressed="false">배합 작업지시<br><small style="font-weight:400">batch/index.html</small></button>
+    </div>
+    <div class="kv" id="remote"></div>
+  </div>
+
+  <div class="card">
+    <h2>③ 파일 고르기</h2>
+    <div class="muted" style="font-size:13px">Claude 대화에서 받은 배포용 파일을 고르세요 (사파리: 파일 앱 → 다운로드).</div>
+    <input type="file" id="file" accept=".html,text/html" style="margin-top:10px">
+    <div class="kv" id="local"></div>
+    <label for="msg">변경 내용 (커밋 메시지)</label>
+    <input type="text" id="msg" placeholder="예: v4.58 삭제된 작업지시 정리">
+    <button type="button" class="btn" id="go" disabled>GitHub 사이트에 배포</button>
+    <div class="msg" id="out"></div>
+  </div>
+</main>
+<script>
+(function(){
+  const OWNER='rkdals0912-lang', REPO='topseal-label-workorder', BRANCH='main';
+  const PAGES='https://rkdals0912-lang.github.io/topseal-label-workorder/';
+  const TK='ksa.deploy.ghToken';
+  const $=id=>document.getElementById(id);
+  let target='index.html', remote=null, local=null;
+  // 잘못된 파일을 엉뚱한 곳에 올리지 않도록 표시 문구 확인
+  const MARK={'index.html':[/<title>[^<]*KSA 라벨 출력 시스템[^<]*<\/title>/],'batch/index.html':[/<title>[^<]*배합 작업지시[^<]*<\/title>/,/BS_CONFIG/]};
+
+  const getTok=()=>{ try{ return localStorage.getItem(TK)||''; }catch(e){ return ''; } };
+  function tokUI(){ const t=getTok(); $('tokForm').style.display=t?'none':'block'; $('tokClear').style.display=t?'block':'none'; $('tokState').textContent=t?'· 이 기기에 저장됨':'· 저장 안 됨'; refresh(); }
+  $('tokSave').onclick=()=>{ const v=$('tok').value.trim(); if(!v){ alert('토큰을 붙여 넣으세요'); return; } try{ localStorage.setItem(TK,v); }catch(e){ alert('이 브라우저에 저장할 수 없습니다 (개인정보 보호 브라우징이면 일반 창에서 여세요)'); return; } $('tok').value=''; tokUI(); };
+  $('tokClear').onclick=()=>{ if(!confirm('이 기기에서 토큰을 지울까요?')) return; try{ localStorage.removeItem(TK); }catch(e){} tokUI(); };
+
+  async function gh(path,opt){ const t=getTok(); const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+path,{...(opt||{}),headers:{'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(t?{'Authorization':'Bearer '+t}:{}),...((opt&&opt.headers)||{})},cache:'no-store'});
+    let j=null; try{ j=await r.json(); }catch(e){} if(!r.ok){ const m=(j&&j.message)||('HTTP '+r.status); const e=new Error(r.status===401?'토큰이 맞지 않거나 만료됐습니다 ('+m+')':r.status===403||r.status===404?'이 토큰으로는 저장소에 쓸 수 없습니다 · 권한(Contents: Read and write)과 저장소 선택을 확인하세요 ('+m+')':m); e.status=r.status; throw e; } return j; }
+
+  const kb=n=>(n/1024).toFixed(1)+' KB';
+  async function refresh(){
+    remote=null; $('remote').innerHTML='<b>지금 사이트</b><span class="muted">확인 중…</span>'; check();
+    if(!getTok()){ $('remote').innerHTML='<b>지금 사이트</b><span class="muted">토큰을 먼저 저장하세요</span>'; return; }
+    try{ const j=await gh('/contents/'+target+'?ref='+BRANCH); remote={sha:j.sha,size:j.size};
+      let when=''; try{ const c=await gh('/commits?path='+encodeURIComponent(target)+'&per_page=1&sha='+BRANCH); if(c&&c[0]) when=new Date(c[0].commit.committer.date).toLocaleString('ko-KR')+' · '+c[0].commit.message.split('\n')[0]; }catch(e){}
+      $('remote').innerHTML='<b>지금 사이트</b><span>'+kb(j.size)+'</span><b>마지막 배포</b><span>'+(when?esc(when):'-')+'</span>';
+    }catch(e){ $('remote').innerHTML='<b>지금 사이트</b><span class="bad">'+esc(e.message)+'</span>'; }
+    check();
+  }
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  document.querySelectorAll('#target button').forEach(b=>b.onclick=()=>{ target=b.dataset.v; document.querySelectorAll('#target button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); refresh(); readLocal(); });
+
+  async function readLocal(){ local=null; $('local').innerHTML=''; const f=$('file').files[0]; if(!f){ check(); return; }
+    const buf=await f.arrayBuffer(); const txt=new TextDecoder('utf-8').decode(buf);
+    const ok=(MARK[target]||[]).every(re=>re.test(txt)) && /<\/html>\s*$/i.test(txt);
+    local={buf,txt,name:f.name,ok};
+    $('local').innerHTML='<b>고른 파일</b><span>'+esc(f.name)+' · '+kb(buf.byteLength)+'</span><b>확인</b><span class="'+(ok?'ok':'bad')+'">'+(ok?'✔ '+(target==='index.html'?'라벨 출력':'배합 작업지시')+' 파일이 맞습니다':'✖ '+(target==='index.html'?'라벨 출력':'배합 작업지시')+' 파일이 아닙니다 · 위에서 올릴 곳을 다시 고르세요')+'</span>';
+    if(!$('msg').value) $('msg').value='배포 · '+f.name+' · '+new Date().toLocaleDateString('ko-KR');
+    check(); }
+  $('file').onchange=readLocal;
+  function check(){ $('go').disabled=!(getTok()&&remote&&local&&local.ok); }
+
+  function b64(buf){ const u=new Uint8Array(buf); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+
+  $('go').onclick=async()=>{ if(!local||!remote) return;
+    const name=target==='index.html'?'라벨 출력':'배합 작업지시';
+    if(!confirm(name+' 사이트를 고른 파일로 바꿀까요?\n\n'+local.name+' ('+kb(local.buf.byteLength)+')')) return;
+    $('go').disabled=true; $('out').className='msg muted'; $('out').textContent='올리는 중…';
+    try{ const cur=await gh('/contents/'+target+'?ref='+BRANCH); // 그사이 바뀌었는지 최신 sha로 다시 확인
+      const r=await gh('/contents/'+target,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:$('msg').value.trim()||('배포 · '+local.name),content:b64(local.buf),sha:cur.sha,branch:BRANCH})});
+      $('out').className='msg ok'; $('out').innerHTML='✔ 배포했습니다 · 약 1~2분 뒤 사이트에 반영됩니다\n<a href="'+esc(r.commit&&r.commit.html_url||'#')+'" target="_blank" rel="noopener">GitHub 변경 보기</a> · <a href="'+PAGES+(target==='index.html'?'':'batch/')+'" target="_blank" rel="noopener">사이트 열기</a>';
+      $('file').value=''; local=null; $('local').innerHTML=''; $('msg').value=''; refresh();
+    }catch(e){ $('out').className='msg bad'; $('out').textContent='배포 실패 · '+e.message; check(); }
+  };
+  tokUI();
+})();
+</script>
+</body>
+</html>
