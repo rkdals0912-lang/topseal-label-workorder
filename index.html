@@ -1825,6 +1825,8 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <input type="hidden" id="erEditId">
         <label>규칙명 *</label>
         <input type="text" class="field" id="erName" placeholder="예: 제품별 USE BY 일수">
+        <label>기준일</label>
+        <select id="erBase"><option value="prod">생산일 (작업지시 날짜)</option><option value="lot">LOT 날짜 (LOT 생성일 · 생산일을 당겨도 고정)</option></select>
         <label>EXP 계산 기준</label>
         <select id="erMode">
           <option value="product_days">제품관리(마스터) USE BY (일 수)</option>
@@ -1871,6 +1873,8 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <input type="hidden" id="mrEditId">
         <label>규칙명 *</label>
         <input type="text" class="field" id="mrName" placeholder="예: 생산일 -1일, 출력일 기준, 월말">
+        <label>기준일</label>
+        <select id="mrBase"><option value="prod">생산일 (작업지시 날짜)</option><option value="lot">LOT 날짜 (LOT 생성일 · 생산일을 당겨도 고정)</option></select>
         <label>제조일자 계산 기준</label>
         <select id="mrMode"></select>
         <div class="row2">
@@ -3059,8 +3063,13 @@ function renderLotPattern(pattern,order,drumNo,p){
 }
 function getExpRuleById(id){ return (typeof EXP_RULES!=='undefined' ? EXP_RULES.find(r=>r.id===id) : null) || (typeof EXP_RULES!=='undefined' ? EXP_RULES[0] : {id:'EXP_USEBY_DAYS',name:'제품 USE BY 일수',mode:'product_days',value:0,format:'YYYY-MM-DD'}); }
 function getProductExpRuleId(p){ return p?.expRuleId || 'EXP_USEBY_DAYS'; }
+/* v4.62 LOT 날짜(LOT 생성일): 배합 연동 lotDay → 라벨 LOT 속 날짜(KR26121402 → 2026-12-14, 26121651_01 → 2026-12-16) → 없으면 생산일
+   EXP · 제조일자 규칙의 「기준일: LOT 날짜」에서 쓴다 (생산일을 당겨도 고객에게는 LOT 날짜 기준) */
+function lotDateFromText(x,near){ x=String(x||'').trim(); if(!x||/^T\d{8}$/i.test(x)) return ''; const run=(x.match(/\d{6,}/)||[])[0]; if(!run) return ''; const y=+run.slice(0,2),mo=+run.slice(2,4),d=+run.slice(4,6); if(y<20||y>39||mo<1||mo>12||d<1||d>31) return '';
+  const iso=`20${run.slice(0,2)}-${run.slice(2,4)}-${run.slice(4,6)}`; if(near){ const diff=Math.abs((new Date(iso+'T00:00:00')-new Date(String(near)+'T00:00:00'))/864e5); if(!(diff<=45)) return ''; } return iso; }
+function lotBaseDate(order){ return String(order?.lotDay||'')||lotDateFromText(order?.customLot,order?.date)||String(order?.date||''); }
 function computeExpiryDate(order,p,rule){
-  const d=new Date(order.date+'T00:00:00');
+  const d=new Date(((rule&&rule.base==='lot')?lotBaseDate(order):order.date)+'T00:00:00');
   if(!rule || rule.mode==='none') return null;
   const days=rule.mode==='product_days' ? Number(p?.useByDays ?? 0) : Number(rule.value)||0;
   return new Date(d.getTime()+Math.max(0,days)*86400000);
@@ -3163,12 +3172,12 @@ const MFG_RULE_MODES=[
   ['none','제조일자 표시 안 함']
 ];
 const MFG_FORMATS=['YYYY.MM.DD','YYYY-MM-DD','YYMMDD','YYYYMMDD','YY.MM.DD','MMM. YYYY','YYYY.MM'];
-let MFG_RULES=[{id:MFG_DEFAULT_ID,name:'생산일자 그대로',mode:'production_date',value:0,format:'YYYY-MM-DD',description:'작업지시 생산일자를 그대로 제조일자로 사용 (기본)',system:true}];
+let MFG_RULES=[{id:MFG_DEFAULT_ID,name:'생산일자 그대로',mode:'production_date',value:0,format:'YYYY-MM-DD',description:'작업지시 생산일자를 그대로 제조일자로 사용 (기본)',system:true},{id:'MFG_LOT_DATE',name:'LOT 날짜 (LOT 생성일)',mode:'production_date',base:'lot',value:0,format:'YYYY-MM-DD',description:'LOT 속 날짜를 제조일자로 · 생산일을 당겨도 LOT 날짜',system:true}];
 function getMfgRuleById(id){ return MFG_RULES.find(r=>r.id===id)||MFG_RULES.find(r=>r.id===MFG_DEFAULT_ID)||MFG_RULES[0]; }
-function mfgRuleIsDefault(r){ return !r || (r.mode==='production_date' && !(Number(r.value)||0) && (r.format||'YYYY-MM-DD')==='YYYY-MM-DD'); }
+function mfgRuleIsDefault(r){ return !r || (r.base!=='lot' && r.mode==='production_date' && !(Number(r.value)||0) && (r.format||'YYYY-MM-DD')==='YYYY-MM-DD'); }
 function computeMfgDate(order,rule){
   const r=rule||MFG_RULES[0];
-  const base=new Date(String(order?.date||todayISO())+'T00:00:00');
+  const base=new Date(String((r.base==='lot'?lotBaseDate(order):order?.date)||todayISO())+'T00:00:00');
   const off=Math.trunc(Number(r.value)||0);
   switch(r.mode){
     case 'none': return null;
@@ -7834,16 +7843,17 @@ function showLotRules(){
 }
 
 const EXP_RULES_KEY='ksa-exp-rules-v1';
-let EXP_RULES=[{id:'EXP_USEBY_DAYS',name:'제품 USE BY 일수',mode:'product_days',value:0,format:'YYYY-MM-DD',description:'제품관리(마스터)의 USE BY 일 수 사용',system:true}];
+let EXP_RULES=[{id:'EXP_USEBY_DAYS',name:'제품 USE BY 일수',mode:'product_days',value:0,format:'YYYY-MM-DD',description:'제품관리(마스터)의 USE BY 일 수 사용',system:true},{id:'EXP_LOT_USEBY',name:'LOT 날짜 + 제품 USE BY 일수',mode:'product_days',base:'lot',value:0,format:'YYYY-MM-DD',description:'LOT 생성일(LOT 속 날짜) 기준 · 생산일을 당겨도 LOT 날짜로 계산',system:true}];
 async function saveExpRules(){ await storeSet(EXP_RULES_KEY,JSON.stringify(EXP_RULES)); }
-async function loadExpRules(){ const raw=await storeGet(EXP_RULES_KEY); if(raw){try{const a=JSON.parse(raw);if(Array.isArray(a)&&a.length) EXP_RULES=a;}catch(e){}} }
-function expRuleText(r){ if(r.mode==='none')return '사용기한 없음'; if(r.mode==='product_days')return '제품 USE BY (일 수)'; return `고정 ${Number(r.value)||0}일`; }
-function expRuleSample(r){ const p={useByDays:365}; const o={date:'2026-08-19'}; const d=computeExpiryDate(o,p,r); return d?formatExpiry(d,r.format||'YYYY-MM-DD'):''; }
-function updateErPreview(){ if(!$('erPreview'))return; const r={mode:$('erMode').value,value:+$('erValue').value||0,format:$('erFormat').value}; $('erPreview').textContent=`EXP : ${expRuleSample(r)||'—'}`; $('erValue').disabled=r.mode!=='fixed_days'; }
-function resetExpRuleForm(){ $('erEditId').value='';$('erName').value='';$('erMode').value='product_days';$('erValue').value='0';$('erFormat').value='YYYY-MM-DD';$('erDescription').value='';$('erSaveBtn').textContent='+ EXP 규칙 등록';updateErPreview(); }
+const EXP_LOT_RULE={id:'EXP_LOT_USEBY',name:'LOT 날짜 + 제품 USE BY 일수',mode:'product_days',base:'lot',value:0,format:'YYYY-MM-DD',description:'LOT 생성일(LOT 속 날짜) 기준 · 생산일을 당겨도 LOT 날짜로 계산',system:true};
+async function loadExpRules(){ const raw=await storeGet(EXP_RULES_KEY); if(raw){try{const a=JSON.parse(raw);if(Array.isArray(a)&&a.length) EXP_RULES=a;}catch(e){}} if(!EXP_RULES.some(r=>r.id===EXP_LOT_RULE.id)) EXP_RULES.push({...EXP_LOT_RULE}); }
+function expRuleText(r){ const b=r.base==='lot'?'LOT 날짜 + ':''; if(r.mode==='none')return '사용기한 없음'; if(r.mode==='product_days')return b+'제품 USE BY (일 수)'; return `${b}고정 ${Number(r.value)||0}일`; }
+function expRuleSample(r){ const p={useByDays:365}; const o={date:'2026-08-19',lotDay:'2026-08-21'}; const d=computeExpiryDate(o,p,r); return d?formatExpiry(d,r.format||'YYYY-MM-DD'):''; }
+function updateErPreview(){ if(!$('erPreview'))return; const r={mode:$('erMode').value,base:$('erBase')?.value||'prod',value:+$('erValue').value||0,format:$('erFormat').value}; $('erPreview').textContent=`EXP : ${expRuleSample(r)||'—'}  (생산일 2026-08-19 · LOT 날짜 2026-08-21 · USE BY 365일 예시)`; $('erValue').disabled=r.mode!=='fixed_days'; }
+function resetExpRuleForm(){ if($('erBase')) $('erBase').value='prod'; $('erEditId').value='';$('erName').value='';$('erMode').value='product_days';$('erValue').value='0';$('erFormat').value='YYYY-MM-DD';$('erDescription').value='';$('erSaveBtn').textContent='+ EXP 규칙 등록';updateErPreview(); }
 function renderExpRuleTable(){ if(!$('erTableBody'))return; $('erCount').textContent=`${EXP_RULES.length}개`; $('erTableBody').innerHTML=EXP_RULES.map(r=>`<tr><td><b>${escapeHtml(r.name)}</b>${r.system?'<br><span class="masterBadge">기본</span>':''}</td><td>${escapeHtml(expRuleText(r))}</td><td>${escapeHtml(r.format||'')}</td><td><code>${escapeHtml(expRuleSample(r))}</code></td><td><button class="miniBtn edit" data-er-edit="${r.id}">수정</button>${r.system?'':` <button class="miniBtn del" data-er-del="${r.id}">삭제</button>`}</td></tr>`).join(''); $('erTableBody').querySelectorAll('[data-er-edit]').forEach(b=>b.addEventListener('click',()=>editExpRule(b.dataset.erEdit))); $('erTableBody').querySelectorAll('[data-er-del]').forEach(b=>b.addEventListener('click',()=>deleteExpRule(b.dataset.erDel))); }
-function editExpRule(id){const r=EXP_RULES.find(x=>x.id===id);if(!r)return;$('erEditId').value=r.id;$('erName').value=r.name||'';$('erMode').value=r.mode||'product_days';$('erValue').value=r.value??0;$('erFormat').value=r.format||'YYYY-MM-DD';$('erDescription').value=r.description||'';$('erSaveBtn').textContent='EXP 규칙 수정 저장';updateErPreview();}
-async function saveExpRuleFromForm(){const name=$('erName').value.trim();if(!name){flash('EXP 규칙명을 입력하세요',true);return;}const id=$('erEditId').value,old=EXP_RULES.find(x=>x.id===id);const obj={id:id||`EXP_CUSTOM_${Date.now()}`,name,mode:$('erMode').value,value:+$('erValue').value||0,format:$('erFormat').value,description:$('erDescription').value.trim(),system:!!old?.system};const i=EXP_RULES.findIndex(x=>x.id===obj.id);if(i>=0)EXP_RULES[i]=obj;else EXP_RULES.push(obj);await saveExpRules();refreshPmExpRuleOptions();refreshLabelMasterExtraOptions();renderExpRuleTable();renderPmTable();resetExpRuleForm();rulesChangedRefresh();flash('EXP 규칙을 저장했습니다');}
+function editExpRule(id){const r=EXP_RULES.find(x=>x.id===id);if(!r)return;if($('erBase'))$('erBase').value=r.base==='lot'?'lot':'prod';$('erEditId').value=r.id;$('erName').value=r.name||'';$('erMode').value=r.mode||'product_days';$('erValue').value=r.value??0;$('erFormat').value=r.format||'YYYY-MM-DD';$('erDescription').value=r.description||'';$('erSaveBtn').textContent='EXP 규칙 수정 저장';updateErPreview();}
+async function saveExpRuleFromForm(){const name=$('erName').value.trim();if(!name){flash('EXP 규칙명을 입력하세요',true);return;}const id=$('erEditId').value,old=EXP_RULES.find(x=>x.id===id);const obj={id:id||`EXP_CUSTOM_${Date.now()}`,name,base:$('erBase')?.value||'prod',mode:$('erMode').value,value:+$('erValue').value||0,format:$('erFormat').value,description:$('erDescription').value.trim(),system:!!old?.system};const i=EXP_RULES.findIndex(x=>x.id===obj.id);if(i>=0)EXP_RULES[i]=obj;else EXP_RULES.push(obj);await saveExpRules();refreshPmExpRuleOptions();refreshLabelMasterExtraOptions();renderExpRuleTable();renderPmTable();resetExpRuleForm();rulesChangedRefresh();flash('EXP 규칙을 저장했습니다');}
 async function deleteExpRule(id){const r=EXP_RULES.find(x=>x.id===id);if(!r||r.system)return;const used=allMasterProducts().filter(p=>getProductExpRuleId(p)===id);if(used.length){flash(`이 규칙을 사용하는 품목이 ${used.length}개 있어 삭제할 수 없습니다`,true);return;}const usedLb=allLabelMaster().filter(x=>x.expRuleId===id);if(usedLb.length){flash(`이 규칙을 사용하는 라벨이 ${usedLb.length}개 있어 삭제할 수 없습니다 (${usedLb.map(x=>x.labelCode).join(', ')})`,true);return;}if(!confirm(`${r.name} 규칙을 삭제하시겠습니까?`))return;EXP_RULES=EXP_RULES.filter(x=>x.id!==id);await saveExpRules();refreshPmExpRuleOptions();refreshLabelMasterExtraOptions();renderExpRuleTable();flash('EXP 규칙을 삭제했습니다');}
 function showExpRules(){openWorkspace();if(!isAdmin){flash('관리자 모드에서만 사용할 수 있습니다',true);return;}$('opView').style.display='none';$('editorView').style.display='none';$('productMasterView').style.display='none';$('lotRuleView').style.display='none';$('expRuleView').style.display='block';if($('freePrintView'))$('freePrintView').style.display='none';document.body.classList.remove('editing');['tabBatch','tabLive','tabEditor','tabProductMaster','tabLotRules','tabFreePrint'].forEach(id=>$(id).classList.remove('active'));$('tabExpRules').classList.add('active');renderExpRuleTable();resetExpRuleForm();}
 
@@ -7852,6 +7862,7 @@ async function saveMfgRules(){ await storeSet(MFG_RULES_KEY,JSON.stringify(MFG_R
 async function loadMfgRules(){
   const raw=await storeGet(MFG_RULES_KEY);
   if(raw){ try{ const a=JSON.parse(raw); if(Array.isArray(a)&&a.length){ if(!a.some(r=>r.id===MFG_DEFAULT_ID)) a.unshift(MFG_RULES[0]); MFG_RULES=a; } }catch(e){} }
+  if(!MFG_RULES.some(r=>r.id==='MFG_LOT_DATE')) MFG_RULES.push({id:'MFG_LOT_DATE',name:'LOT 날짜 (LOT 생성일)',mode:'production_date',base:'lot',value:0,format:'YYYY-MM-DD',description:'LOT 속 날짜를 제조일자로 · 생산일을 당겨도 LOT 날짜',system:true});
   refreshLabelMasterExtraOptions();
 }
 function mfgRuleText(r){
@@ -7861,18 +7872,18 @@ function mfgRuleText(r){
   if(r.mode==='month_end') return '생산월 말일';
   if(r.mode==='stock_date') return '재고 생성일(출력 화면에서 지정)';
   if(r.mode==='print_date') return off?`출력일 ${sign}일`:'출력일(오늘)';
-  return off?`생산일자 ${sign}일`:'생산일자 그대로';
+  const bn=r.base==='lot'?'LOT 날짜':'생산일자'; return off?`${bn} ${sign}일`:`${bn} 그대로`;
 }
-function mfgRuleSample(r){ const d=computeMfgDate({date:'2026-08-19'},r); return d?formatExpiry(d,r.format||'YYYY-MM-DD'):'(표시 안 함)'; }
+function mfgRuleSample(r){ const d=computeMfgDate({date:'2026-08-19',lotDay:'2026-08-21'},r); return d?formatExpiry(d,r.format||'YYYY-MM-DD'):'(표시 안 함)'; }
 function mfgRuleUsedBy(id){ return allLabelMaster().filter(x=>x.mfgRuleId===id); }
 function updateMrPreview(){
   if(!$('mrPreview')) return;
-  const r={mode:$('mrMode').value,value:+$('mrValue').value||0,format:$('mrFormat').value};
-  $('mrPreview').textContent=`제조일자 : ${mfgRuleSample(r)}  (생산일자 2026-08-19 기준)`;
+  const r={mode:$('mrMode').value,base:$('mrBase')?.value||'prod',value:+$('mrValue').value||0,format:$('mrFormat').value};
+  $('mrPreview').textContent=`제조일자 : ${mfgRuleSample(r)}  (생산일 2026-08-19 · LOT 날짜 2026-08-21 예시)`;
   $('mrValue').disabled=!['production_date','print_date'].includes(r.mode);
 }
 function resetMfgRuleForm(){
-  $('mrEditId').value='';$('mrName').value='';$('mrMode').value='production_date';$('mrValue').value='0';$('mrFormat').value='YYYY-MM-DD';$('mrDescription').value='';
+  if($('mrBase')) $('mrBase').value='prod'; $('mrEditId').value='';$('mrName').value='';$('mrMode').value='production_date';$('mrValue').value='0';$('mrFormat').value='YYYY-MM-DD';$('mrDescription').value='';
   $('mrSaveBtn').textContent='+ 제조일자 규칙 등록'; updateMrPreview();
 }
 function renderMfgRuleTable(){
@@ -7887,13 +7898,13 @@ function renderMfgRuleTable(){
 }
 function editMfgRule(id){
   const r=MFG_RULES.find(x=>x.id===id); if(!r) return;
-  $('mrEditId').value=r.id;$('mrName').value=r.name||'';$('mrMode').value=r.mode||'production_date';$('mrValue').value=r.value??0;$('mrFormat').value=r.format||'YYYY-MM-DD';$('mrDescription').value=r.description||'';
+  if($('mrBase')) $('mrBase').value=r.base==='lot'?'lot':'prod'; $('mrEditId').value=r.id;$('mrName').value=r.name||'';$('mrMode').value=r.mode||'production_date';$('mrValue').value=r.value??0;$('mrFormat').value=r.format||'YYYY-MM-DD';$('mrDescription').value=r.description||'';
   $('mrSaveBtn').textContent='제조일자 규칙 수정 저장'; updateMrPreview();
 }
 async function saveMfgRuleFromForm(){
   const name=$('mrName').value.trim(); if(!name){ flash('제조일자 규칙명을 입력하세요',true); return; }
   const id=$('mrEditId').value, old=MFG_RULES.find(x=>x.id===id);
-  const obj={id:id||`MFG_CUSTOM_${Date.now()}`,name,mode:$('mrMode').value,value:Math.trunc(+$('mrValue').value||0),format:$('mrFormat').value,description:$('mrDescription').value.trim(),system:!!old?.system};
+  const obj={id:id||`MFG_CUSTOM_${Date.now()}`,name,base:$('mrBase')?.value||'prod',mode:$('mrMode').value,value:Math.trunc(+$('mrValue').value||0),format:$('mrFormat').value,description:$('mrDescription').value.trim(),system:!!old?.system};
   const i=MFG_RULES.findIndex(x=>x.id===obj.id); if(i>=0) MFG_RULES[i]=obj; else MFG_RULES.push(obj);
   await saveMfgRules(); refreshLabelMasterExtraOptions(); renderMfgRuleTable(); resetMfgRuleForm(); rulesChangedRefresh();
   try{ autoPreviewOrder(); }catch(e){}
@@ -12203,6 +12214,7 @@ async function bsSyncWorkOrders(silent){
     let autoN=0;
     const nlot=x=>String(x||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
     const plMoves=[];
+    (workOrders||[]).forEach(x=>{ if(String(x.importKey||'').startsWith('bso')&&x.lotDate&&!x.cont){ x.lotDay=x.lotDay||x.lotDate; x.lotDate=''; upd++; } });   // v4.62: v4.61의 lotDate(전체 날짜 대체) → lotDay(규칙에서만 씀)
     const actIds=new Set(list.filter(o=>o&&o.status!=='cancel'&&o.status!=='draft').map(o=>String(o.id)));   // v4.54: 취소된 배합 작업지시 id
     for(const o of list){ await (async()=>{
       if(!o||!o.date||o.status==='draft'||o.status==='cancel') return;
@@ -12232,7 +12244,7 @@ async function bsSyncWorkOrders(silent){
         base.bsProd=String(o.prod||''); base.bsLot=lot;
         // v4.61 LOT 고정 · 생산일 변경: 라벨 LOT의 날짜(KR26121402 → 12-14, 26121651_01 → 12-16)를 생산일자 · 사용기한 기준으로 (고객은 LOT 날짜에 만든 것으로 앎)
         { const ldOf=x=>{ x=String(x||'').trim(); if(!x||/^T\d{8}$/i.test(x)) return ''; const run=(x.match(/\d{6,}/)||[])[0]; if(!run) return ''; const y=+run.slice(0,2),mo=+run.slice(2,4),d=+run.slice(4,6); if(y<20||y>39||mo<1||mo>12||d<1||d>31) return ''; const iso=`20${run.slice(0,2)}-${run.slice(2,4)}-${run.slice(4,6)}`; const diff=Math.abs((new Date(iso+'T00:00:00')-new Date(String(o.date)+'T00:00:00'))/864e5); return diff<=45?iso:''; };
-          const ld=lab?(String((L&&L.lotDate)||'')||ldOf(lab)):''; base.lotDate=ld&&ld!==String(o.date)?ld:''; }
+          const ld=lab?(String((L&&L.lotDate)||'')||ldOf(lab)):''; base.lotDay=ld&&ld!==String(o.date)?ld:''; }
         // v4.60 라벨 출력모드에서 LOT를 직접 고친 작업지시(배합이 준 LOT와 다름)는 덮어쓰지 않는다 → 배합 앱 작업지시 화면에 「수정된 로트」 알림
         const manualLot=x=>x&&x.bsLot!=null&&String(x.bsLot)!==''&&nlot(x.customLot)!==nlot(x.bsLot);
         if(old&&String(old.status||'pending')!=='pending'&&String(old.date||'')!==String(base.date)&&!sameProd(old)&&nlot(old.customLot)!==nlot(lot)){ old.importKey='bso-old:'+o.id+'|'+(k+1)+'@'+(old.date||''); byKey.delete(key); old=null; upd++; }
@@ -12256,18 +12268,18 @@ async function bsSyncWorkOrders(silent){
         if(!old&&String(o.date)<BSO_START) continue;
         if(old){ if(String(old.status||'pending')!=='pending'){
             // v4.56: 출력한 라벨 작업지시라도 배합 쪽 날짜 · 주야 · 설비 · LOT가 바뀌면 따라간다 (프레스일지 입력값도 같이 옮김)
-            const isMan=manualLot(old); const mv={date:base.date,shift:base.shift,customLot:base.customLot,lotDate:base.lotDate,bsProd:base.bsProd,bsLot:lot,bsOrderId:o.id}; if(base.machine) mv.machine=base.machine; if(isMan){ delete mv.customLot; delete mv.lotDate; }
+            const isMan=manualLot(old); const mv={date:base.date,shift:base.shift,customLot:base.customLot,lotDay:base.lotDay,bsProd:base.bsProd,bsLot:lot,bsOrderId:o.id}; if(base.machine) mv.machine=base.machine; if(isMan){ delete mv.customLot; delete mv.lotDay; }
             if(String(base.date)<BSO_START&&String(old.date||'')<BSO_START){ if(!old.bsProd||old.bsLot==null){ old.bsProd=base.bsProd; if(old.bsLot==null) old.bsLot=String(old.customLot||lot); upd++; } continue; }
             if(String(old.date||'')===String(base.date)){   // v4.58 날짜가 같으면 LOT는 그대로 두고 주야 · 호기만 맞춤 (프레스일지 칸도 같이 이동)
-              const m2={shift:base.shift,bsProd:base.bsProd,bsLot:lot}; if(base.machine) m2.machine=base.machine; if(!isMan) m2.lotDate=base.lotDate;
+              const m2={shift:base.shift,bsProd:base.bsProd,bsLot:lot}; if(base.machine) m2.machine=base.machine; if(!isMan) m2.lotDay=base.lotDay;
               // v4.60 출력한 라벨이라도 라벨 LOT는 배합 「라벨 표기 LOT」를 따른다 (라벨 출력모드에서 직접 고친 LOT는 그대로)
               if(base.customLot&&!isMan&&nlot(old.customLot)!==nlot(base.customLot)) m2.customLot=base.customLot;
-              const mvg=['shift','machine','customLot'].some(f=>m2[f]!=null&&String(old[f]??'')!==String(m2[f]??'')); const ch2=mvg||String(old.bsProd||'')!==String(m2.bsProd||'')||String(old.bsLot??'')!==String(lot)||('lotDate' in m2&&String(old.lotDate||'')!==String(m2.lotDate||''));
+              const mvg=['shift','machine','customLot'].some(f=>m2[f]!=null&&String(old[f]??'')!==String(m2[f]??'')); const ch2=mvg||String(old.bsProd||'')!==String(m2.bsProd||'')||String(old.bsLot??'')!==String(lot)||('lotDay' in m2&&String(old.lotDay||'')!==String(m2.lotDay||''));
               if(ch2){ if(mvg) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,m2); upd++; } continue; }
             const ch=Object.keys(mv).some(f=>String(old[f]??'')!==String(mv[f]??'')); if(ch){ const moving=['date','shift','customLot','machine'].some(f=>mv[f]!=null&&String(old[f]??'')!==String(mv[f]??'')); if(moving) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,mv); upd++; }
             continue; }
           const nb={...base}; if(old.bsoKeepProd){ ['productIdx','productMasterId','productProfileKey','productCode','productName'].forEach(f=>delete nb[f]); if(!nb.machine) delete nb.machine; }
-          if(manualLot(old)){ delete nb.customLot; delete nb.lotDate; }
+          if(manualLot(old)){ delete nb.customLot; delete nb.lotDay; }
           const ch=Object.keys(nb).some(f=>String(old[f]??'')!==String(nb[f]??'')); if(ch){ if(['date','shift','customLot','machine'].some(f=>nb[f]!=null&&String(old[f]??'')!==String(nb[f]??''))) plMoves.push({o:old,from:plKeyOfOrder(old)}); Object.assign(old,nb); upd++; } continue; }
         const same=seqPool.filter(x=>x.date===base.date&&String(x.machine||'')===String(base.machine||''));
         const mine=same.filter(x=>String(x.productCode||'')===String(base.productCode||''));
