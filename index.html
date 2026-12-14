@@ -3219,7 +3219,14 @@ function resolveMfgRuleFor(labelCode){
   if(lm?.mfgRuleId && MFG_RULES.some(r=>r.id===lm.mfgRuleId)) return getMfgRuleById(lm.mfgRuleId);
   return getMfgRuleById(MFG_DEFAULT_ID);
 }
-function computeLotInfo(order,drumNo=1,lotRuleIdOverride='',labelCodeArg=''){
+/* v4.66 사용자 변수에서 LOT 규칙 토큰({YY}{MM}{DD}{M}{BC}{BS}{DRUM}{DRUM2}{LOTSEQ}) 사용 — 배합 LOT(26121551_01)이면 그 숫자에서 뽑음 */
+function lotTokOf(order,drumNo){ try{ const o=order||{}; const pad2=v=>String(v).padStart(2,'0'); const d=new Date((o.lotDate&&o.lotDate!==o.date?o.lotDate:o.date)+'T00:00:00');
+    const ok=!isNaN(d), mc=String(o.machine||''), t={YYYY:ok?String(d.getFullYear()):'',YY:ok?String(d.getFullYear()).slice(2):'',MM:ok?pad2(d.getMonth()+1):'',DD:ok?pad2(d.getDate()):'',M:mc.replace(/[^0-9]/g,'')||mc,MACHINE:mc,BC:String(o.batchCount??''),BS:pad2(o.batchSeq||1),BS1:String(o.batchSeq||1),LOTSEQ:String(o.lotSeq||1),DRUM:String(drumNo??1),DRUM2:pad2(drumNo??1)};
+    const bm=/^(\d{2})(\d{2})(\d{2})(\d)(\d+)_(\d+)$/.exec(String(o.customLot||'').trim());
+    if(bm){ t.YY=bm[1]; t.YYYY='20'+bm[1]; t.MM=bm[2]; t.DD=bm[3]; t.M=bm[4]; t.BC=bm[5]; t.BS=bm[6]; t.BS1=String(+bm[6]); }
+    return t; }catch(e){ return {}; } }
+function computeLotInfo(order,drumNo=1,lotRuleIdOverride='',labelCodeArg=''){ const r=computeLotInfo0(order,drumNo,lotRuleIdOverride,labelCodeArg); if(r&&typeof r==='object'&&!r.tok) r.tok=lotTokOf(order,drumNo); return r; }
+function computeLotInfo0(order,drumNo=1,lotRuleIdOverride='',labelCodeArg=''){
   if(order&&order.lotDate&&order.lotDate!==order.date) order={...order,date:order.lotDate};   // 여러 작업일로 나뉜 이어서-작업: 생산일자·유효기간은 LOT 첫날 기준
   const p=resolveOrderProduct(order)||{};
   const d=new Date(order.date+'T00:00:00'),f=fmtDate(d);
@@ -3656,8 +3663,9 @@ function contextForSelectedLabel(p,info,drumNo,weight,volume,labelCode,selectedV
   const displayName=labelEffectiveName(p,labelCode,selectedVariant);
   const pp={...p,fullName:displayName||p.fullName};
   const baseKey=labelBaseLayoutKey(labelCode,l?.layoutKey||'');
-  if(['kr','en','sample'].includes(baseKey)) return buildDongeunContext(pp,info,drumNo,weight);
-  return buildContext(pp,info,drumNo,weight,volume);
+  const TK={...((info&&info.tok)||{}),DRUM:String(drumNo??1),DRUM2:String(drumNo??1).padStart(2,'0')};   // v4.66 {BS}-{DRUM} 같은 사용자 변수용
+  if(['kr','en','sample'].includes(baseKey)) return {...TK,...buildDongeunContext(pp,info,drumNo,weight)};
+  return {...TK,...buildContext(pp,info,drumNo,weight,volume)};
 }
 function renderMasterProductInfo(p){
   const wrap=$('masterProductInfo'); if(!wrap) return; wrap.style.display='none'; return;   // 선택 제품 설명 상자 숨김
@@ -7085,7 +7093,7 @@ function sampleContextForLabel(labelCode='',layoutKey=''){
   const previewManualLot=(typeof ruleUsesManualInput3==='function' && ruleUsesManualInput3(ruleId))?'124':'';
   const o={date:todayISO(),machine:'M2',batchCount:'1',batchSeq:1,productIdx,productMasterId:p?.masterId||'',productCode:p?.code||'',manualLotInput:previewManualLot};
   const info=computeLotInfo(o,4,ruleId,labelCode);
-  const ctx=['kr','en','sample'].includes(base)?buildDongeunContext(p,info,4,p?.kg):buildContext(p,info,4,p?.kg,p?.volume);
+  const ctx={...((info&&info.tok)||{}),DRUM:'4',DRUM2:'04',...(['kr','en','sample'].includes(base)?buildDongeunContext(p,info,4,p?.kg):buildContext(p,info,4,p?.kg,p?.volume))};
   // 서식 설계 단계에서는 바코드 데이터가 비어 있어도 바코드 블록 자체를 확인할 수 있게 테스트값 제공.
   if(!ctx.barcode){ctx.barcode='8801234567890';ctx.barcodeText=(p?.barcodeShowText===false)?'':'8801234567890';ctx.barcodeRuleResult='8801234567890';ctx.barcodeType=p?.barcodeType||'CODE128';}
   return ctx;
