@@ -894,6 +894,10 @@ body:not(.admin-mode) #plSumCtl{display:none!important;}
 @media (max-width:1200px){#opView .grid.opGrid{grid-template-columns:300px minmax(0,1fr)!important;}}
 @media (max-width:860px){#opView .grid.opGrid{grid-template-columns:1fr!important;}}
 #opView .opCol.opMain{position:static;max-height:none;overflow:visible;padding-right:0;}
+/* v4.63 출력 이력 화면: 왼쪽 작업지시 목록 · 작업 카드 숨김 → 라벨 미리보기 · 출력 · 이력만 */
+body.histMode #opView .grid.opGrid{grid-template-columns:minmax(0,1fr)!important;}
+body.histMode #opView .opGrid>.opCol:not(.opMain),body.histMode #jobCard,body.histMode #opAdminToggle{display:none!important;}
+#histBack{display:none;} body.histMode #histBack{display:inline-flex;}
 .opTopBar{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap;}
 #prBar{position:relative;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:5px 8px 5px 12px;}
 #prBar>b{font-size:13px;white-space:nowrap;} #prBar .btn{padding:6px 10px;font-size:12.5px;min-height:0;}
@@ -1369,6 +1373,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
       </div>
       <div class="panel" id="printHistoryPanel" style="display:none;">
         <div class="toolbar">
+          <button type="button" class="btn btn-ghost auto" id="histBack" style="padding:5px 10px;">← 작업지시 목록</button>
           <h2 style="margin:0;">라벨 출력 이력</h2>
           <input type="search" id="logSearch" placeholder="품목명 · 품목코드 검색" style="flex:1;min-width:160px;max-width:280px;padding:6px 10px;">
           <span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--sub);">기간(출력일)
@@ -6719,7 +6724,7 @@ document.querySelectorAll('#homeView [data-go]').forEach(card=>card.addEventList
   else if(go==='editor') $('tabEditor').click();
   else if(go==='products') $('tabProductMaster').click();
   else if(go==='lot') $('tabLotRules').click();
-  else if(go==='history'){ $('tabBatch').click(); setTimeout(()=>{ if($('printHistoryPanel'))$('printHistoryPanel').style.display='block'; $('printHistoryPanel')?.scrollIntoView({behavior:'smooth',block:'start'}); },120); }
+  else if(go==='history'){ $('tabBatch').click(); setTimeout(()=>{ document.body.classList.add('histMode'); if($('printHistoryPanel'))$('printHistoryPanel').style.display='block'; $('printHistoryPanel')?.scrollIntoView({behavior:'smooth',block:'start'}); },120); }
   else if(go==='printer'){ $('tabBatch').click(); setTimeout(()=>{ const pp=$('prPop'); if(pp) pp.style.display='block'; },120); }
 }));
 function showOp(){clearPopViews();$('opView').style.display='block';$('editorView').style.display='none';if($('productMasterView'))$('productMasterView').style.display='none';if($('lotRuleView'))$('lotRuleView').style.display='none';if($('expRuleView'))$('expRuleView').style.display='none';if($('mfgRuleView'))$('mfgRuleView').style.display='none';if($('varRuleView'))$('varRuleView').style.display='none';if($('freePrintView'))$('freePrintView').style.display='none';document.body.classList.remove('editing');if($('tabProductMaster'))$('tabProductMaster').classList.remove('active');if($('tabLotRules'))$('tabLotRules').classList.remove('active');if($('tabExpRules'))$('tabExpRules').classList.remove('active');if($('tabFreePrint'))$('tabFreePrint').classList.remove('active');}
@@ -6729,6 +6734,9 @@ async function autoSaveLabelWorkBeforeLeaving(){
     try{ await saveLayouts(); }catch(e){ console.warn('label layout autosave failed',e); }
   }
 }
+// v4.63 다른 화면으로 가면 출력 이력 화면 해제
+document.getElementById('workspaceNav')?.addEventListener('click',e=>{ if(e.target.closest('button')&&document.body.classList.contains('histMode')){ document.body.classList.remove('histMode'); if($('printHistoryPanel')) $('printHistoryPanel').style.display='none'; } },true);
+$('histBack')?.addEventListener('click',()=>{ document.body.classList.remove('histMode'); if($('printHistoryPanel')) $('printHistoryPanel').style.display='none'; window.scrollTo({top:0,behavior:'smooth'}); });
 $('tabBatch').addEventListener('click',async()=>{await autoSaveLabelWorkBeforeLeaving();openWorkspace();mode='batch';$('tabBatch').classList.add('active');$('tabLive').classList.remove('active');$('tabEditor').classList.remove('active');$('panelBatch').style.display='block';$('panelLive').style.display='none';if($('printHistoryPanel'))$('printHistoryPanel').style.display='none';showOp();refreshActiveOrderPanel();});
 $('tabLive').addEventListener('click',async()=>{await autoSaveLabelWorkBeforeLeaving();openWorkspace();mode='live';$('tabLive').classList.add('active');$('tabBatch').classList.remove('active');$('tabEditor').classList.remove('active');$('panelLive').style.display='block';$('panelBatch').style.display='none';if($('printHistoryPanel'))$('printHistoryPanel').style.display='none';$('nextDrumOut').textContent=liveDrumCounter;showOp();refreshActiveOrderPanel();});
 $('tabEditor').addEventListener('click',()=>{openWorkspace();if(!isAdmin){flash('관리자 모드에서만 사용할 수 있습니다',true);return;}$('tabEditor').classList.add('active');$('tabBatch').classList.remove('active');$('tabLive').classList.remove('active');$('opView').style.display='none';$('editorView').style.display='block';if($('productMasterView'))$('productMasterView').style.display='none';if($('lotRuleView'))$('lotRuleView').style.display='none';if($('expRuleView'))$('expRuleView').style.display='none';if($('mfgRuleView'))$('mfgRuleView').style.display='none';if($('varRuleView'))$('varRuleView').style.display='none';if($('freePrintView'))$('freePrintView').style.display='none';if($('tabProductMaster'))$('tabProductMaster').classList.remove('active');if($('tabLotRules'))$('tabLotRules').classList.remove('active');if($('tabFreePrint'))$('tabFreePrint').classList.remove('active');document.body.classList.add('editing');setupSeparatedLabelScreens();showLabelMasterScreen();renderEditorTabs();renderLabelMasterList();renderEditor();});
