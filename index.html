@@ -1666,6 +1666,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <div><label>사용 여부</label><select id="pmActive"><option value="true">사용</option><option value="false">미사용</option></select></div>
           <div class="span2"><label>제품 기본 LOT 규칙 (라벨 LOT 미지정 시)</label><select id="pmLotRule"></select></div>
           <div class="span2"><label>제품 기본 EXP 규칙</label><select id="pmExpRule"></select></div>
+          <div class="span2"><label>제품 기본 MFG(제조일자) 규칙 <span style="font-weight:400;color:var(--sub)">· 라벨 마스터 규칙이 우선</span></label><select id="pmMfgRule"></select></div>
           <div><label>기본 드럼 수</label><input type="number" id="pmDrums" min="1" value="1"></div>
           <div><label>기본 중량 kg</label><input type="number" id="pmKg" min="0" step="0.1" value="0"></div>
           <div><label>용량 L</label><input type="number" id="pmVolume" min="0" step="0.1"></div>
@@ -1899,6 +1900,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <div><label>가감 일수 (±)</label><input type="number" id="mrValue" step="1" value="0"></div>
           <div><label>표시 형식</label><select id="mrFormat"></select></div>
         </div>
+        <div id="mrFormatTplWrap" style="display:none;"><label>표시 형식 직접 입력</label><input type="text" class="field" id="mrFormatTpl" placeholder="예: SA-{YYMMDD} · {YYYY}.{MM}.{DD} · MFG {YY}{MM}{DD}"><div class="lockednote" style="margin-top:4px;">쓸 수 있는 글자: {YYYY} {YY} {MM} {DD} {M} {D} {MMM} {YYMMDD} {YYYYMMDD} · 나머지는 그대로 찍힘</div></div>
         <label>설명</label><input type="text" class="field" id="mrDescription" placeholder="적용 라벨 / 용도 등">
         <div class="lotPreview" id="mrPreview">제조일자 : —</div>
         <div class="editorActions" style="margin-top:10px;">
@@ -3021,6 +3023,7 @@ function lotPrefix(order){
   return {f,base:`${f.yy}${f.mm}${f.dd} ${mc}${order.batchCount}-${pad2(order.batchSeq||1)}`};
 }
 function formatExpiry(d,format){
+  if(String(format||'').includes('{')) return fmtDateTpl(d,format);   // v4.69 직접 입력 형식 (예: SA-{YYMMDD})
   const y=d.getFullYear();
   const yy=String(y).slice(-2);
   const m=pad2(d.getMonth()+1);
@@ -3034,6 +3037,10 @@ function formatExpiry(d,format){
   if(format==='YYYY.MM') return `${y}.${m}`;
   return `${y}-${m}-${day}`;
 }
+/* v4.69 날짜 표시 형식 직접 입력: {YYYY} {YY} {MM} {DD} {M} {D} {MMM} {YYMMDD} {YYYYMMDD} */
+function fmtDateTpl(d,t){ const y=d.getFullYear(), m=d.getMonth()+1, dd=d.getDate(), p2=v=>String(v).padStart(2,'0');
+  const V={YYYYMMDD:`${y}${p2(m)}${p2(dd)}`,YYMMDD:`${String(y).slice(-2)}${p2(m)}${p2(dd)}`,YYYY:String(y),YY:String(y).slice(-2),MMM:d.toLocaleString('en-US',{month:'short'}),MM:p2(m),DD:p2(dd),M:String(m),D:String(dd)};
+  return String(t).replace(/\{(YYYYMMDD|YYMMDD|YYYY|YY|MMM|MM|DD|M|D)\}/g,(x,k)=>V[k]); }
 function dowYearCode(year){
   const chars='MNOPQRSTU';
   const idx=Number(year)-2022;
@@ -3214,9 +3221,10 @@ function resolveExpRuleFor(p,labelCode){
   if(lm?.expRuleId && typeof EXP_RULES!=='undefined' && EXP_RULES.some(r=>r.id===lm.expRuleId)) return getExpRuleById(lm.expRuleId);
   return getExpRuleById(getProductExpRuleId(p));
 }
-function resolveMfgRuleFor(labelCode){
+function resolveMfgRuleFor(labelCode,p){
   const lm=labelMasterOf(labelCode);
   if(lm?.mfgRuleId && MFG_RULES.some(r=>r.id===lm.mfgRuleId)) return getMfgRuleById(lm.mfgRuleId);
+  if(p?.mfgRuleId && MFG_RULES.some(r=>r.id===p.mfgRuleId)) return getMfgRuleById(p.mfgRuleId);   // v4.69 제품 기본 MFG 규칙 (라벨 미지정 시)
   return getMfgRuleById(MFG_DEFAULT_ID);
 }
 /* v4.66 사용자 변수에서 LOT 규칙 토큰({YY}{MM}{DD}{M}{BC}{BS}{DRUM}{DRUM2}{LOTSEQ}) 사용 — 배합 LOT(26121551_01)이면 그 숫자에서 뽑음 */
@@ -3233,10 +3241,10 @@ function computeLotInfo0(order,drumNo=1,lotRuleIdOverride='',labelCodeArg=''){
   const labelCode=String(labelCodeArg||order?.labelCode||'');
   const expRule=resolveExpRuleFor(p,labelCode);
   // 제조일자 규칙: 라벨 마스터에 기본값이 아닌 규칙이 지정된 경우에만 라벨 표시값/사용기한 기준일이 바뀐다.
-  const mfgRule=resolveMfgRuleFor(labelCode);
-  const mfgActive=!!(labelMasterOf(labelCode)?.mfgRuleId) && !mfgRuleIsDefault(mfgRule);
+  const mfgRule=resolveMfgRuleFor(labelCode,p);
+  const mfgActive=!!(labelMasterOf(labelCode)?.mfgRuleId||(p?.mfgRuleId&&MFG_RULES.some(r=>r.id===p.mfgRuleId))) && !mfgRuleIsDefault(mfgRule);
   const mfgD=computeMfgDate(order,mfgRule);
-  const mfgExtra={mfgActive,mfgRuleId:mfgRule.id,mfgRuleName:mfgRule.name,mfgDateRaw:mfgD?isoDateOf(mfgD):'',mfg:mfgD?formatExpiry(mfgD,mfgRule.format||'YYYY-MM-DD'):''};
+  const mfgExtra={mfgSrc:{date:order.date,lotDay:lotBaseDate(order)},mfgActive,mfgRuleId:mfgRule.id,mfgRuleName:mfgRule.name,mfgDateRaw:mfgD?isoDateOf(mfgD):'',mfg:mfgD?formatExpiry(mfgD,mfgRule.format||'YYYY-MM-DD'):''};
   const expBase=(mfgActive&&mfgD)?{...order,date:isoDateOf(mfgD)}:order;
   const expD=computeExpiryDate(expBase,p,expRule);
   const exp=expD ? formatExpiry(expD,expRule.format||'YYYY-MM-DD') : '';
@@ -3278,6 +3286,7 @@ function applyMfgToContext(ctx,info,drumNo){
   ctx.mfgYYYYdotMMdotDD=fm('YYYY.MM.DD'); ctx.mfgYYYYdashMMdashDD=fm('YYYY-MM-DD');
   ctx.mfgYYMMDD=fm('YYMMDD'); ctx.mfgYYYYMMDD=fm('YYYYMMDD'); ctx.mfgYYdotMMdotDD=fm('YY.MM.DD');
   ctx.mfgMMMYYYY=fm('MMM. YYYY'); ctx.mfgYYYYdotMM=fm('YYYY.MM');
+  try{ const src=info.mfgSrc||{date:info.prodDateRaw||todayISO()}; MFG_RULES.forEach(r=>{ const d=computeMfgDate(src,r); ctx[mfgVarKey(r)]=d?formatExpiry(d,r.format||'YYYY-MM-DD'):''; }); }catch(e){}   // v4.69 [제조일자] 규칙별 변수
   if(info.mfgActive){
     const disp=info.mfg||'';
     const f=raw?productionDateFormats(raw):{};
@@ -7894,6 +7903,16 @@ async function loadMfgRules(){
   if(!MFG_RULES.some(r=>r.id==='MFG_LOT_DATE')) MFG_RULES.push({id:'MFG_LOT_DATE',name:'LOT 날짜 (LOT 생성일)',mode:'production_date',base:'lot',value:0,format:'YYYY-MM-DD',description:'LOT 속 날짜를 제조일자로 · 생산일을 당겨도 LOT 날짜',system:true});
   refreshLabelMasterExtraOptions();
 }
+/* v4.69 제조일자 규칙 → 라벨 변수 「[제조일자] 규칙명」 */
+function mfgVarKey(r){ return 'mfgR_'+String(r.id).replace(/[^A-Za-z0-9_]/g,'_'); }
+function refreshMfgVarOptions(){ try{
+  for(let i=FIELD_VARIABLES.length-1;i>=0;i--) if(String(FIELD_VARIABLES[i][0]).startsWith('mfgR_')) FIELD_VARIABLES.splice(i,1);
+  MFG_RULES.filter(r=>r.mode!=='none').forEach(r=>{ const l=`[제조일자] ${r.name} · ${r.format||'YYYY-MM-DD'}`; FIELD_VARIABLES.push([mfgVarKey(r),l]); if(typeof FP_BIND_LABELS!=='undefined') FP_BIND_LABELS[mfgVarKey(r)]=l; });
+  try{ refreshLabelMasterExtraOptions(); }catch(e){}
+}catch(e){ console.warn('mfg vars',e); } }
+function refreshPmMfgRuleOptions(selected){ const el=$('pmMfgRule'); if(!el) return; el.innerHTML='<option value="">기본 (생산일자 그대로 · 라벨 규칙 우선)</option>'+MFG_RULES.filter(r=>r.id!==MFG_DEFAULT_ID).map(r=>`<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} · ${escapeHtml(r.format||'')}</option>`).join(''); const v=selected!=null?selected:el.value; el.value=v&&MFG_RULES.some(r=>r.id===v)?v:''; }
+function mfgFmtRead(){ const v=$('mrFormat').value; return v==='__custom'?(($('mrFormatTpl')?.value||'').trim()||'YYYY-MM-DD'):v; }
+function mfgFmtWrite(f){ f=f||'YYYY-MM-DD'; const pre=MFG_FORMATS.includes(f); $('mrFormat').value=pre?f:'__custom'; if($('mrFormatTpl')){ $('mrFormatTpl').value=pre?'':f; $('mrFormatTplWrap').style.display=pre?'none':'block'; } }
 function mfgRuleText(r){
   const off=Math.trunc(Number(r.value)||0), sign=off>0?`+${off}`:`${off}`;
   if(r.mode==='none') return '제조일자 표시 안 함';
@@ -7907,12 +7926,12 @@ function mfgRuleSample(r){ const d=computeMfgDate({date:'2026-08-19',lotDay:'202
 function mfgRuleUsedBy(id){ return allLabelMaster().filter(x=>x.mfgRuleId===id); }
 function updateMrPreview(){
   if(!$('mrPreview')) return;
-  const r={mode:$('mrMode').value,base:$('mrBase')?.value||'prod',value:+$('mrValue').value||0,format:$('mrFormat').value};
+  const r={mode:$('mrMode').value,base:$('mrBase')?.value||'prod',value:+$('mrValue').value||0,format:mfgFmtRead()};
   $('mrPreview').textContent=`제조일자 : ${mfgRuleSample(r)}  (생산일 2026-08-19 · LOT 날짜 2026-08-21 예시)`;
   $('mrValue').disabled=!['production_date','print_date'].includes(r.mode);
 }
 function resetMfgRuleForm(){
-  if($('mrBase')) $('mrBase').value='prod'; $('mrEditId').value='';$('mrName').value='';$('mrMode').value='production_date';$('mrValue').value='0';$('mrFormat').value='YYYY-MM-DD';$('mrDescription').value='';
+  if($('mrBase')) $('mrBase').value='prod'; $('mrEditId').value='';$('mrName').value='';$('mrMode').value='production_date';$('mrValue').value='0';mfgFmtWrite('YYYY-MM-DD');$('mrDescription').value='';
   $('mrSaveBtn').textContent='+ 제조일자 규칙 등록'; updateMrPreview();
 }
 function renderMfgRuleTable(){
@@ -7927,15 +7946,15 @@ function renderMfgRuleTable(){
 }
 function editMfgRule(id){
   const r=MFG_RULES.find(x=>x.id===id); if(!r) return;
-  if($('mrBase')) $('mrBase').value=r.base==='lot'?'lot':'prod'; $('mrEditId').value=r.id;$('mrName').value=r.name||'';$('mrMode').value=r.mode||'production_date';$('mrValue').value=r.value??0;$('mrFormat').value=r.format||'YYYY-MM-DD';$('mrDescription').value=r.description||'';
+  if($('mrBase')) $('mrBase').value=r.base==='lot'?'lot':'prod'; $('mrEditId').value=r.id;$('mrName').value=r.name||'';$('mrMode').value=r.mode||'production_date';$('mrValue').value=r.value??0;mfgFmtWrite(r.format||'YYYY-MM-DD');$('mrDescription').value=r.description||'';
   $('mrSaveBtn').textContent='제조일자 규칙 수정 저장'; updateMrPreview();
 }
 async function saveMfgRuleFromForm(){
   const name=$('mrName').value.trim(); if(!name){ flash('제조일자 규칙명을 입력하세요',true); return; }
   const id=$('mrEditId').value, old=MFG_RULES.find(x=>x.id===id);
-  const obj={id:id||`MFG_CUSTOM_${Date.now()}`,name,base:$('mrBase')?.value||'prod',mode:$('mrMode').value,value:Math.trunc(+$('mrValue').value||0),format:$('mrFormat').value,description:$('mrDescription').value.trim(),system:!!old?.system};
+  const obj={id:id||`MFG_CUSTOM_${Date.now()}`,name,base:$('mrBase')?.value||'prod',mode:$('mrMode').value,value:Math.trunc(+$('mrValue').value||0),format:mfgFmtRead(),description:$('mrDescription').value.trim(),system:!!old?.system};
   const i=MFG_RULES.findIndex(x=>x.id===obj.id); if(i>=0) MFG_RULES[i]=obj; else MFG_RULES.push(obj);
-  await saveMfgRules(); refreshLabelMasterExtraOptions(); renderMfgRuleTable(); resetMfgRuleForm(); rulesChangedRefresh();
+  await saveMfgRules(); refreshMfgVarOptions(); refreshPmMfgRuleOptions(); refreshLabelMasterExtraOptions(); renderMfgRuleTable(); resetMfgRuleForm(); rulesChangedRefresh();
   try{ autoPreviewOrder(); }catch(e){}
   flash('제조일자 규칙을 저장했습니다');
 }
@@ -7945,7 +7964,7 @@ async function deleteMfgRule(id){
   if(used.length){ flash(`이 규칙을 사용하는 라벨이 ${used.length}개 있어 삭제할 수 없습니다 (${used.map(x=>x.labelCode).join(', ')})`,true); return; }
   if(!confirm(`${r.name} 규칙을 삭제하시겠습니까?`)) return;
   MFG_RULES=MFG_RULES.filter(x=>x.id!==id);
-  await saveMfgRules(); refreshLabelMasterExtraOptions(); renderMfgRuleTable(); flash('제조일자 규칙을 삭제했습니다');
+  await saveMfgRules(); refreshMfgVarOptions(); refreshPmMfgRuleOptions(); refreshLabelMasterExtraOptions(); renderMfgRuleTable(); flash('제조일자 규칙을 삭제했습니다');
 }
 function showMfgRules(){
   openWorkspace(); if(!isAdmin){ flash('관리자 모드에서만 사용할 수 있습니다',true); return; }
@@ -7955,7 +7974,7 @@ function showMfgRules(){
   $('tabMfgRules').classList.add('active');
   renderMfgRuleTable(); resetMfgRuleForm();
 }
-if($('mrMode')){ $('mrMode').innerHTML=MFG_RULE_MODES.map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); $('mrFormat').innerHTML=MFG_FORMATS.map(f=>`<option value="${f}">${f}</option>`).join(''); }
+if($('mrMode')){ $('mrMode').innerHTML=MFG_RULE_MODES.map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); $('mrFormat').innerHTML=MFG_FORMATS.map(f=>`<option value="${f}">${f}</option>`).join('')+'<option value="__custom">직접 입력 (예: SA-{YYMMDD})</option>'; }
 // 다른 탭/홈으로 이동하면 제조일자 규칙 화면을 닫고 활성 표시를 해제한다 (기존 화면 전환 함수는 수정하지 않고 공통 처리)
 (function(){
   const off=()=>{ if($('mfgRuleView')) $('mfgRuleView').style.display='none'; $('tabMfgRules')?.classList.remove('active'); };
@@ -7968,7 +7987,8 @@ if($('tabMfgRules')){
   $('tabMfgRules').addEventListener('click',async()=>{ await autoSaveLabelWorkBeforeLeaving(); showMfgRules(); });
   $('mrSaveBtn').addEventListener('click',saveMfgRuleFromForm);
   $('mrResetBtn').addEventListener('click',resetMfgRuleForm);
-  ['mrMode','mrValue','mrFormat'].forEach(id=>$(id).addEventListener('input',updateMrPreview));
+  ['mrMode','mrValue','mrFormat','mrFormatTpl'].forEach(id=>$(id)&&$(id).addEventListener('input',updateMrPreview));
+  $('mrFormat')?.addEventListener('change',()=>{ if($('mrFormatTplWrap')) $('mrFormatTplWrap').style.display=$('mrFormat').value==='__custom'?'block':'none'; updateMrPreview(); });
 }
 
 function collectBindKeysForLayout(key){
@@ -9314,7 +9334,7 @@ function resetPmForm(){
   if($('pmBarcodeRule')) $('pmBarcodeRule').value=''; if($('pmBarcodeType')) $('pmBarcodeType').value='CODE128'; if($('pmBarcodeShowText')) $('pmBarcodeShowText').value='true';
   $('pmColor').value=''; $('pmType').value=''; $('pmFamily').value='탑씰 자사';
   $('pmActive').value='true'; $('pmDrums').value='1'; $('pmKg').value='0';
-  if($('pmLotRule')) $('pmLotRule').value='LOT_QHA,HBF,노루페인트'; refreshPmExpRuleOptions('EXP_USEBY_DAYS');
+  if($('pmLotRule')) $('pmLotRule').value='LOT_QHA,HBF,노루페인트'; refreshPmExpRuleOptions('EXP_USEBY_DAYS'); refreshPmMfgRuleOptions('');
   $('pmVolume').value=''; $('pmUseByDays').value='365'; $('pmNote').value=''; packFillSelect($('pmPack'),''); palTypeFillSelect($('pmPalType'),''); if($('pmPalMax')) $('pmPalMax').value='';
   $('pmSaveBtn').textContent='+ 신규 품목 등록';
   PM_FORM_LABEL_CODES=new Set(); renderPmLabelChecklist();
@@ -9458,7 +9478,7 @@ function editPm(id){
   $('pmActive').value=p.active===false?'false':'true';
   refreshPmLotRuleOptions(getProductLotRuleId(p));
   $('pmDrums').value=p.drums??1; $('pmKg').value=p.kg??0;
-  $('pmVolume').value=p.volume??''; $('pmUseByDays').value=p.useByDays??((Number(p.months)||12)*30); refreshPmExpRuleOptions(getProductExpRuleId(p));
+  $('pmVolume').value=p.volume??''; $('pmUseByDays').value=p.useByDays??((Number(p.months)||12)*30); refreshPmExpRuleOptions(getProductExpRuleId(p)); refreshPmMfgRuleOptions(p.mfgRuleId||'');
   packFillSelect($('pmPack'),p.packType||''); palTypeFillSelect($('pmPalType'),p.palletType||''); if($('pmPalMax')) $('pmPalMax').value=p.palletMax||'';
   $('pmNote').value=p.note||'';
   $('pmSaveBtn').textContent='품목 수정 저장';
@@ -9499,7 +9519,7 @@ async function savePm(){
     masterId:id, source:'custom', overrideOf:(original&&original.source!=='custom')?original.masterId:(original?.overrideOf||null), active:$('pmActive').value==='true',
     code, shortName, name:shortName, fullName,
     scheduleName:shortName, barcode:$('pmBarcode')?.value.trim()||'', barcodeRule:$('pmBarcodeRule')?.value.trim()||'', barcodeType:$('pmBarcodeType')?.value||'CODE128', barcodeShowText:($('pmBarcodeShowText')?.value||'true')==='true', color:$('pmColor').value.trim(), type:$('pmType').value.trim(),
-    family:$('pmFamily').value, customer:original?.customer||'', lotRuleId:$('pmLotRule').value||defaultLotRuleIdForProduct({family:$('pmFamily').value}), expRuleId:$('pmExpRule').value||'EXP_USEBY_DAYS',
+    family:$('pmFamily').value, customer:original?.customer||'', lotRuleId:$('pmLotRule').value||defaultLotRuleIdForProduct({family:$('pmFamily').value}), expRuleId:$('pmExpRule').value||'EXP_USEBY_DAYS', mfgRuleId:$('pmMfgRule')?.value||'',
     drums:+$('pmDrums').value||1, kg:$('pmKg').value===''?null:+$('pmKg').value,
     volume:$('pmVolume').value===''?null:+$('pmVolume').value,
     packType:$('pmPack')?.value||'',
@@ -11344,7 +11364,7 @@ async function initApp(){
   if(browserPrintSdkReady()) setTimeout(()=>discoverZebraPrinters(true),1200);
   else { const diag=browserPrintSdkDiagnostic(); setZebraStatus(diag.text+' · ZPL 직접 인쇄에는 Zebra Browser Print 프로그램도 실행되어 있어야 합니다.','warn'); }
 
-  await loadLayouts();await loadLotRules();await loadBatchNoRule();await loadExpRules();await loadMfgRules();await loadPackTypes();packFillSelect($('pmPack'),'');palTypeFillSelect($('pmPalType'),'');await loadNorooSettings();await loadCustomVars();await loadVarLabelOverrides();refreshCustomVariableOptions();await loadCustomProducts();await loadFeatureFlags();await loadCustomLabelMaster();const bundled494Applied=await applyBundledExcelBaselineV494();await loadPrintHistory();await loadWorkOrders();rebuildProductCollections();refreshAllProductSelects();refreshPmLotRuleOptions();refreshPmExpRuleOptions();refreshLabelMasterLotRuleOptions();updateManualLotInputVisibility();renderOrderList();refreshActiveOrderPanel();renderLabelTypePickers();renderPreview();renderPmTable();renderPmLinks();renderLabelMasterList();renderLabelMasterSelect();renderLabelMasterProductLinks();renderEditorTabs();renderLog();renderLotRuleTable();resetLotRuleForm();renderExpRuleTable();resetExpRuleForm();applyFeatureFlags();if(bundled494Applied) flash('최신 Excel 기준 제품마스터를 v4.9.4에 반영했습니다');
+  await loadLayouts();await loadLotRules();await loadBatchNoRule();await loadExpRules();await loadMfgRules();try{ refreshMfgVarOptions(); refreshPmMfgRuleOptions(); }catch(e){}await loadPackTypes();packFillSelect($('pmPack'),'');palTypeFillSelect($('pmPalType'),'');await loadNorooSettings();await loadCustomVars();await loadVarLabelOverrides();refreshCustomVariableOptions();await loadCustomProducts();await loadFeatureFlags();await loadCustomLabelMaster();const bundled494Applied=await applyBundledExcelBaselineV494();await loadPrintHistory();await loadWorkOrders();rebuildProductCollections();refreshAllProductSelects();refreshPmLotRuleOptions();refreshPmExpRuleOptions();refreshLabelMasterLotRuleOptions();updateManualLotInputVisibility();renderOrderList();refreshActiveOrderPanel();renderLabelTypePickers();renderPreview();renderPmTable();renderPmLinks();renderLabelMasterList();renderLabelMasterSelect();renderLabelMasterProductLinks();renderEditorTabs();renderLog();renderLotRuleTable();resetLotRuleForm();renderExpRuleTable();resetExpRuleForm();applyFeatureFlags();if(bundled494Applied) flash('최신 Excel 기준 제품마스터를 v4.9.4에 반영했습니다');
   try{ await loadHomePerms(); }catch(e){}
   if(HAS_SHARED_STORAGE || window.KSA_DB_READY){
     setInterval(async()=>{
