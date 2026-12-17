@@ -11640,6 +11640,8 @@ const PAL_ST={open:'사용중',closed:'마감',stored:'입고',shipped:'출고'}
 // 파레트 종류(규격, mm)
 const PAL_TYPES=[{id:'small_wood',name:'현행 소형 나무',size:'1,000×600×110'},{id:'export_plastic',name:'수출용 플라스틱',size:'1,160×1,140×150'},{id:'domestic_wood',name:'일반 내수용 나무',size:'1,155×1,100'},{id:'export_fumigated',name:'수출용 훈증 나무',size:'1,100×1,155'}];
 function palTypeOf(p){ return PAL_TYPES.find(t=>t.id===(p&&p.palletType))||null; }
+/* v4.68 파레트 종류 → 내수 / 수출 (이름에 「수출」이 있으면 수출) */
+function palExpDom(p){ const t=palTypeOf(p); if(!t) return null; const ex=/수출/.test(t.name); const mat=/플라스틱/.test(t.name)?'플라스틱':/훈증/.test(t.name)?'훈증 나무':/나무/.test(t.name)?'나무':''; return {ex,mat,name:t.name}; }
 function palTypeName(p){ const t=palTypeOf(p); return t?`${t.name} (${t.size})`:'종류 미지정'; }
 function palTypeOptions(sel){ let last=''; try{ last=localStorage.getItem('ksa-pal-type')||''; }catch(e){} const v=sel||last||PAL_TYPES[0].id; return PAL_TYPES.map(t=>`<option value="${t.id}"${t.id===v?' selected':''}>${t.name} · ${t.size}</option>`).join(''); }
 // 적재 단위: 페일 / 박스 / 드럼 (제품으로 판단)
@@ -12027,6 +12029,8 @@ async function palDrawLabel(p,reissue){
     for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) g.fillRect(qx+off+k*cell,qy+off+r*cell,cell,cell);
   }catch(e){ g.lineWidth=2; g.strokeRect(qx,qy,qs,qs); txt('QR',qx+qs/2,qy+qs/2,30,800,'center'); }
   const QW=qx-IN-20;
+  // v4.68 내수 / 수출 표시 (파레트 종류로 판단 · 수출 = 검정 박스, 내수 = 테두리 박스)
+  { const ed=palExpDom(p); if(ed){ const bw=230,bh=66,bx=qx-24-bw,by=qy+2; if(ed.ex){ g.fillRect(bx,by,bw,bh); g.fillStyle='#fff'; txt('수출',bx+bw/2,by+52,50,900,'center'); g.fillStyle='#000'; } else { g.lineWidth=6; g.strokeRect(bx+3,by+3,bw-6,bh-6); txt('내수',bx+bw/2,by+52,50,900,'center'); } if(ed.mat) txt(ed.mat,bx+bw/2,by+bh+24,19,800,'center'); } }
   txt('총 수량',IN,qy+40,28,800);
   const U=palUnit(p), pq=`${t.pails}`; let pz=fitSize(pq,QW*0.55,120,60,900); txt(pq,IN,qy+150,pz,900); font(pz,900); const pw=g.measureText(pq).width; txt(U,IN+pw+12,qy+150,46,900);
   txt(`${plFmt(t.kg)} kg`,IN,qy+212,fitSize(`${plFmt(t.kg)} kg`,QW,52,28,900),900);
@@ -12133,11 +12137,11 @@ function palA4Html(p){
   const dt=String(p.storedAt||p.closedAt||'').slice(0,10)||todayISO();
   let qr=''; try{ const q=qrcode(0,'M'); q.addData(p.id); q.make(); qr=q.createDataURL(8,2); }catch(e){}
   const lf=lots.length>4?'22px':lots.length>2?'28px':'34px';
-  return `<div class="pg"><div class="hd"><b class="t">현 품 표</b><span class="st">제품 입·출고 / 재고 식별용</span><span class="co">(주)탑씰<small>${palEsc(p.id)}${p.reissue?` · 재발행 ${p.reissue}차`:''}</small></span></div>
-  <div class="bd"><table class="mt"><tr><th>전산코드</th><td class="mono">${palEsc(pr.code||'')}</td></tr><tr><th>제품명</th><td>${palEsc(full)}</td></tr><tr><th>수량</th><td><b>${t.pails}</b> ${palEsc(U)} <span class="kg">· ${plFmt(t.kg)} kg</span></td></tr><tr><th>입고일자</th><td>${palEsc(dt)}</td></tr><tr><th>LOT No.</th><td class="mono" style="font-size:${lf}">${lots.join('<br>')}</td></tr><tr><th>구분</th><td>${box(hit.includes('SGE'),'SGE')}${box(hit.includes('CTG'),'CTG')}${box(hit.includes('TUBE'),'TUBE')}${box(!hit.length,'기타')}</td></tr></table>
+  return `<div class="pg"><div class="hd"><b class="t">현 품 표</b>${(()=>{ const ed=palExpDom(p); return ed?`<span class="stamp${ed.ex?'':' dom'}">${ed.ex?'수출':'내수'}</span>`:''; })()}<span class="st">제품 입·출고 / 재고 식별용</span><span class="co">(주)탑씰<small>${palEsc(p.id)}${p.reissue?` · 재발행 ${p.reissue}차`:''}</small></span></div>
+  <div class="bd"><table class="mt"><tr><th>전산코드</th><td class="mono">${palEsc(pr.code||'')}</td></tr><tr><th>제품명</th><td>${palEsc(full)}</td></tr><tr><th>수량</th><td><b>${t.pails}</b> ${palEsc(U)} <span class="kg">· ${plFmt(t.kg)} kg</span></td></tr><tr><th>입고일자</th><td>${palEsc(dt)}</td></tr><tr><th>LOT No.</th><td class="mono" style="font-size:${lf}">${lots.join('<br>')}</td></tr>${(()=>{ const ed=palExpDom(p); return ed?`<tr class="nw"><th>내수 / 수출</th><td>${box(!ed.ex,'내수')}${box(ed.ex,'수출')}<span class="pt">파레트 · ${palEsc(ed.name)}</span></td></tr>`:''; })()}<tr><th>구분</th><td>${box(hit.includes('SGE'),'SGE')}${box(hit.includes('CTG'),'CTG')}${box(hit.includes('TUBE'),'TUBE')}${box(!hit.length,'기타')}</td></tr></table>
   <div class="sd"><div class="qr">${qr?`<img src="${qr}">`:''}<span>스캔 → 전산 입·출고 처리</span></div><table class="sg"><tr><th>작성자</th><th>확인</th></tr><tr><td>${palEsc(p.closedBy||palWho()||'')}</td><td></td></tr></table></div></div></div>`;
 }
-const PAL_A4_CSS=`@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}html,body{margin:0;font-family:'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;color:#111}
+const PAL_A4_CSS=`.nw th,.nw td{background:#FFF4E0!important}.pt{margin-left:18px;font-size:18px;color:#444}.stamp{display:inline-block;margin-left:18px;padding:2px 22px;border:5px solid #111;background:#111;color:#fff;font-size:40px;font-weight:900;letter-spacing:6px;vertical-align:middle}.stamp.dom{background:#fff;color:#111}@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}html,body{margin:0;font-family:'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;color:#111}
 .pg{width:273mm;height:186mm;display:flex;flex-direction:column;page-break-after:always}.pg:last-child{page-break-after:auto}
 .hd{display:flex;align-items:flex-end;gap:18px;border-bottom:3px solid #1f3a68;padding-bottom:6mm;margin-bottom:8mm}.hd .t{font-size:44px;font-weight:900;color:#1f3a68;letter-spacing:14px}.hd .st{font-size:17px;color:#555;padding-bottom:6px}.hd .co{margin-left:auto;font-size:22px;font-weight:800;text-align:right}.hd .co small{display:block;font-size:12px;font-weight:600;color:#666;font-family:Consolas,monospace}
 .bd{flex:1;display:flex;gap:8mm}.mt{flex:1;border-collapse:collapse;border:2.5px solid #111;height:100%}.mt th{width:48mm;background:#f2f3f5;text-align:left;padding:0 6mm;font-size:22px;font-weight:800;border:1.5px solid #111}.mt td{border:1.5px solid #111;padding:2mm 6mm;font-size:30px;font-weight:700}.mt td.mono{font-family:Consolas,'D2Coding',monospace}.mt .kg{font-size:22px;color:#333}.mt td b{font-size:40px}
