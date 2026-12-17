@@ -596,6 +596,8 @@ td.it.xfer{background:#fff4e2!important;box-shadow:inset 3px 0 0 #f59e0b;}
 /* 출력 모드: 프린터 설정 · 역순출력 · 라벨 미리보기 · 출력만 남김 (관리 패널은 ⚙ 버튼으로 다시 표시) */
 body.simpleOp.opBatch #opView .opGrid>.opCol:first-child>.panel.adminOnly{display:none!important;}   /* 관리 패널만 접고, 작업지시 목록은 항상 보이게 */
 body.noroo-mode #opView .opCol:first-child .panel.adminOnly,body.noroo-mode #orderBulkDel{display:block !important;}
+body.noroo-mode .nrHide{display:none!important;}   /* v4.70 출고라벨: LOT 규칙 · 설비 · 순번 · LOT 직접입력 숨김 */
+#mtBox{flex:1 1 100%;width:100%;box-sizing:border-box;border:2px solid #7c3aed;border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#faf7ff;}#mtBox h3{margin:0 0 6px;font-size:13px;color:#5b21b6;}#mtBox .mtRow{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin:4px 0;}#mtBox .mtRow label{margin:0;font-weight:800;font-size:12.5px;}#mtBox .mtHelp{font-size:11px;color:var(--sub);margin-top:4px;}
 body.noroo-mode #workOrderExcelImportBtn,body.noroo-mode #workOrderExcelTemplateBtn,body.noroo-mode #opAdminToggle{display:none !important;}
 body.simpleOp.opBatch #featureFlagsPanel{display:none;}
 
@@ -1259,24 +1261,24 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           </div>
           <label>제품 선택</label>
           <select id="product"></select>
-          <div id="masterProductInfo" class="lockednote" style="margin-top:8px;display:none;"></div>
-          <div id="manualLotRuleBrief" class="lotBrief" style="display:none;"></div>
-          <div class="row2">
+          <div id="masterProductInfo" class="lockednote nrHide" style="margin-top:8px;display:none;"></div>
+          <div id="manualLotRuleBrief" class="lotBrief nrHide" style="display:none;"></div>
+          <div class="row2 nrHide">
             <div><label>설비명(믹서)</label><select id="machine"><option>M1</option><option>M2</option><option>M3</option><option>M4</option><option>M5</option><option>M6</option></select></div>
             <div><label>제품순번 <code class="tk bc">{BC}</code></label><input type="number" id="batchCount" value="1" min="1" max="9"></div>
           </div>
-          <div class="fieldHelp">제품순번 = 같은 날·같은 설비에서 <b>몇 번째 제품</b>인지 (첫 제품 1, 두 번째 제품 2…)</div>
-          <div class="row2">
+          <div class="fieldHelp nrHide">제품순번 = 같은 날·같은 설비에서 <b>몇 번째 제품</b>인지 (첫 제품 1, 두 번째 제품 2…)</div>
+          <div class="row2 nrHide">
             <div><label>시작 배치순번 <code class="tk bs">{BS}</code></label><input type="number" id="batchSeq" value="1" min="1" max="99"></div>
             <div><label>등록할 배치 개수</label><input type="number" id="batchMakeCount" value="1" min="1" max="30"></div>
           </div>
-          <div class="fieldHelp">배치순번 = 이 제품의 <b>몇 번째 배치</b>인지 (LOT에 01, 02…로 표시). 배치 개수를 2 이상 넣으면 배치순번이 1씩 늘어난 작업지시가 한 번에 만들어집니다(배치 개수는 LOT에 들어가지 않음).</div>
-          <div id="manualLotWrap" style="display:none;">
+          <div class="fieldHelp nrHide">배치순번 = 이 제품의 <b>몇 번째 배치</b>인지 (LOT에 01, 02…로 표시). 배치 개수를 2 이상 넣으면 배치순번이 1씩 늘어난 작업지시가 한 번에 만들어집니다(배치 개수는 LOT에 들어가지 않음).</div>
+          <div id="manualLotWrap" class="nrHide" style="display:none;">
             <label>LOT 직접입력</label>
             <input type="text" class="field" id="manualLotInput" maxlength="3" placeholder="예: A01 / 001" autocomplete="off">
             <div class="lockednote">선택한 LOT 규칙에 <b>{INPUT3}</b>가 있을 때만 사용합니다.</div>
           </div>
-          <div id="lotSeqWrap" style="display:none;">
+          <div id="lotSeqWrap" class="nrHide" style="display:none;">
             <label>LOT 순번 <code class="tk bc">{LOTSEQ}</code></label><input type="number" id="lotSeqInput" value="1" min="1" max="99">
             <div class="lockednote">다우처럼 같은 생산건의 여러 Batch에 동일 LOT를 쓸 때 사용하는 별도 순번입니다.</div>
           </div>
@@ -3430,6 +3432,25 @@ function qrDataUrl(text,ecl){
     const url=c.toDataURL('image/png'); if(QR_CACHE.size>500) QR_CACHE.clear(); QR_CACHE.set(key,url); return url;
   }catch(e){ console.warn('QR 생성 실패',e); return ''; }
 }
+/* v4.70 텍스트 직접삽입: 라벨에 「텍스트 직접삽입」 칸이 있으면 출력 화면에 텍스트삽입1 · 2 … 입력칸 · 작업지시별 저장 */
+let MT_CUR={};
+function mtFieldsOf(layoutKey){ const L=LAYOUTS[layoutKey]; return ((L&&L.fields)||[]).filter(x=>x.kind==='bind'&&x.bind==='manualText'); }
+function mtValue(layoutKey,i,ctx){ const raw=String(((MT_CUR[layoutKey]||[])[i])??'');
+  if(!raw.trim()) return `텍스트삽입${i+1}`;
+  const ymd=String(ctx.prodDateYYYYMMDD||'').replace(/\D/g,''), dn=Number(ctx.drumNo)||1;
+  const V={YYYY:ymd.slice(0,4),YY:ymd.slice(2,4),MM:ymd.slice(4,6),DD:ymd.slice(6,8),YYMMDD:ymd.slice(2),YYYYMMDD:ymd,SEQ:String(dn).padStart(2,'0'),SEQ2:String(dn).padStart(2,'0'),SEQ1:String(dn),SEQ3:String(dn).padStart(3,'0')};
+  return raw.replace(/\{([A-Za-z0-9_]+)\}/g,(a,k)=>V[k]!=null&&V[k]!==''?V[k]:(ctx[k]!=null?String(ctx[k]):a)); }
+function mtLoadFromOrder(o){ if(o&&o.manualTexts&&typeof o.manualTexts==='object') MT_CUR=JSON.parse(JSON.stringify(o.manualTexts)); }   // 없으면 직전 입력 유지 (제품 선택 → 작업지시 추가 시 그대로)
+function mtBoxHtml(){ if(!generated.length) return ''; const keys=[...new Set(generated[selectedIdx].parts.map(pt=>pt.layoutKey||pt.key).filter(k=>mtFieldsOf(k).length))];
+  if(!keys.length) return '';
+  return `<div id="mtBox"><h3>✍ 텍스트 직접삽입 · 출력할 때 입력</h3>${keys.map(k=>mtFieldsOf(k).map((f,i)=>`<div class="mtRow"><label for="mt_${escapeHtml(k)}_${i}">텍스트삽입${i+1}</label><input type="text" class="field" id="mt_${escapeHtml(k)}_${i}" data-mtk="${escapeHtml(k)}" data-mti="${i}" value="${escapeHtml(((MT_CUR[k]||[])[i])??'')}" placeholder="텍스트삽입${i+1} · 예: Lot. 123 / 제조일 {YYYY}{MM}{DD}"></div>`).join('')).join('')}<div class="mtHelp">{YY}{MM}{DD} 생산일자 · {SEQ} 드럼 순번 2자리 · {SEQ1} 그대로 · {SEQ3} 3자리 · 다른 {변수}도 사용 가능</div></div>`; }
+let _mtSaveT=null;
+document.addEventListener('input',e=>{ const t=e.target; if(!t||!t.dataset||t.dataset.mtk==null) return; const k=t.dataset.mtk,i=+t.dataset.mti; (MT_CUR[k]=MT_CUR[k]||[])[i]=t.value;
+  const pos=t.selectionStart; const id=t.id; renderPreview(); const n=document.getElementById(id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} }
+  const o=activeOrder(); if(o){ o.manualTexts=JSON.parse(JSON.stringify(MT_CUR)); clearTimeout(_mtSaveT); _mtSaveT=setTimeout(()=>{ try{ saveWorkOrders(); }catch(_){} },900); } });
+/* v4.70 출고라벨: 작업지시가 없어도 「제품 선택」만으로 연결 라벨 미리보기 */
+function nrDraftOrder(){ if(!NOROO.on) return null; const p=ALL_PRODUCTS[+($('product')?.value)]; if(!p) return null;
+  return {id:'__draft',date:$('prodDate')?.value||todayISO(),shift:$('shift')?.value||'주간',productIdx:+$('product').value,productCode:p.code||'',productMasterId:p.masterId||'',productProfileKey:p.importProfileKey||'',productName:p.shortName||p.name||'',machine:'M1',batchCount:'1',batchSeq:1,batchDrums:+($('batchDrums')?.value)||p.drums||1,batchWeight:$('batchWeight')?.value===''?null:+($('batchWeight')?.value),volume:$('volumeInput')?.value===''?null:+($('volumeInput')?.value),status:'pending',noroo:true,lotSeq:1}; }
 function renderLabelHtml(layoutKey,ctx,editable=false){
   ctx=applyCustomVariables(ctx||{}); // [v4.14.7] 사용자 변수 값을 컨텍스트에 합성
   const layout=LAYOUTS[layoutKey];
@@ -3519,7 +3540,8 @@ function renderLabelHtml(layoutKey,ctx,editable=false){
       const tableBg=tableBgMode==='transparent'?'transparent':'#fff';
       return `<div class="${cls} tableField" ${dataAttr} data-table-bg="${tableBgMode}" style="${posStyle};${rotOverflow}position:absolute;z-index:${zi+1};background:${tableBg}!important;"><table style="width:100%;height:100%;border-collapse:collapse;table-layout:fixed;background:${tableBg}!important;${cellBorder?`border:${bw}mm solid #000;`:''}">${colgroup}${cells}</table>${innerHandles}${resizeHandles}</div>`;
     }
-    const text=f.kind==='bind'
+    const text=(f.kind==='bind'&&f.bind==='manualText') ? mtValue(layoutKey,orderedFields.filter((x,xi)=>xi<=zi&&x.kind==='bind'&&x.bind==='manualText').length-1,ctx)
+      : f.kind==='bind'
       ? ((f.bind==='color'||f.bind==='type') ? (ctx[f.bind]??'') : (ctx[f.bind]??`[${f.bind}]`))
       : String(f.text??'').replace(/\{([A-Za-z0-9_]+)\}/g,(a,k)=>(ctx&&ctx[k]!=null)?String(ctx[k]):a);   // v4.57 고정 텍스트 안 {변수}
     const transparentBg=f.transparentBackground!==false;
@@ -3727,7 +3749,7 @@ function renderLabelTypePickers(){
   render('labelTypePickerBatch',selectedLabelTypeBatch,selectedVariantBatch,(key)=>{selectedLabelTypeBatch=key;renderLabelTypePickers();});
   render('labelTypePickerLive',selectedLabelTypeLive,selectedVariantLive,(key)=>{selectedLabelTypeLive=key;renderLabelTypePickers();});
   updateManualLotInputVisibility();
-  if(o && typeof autoPreviewOrder==='function') autoPreviewOrder();
+  if((o||NOROO.on) && typeof autoPreviewOrder==='function') autoPreviewOrder();
 }
 function singlePartForType(p,ctx,labelCode,variant=''){
   const code=String(labelCode||'').trim();
@@ -3748,6 +3770,7 @@ function applyProductDefaults(){
   $('batchWeight').value=p.kg ?? '';
   $('volumeInput').value=p.volume||'';
   renderMasterProductInfo(p);
+  if(NOROO.on&&activeOrderId!=null){ activeOrderId=null; try{ refreshActiveOrderPanel(); }catch(e){} }   // v4.70 출고라벨: 코드 고르면 그 제품의 연결 라벨을 바로 미리보기
   renderLabelTypePickers();
 }
 $('product').addEventListener('change',applyProductDefaults);
@@ -4679,7 +4702,8 @@ async function selectOrder(id){
 }
 // v4.16: 작업지시를 선택하면 실제 인쇄 없이 드럼 1번 기준 라벨 미리보기를 자동으로 생성한다.
 function autoPreviewOrder(){
-  const o=activeOrder();
+  const o=activeOrder()||nrDraftOrder();
+  mtLoadFromOrder(o);
   if(!o){generated=[];renderPreview();return;}
   const p=resolveOrderProduct(o);
   if(!p){generated=[];renderPreview();return;}
@@ -4798,7 +4822,7 @@ function renderPreview(){
   const wrap=$('previewWrap'),picker=$('previewPicker');
   if(!generated.length){wrap.innerHTML='<div class="empty">라벨을 생성하세요.</div>';picker.innerHTML='';if($('printAllBtn'))$('printAllBtn').style.display='none';return;}
   const g=generated[selectedIdx],names={basic:'기본 무지라벨',plain:'HBF 무지라벨',full:'HBF 통합 라벨',kr:'동은 국문 라벨',en:'동은 영문 라벨',sample:'동은 샘플라벨'};
-  wrap.innerHTML=g.parts.map(part=>`<div><div style="font-size:11px;color:var(--sub);font-weight:700;margin-bottom:6px;">${escapeHtml(part.labelName||names[part.key]||part.key)}${part.labelCode?` · ${escapeHtml(part.labelCode)}`:''}${part.sizeText?` · ${escapeHtml(part.sizeText)}`:''}</div>${renderLabelHtml(part.key,part.ctx)}</div>`).join('');
+  wrap.innerHTML=mtBoxHtml()+g.parts.map(part=>`<div><div style="font-size:11px;color:var(--sub);font-weight:700;margin-bottom:6px;">${escapeHtml(part.labelName||names[part.key]||part.key)}${part.labelCode?` · ${escapeHtml(part.labelCode)}`:''}${part.sizeText?` · ${escapeHtml(part.sizeText)}`:''}</div>${renderLabelHtml(part.key,part.ctx)}</div>`).join('');
   applyAutoFitFields(wrap);
   applyPreviewRotation(wrap);
   picker.innerHTML=generated.map((it,i)=>`<button class="btn ${i===selectedIdx?'btn-primary':'btn-ghost'} auto" data-i="${i}">드럼 ${it.drumNo}${it.tag?` · ${escapeHtml(it.tag)}`:''}</button>`).join('');
@@ -7004,6 +7028,7 @@ function applyTableCellFontDirect(tableFid,row,col,key){
 }
 
 const FIELD_VARIABLES = [
+  ['manualText','텍스트 직접삽입 (출력할 때 입력 · 변수 {YY}{MM}{DD} 생산일자 · {SEQ} 드럼 순번 2자리 · {SEQ1} 그대로 · {SEQ3} 3자리 · 여러 칸이면 칸마다 따로 입력)'],
   ['name','약어(라벨용)'],
   ['fullName','품목명(ECOUNT 풀네임)'],
   ['titleKr','품명(국문)'],
