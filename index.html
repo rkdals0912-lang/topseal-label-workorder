@@ -1027,6 +1027,18 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 #masterSubNav button.on{background:var(--mes-blue);color:#fff;box-shadow:0 1px 3px rgba(31,95,214,.3);}
 #masterSubNav button small{font-size:11px;font-weight:700;opacity:.75;}
 #masterSubNav .sep{width:1px;height:22px;background:var(--mes-line);margin:0 4px;}
+/* v4.71 홈 메뉴: 세로 목록 (한 줄에 하나 · 제목 + 설명) */
+#homeView{max-width:1000px!important;}
+#homeView .homeTitle{text-align:center;font-size:26px!important;margin:18px 0 6px!important;}
+#homeView .homeSub{text-align:center;}
+#homeView .homeGrid{display:flex!important;flex-direction:column!important;gap:14px!important;}
+#homeView .homeCard{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center;gap:4px;text-align:left!important;background:#fff!important;border:1.5px solid #d6dce6!important;border-radius:12px!important;padding:16px 22px!important;transform:none!important;box-shadow:none!important;}
+#homeView .homeCard:hover{border-color:#2563eb!important;}
+#homeView .homeCard .homeIcon{display:none!important;}
+#homeView .homeCard b{font-size:18px!important;color:#0f172a;}
+#homeView .homeCard small{display:block!important;font-size:13px!important;color:#7b8794!important;margin:0!important;}
+#homeView .homeCard.adminOnly{border-color:#2563eb!important;}#homeView .homeCard.adminOnly b{color:#1d4ed8;}
+#homeView .homeCard.permHidden{display:none!important;}
 </style>
 </head>
 <body class="worker-mode">
@@ -1058,7 +1070,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 </div>
 
 <section id="homeView">
-  <h2 class="homeTitle">메뉴</h2>
+  <h2 class="homeTitle">무엇을 하시겠습니까?</h2>
   <div class="homeSub">원하는 업무를 선택하세요. 관리자 기능은 관리자 모드에서 활성화됩니다.</div>
   <div class="homeGrid">
     <button class="homeCard" data-go="batch"><span class="homeIcon c-blue"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg></span><b>일괄 출력</b><small>작업지시 기반 출력</small></button>
