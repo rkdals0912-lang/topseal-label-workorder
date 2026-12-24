@@ -2,7 +2,7 @@
 #heroDrum:not(:empty){margin-top:14px;background:var(--panel);color:var(--ink,inherit);border-radius:12px;padding:12px}#heroDrum .drumcur .fld{flex:1 1 220px!important}
 .sptbl select{min-height:36px;font-size:14px;max-width:220px}.sptbl td{vertical-align:middle}
 .home{max-width:980px;margin:24px auto;padding:8px}.home h1{margin:0 0 4px;font-size:26px}.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}.homebtn{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:24px;min-height:200px;border-radius:16px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.homebtn:hover,.homebtn:focus-visible{border-color:var(--accent);background:var(--accent-soft)}.homebtn .hi{font-size:40px;line-height:1}.homebtn b{font-size:24px}.homebtn .hd{color:var(--muted);font-size:14px;line-height:1.5}.homebtn .hs{margin-top:auto;font-size:13px;font-weight:700;color:var(--accent)}.stSeg .sthome{font-weight:800;border-right:1px solid var(--line)}
-/* v227 처음 화면: 세로 목록 · v228 작업지시 정리(제조반 연결만 · 산출기준 고정) · v229 제품군 → 배치시트 · 버전 용어 통일 · v230 설명 문구 · 현장 전용 링크 카드 삭제 · v231 버튼 · 기능 설명 전부 삭제 · v232 배치번호 · 라벨 LOT · 총 취출 · 진행 열 삭제 · v233 수동 작업지시 제품 자동 연결 없앰 · 시작 공정 · 중간품 분할 칸 삭제 · v234 일괄 확정 · LOT 직접 입력만 · 라벨 직접값 없으면 - · v235 상단 TOPSEAL 줄이 미리보기 · 팝업을 가리지 않게 · v236 배치시트 엑셀 글씨 칸 맞춤 · v237 엑셀 인쇄영역 밖 RATIO 열 · v238 마스터 Batch Size 기준 버전 표시 · v239 작업지시→공정관리일지 · 처음 화면 공정실행 숨김 */.home{max-width:1000px}.home h1{text-align:center;font-size:26px;margin:18px 0 4px}.home>p.base{text-align:center}.homegrid{grid-template-columns:1fr!important;gap:14px!important}.homebtn{padding:16px 22px!important;gap:4px!important;border-radius:12px!important;min-height:0!important}.homebtn b{font-size:18px!important}.homebtn .hd{font-size:13px;color:#7b8794}</style></head><body>
+/* v227 처음 화면: 세로 목록 · v228 작업지시 정리(제조반 연결만 · 산출기준 고정) · v229 제품군 → 배치시트 · 버전 용어 통일 · v230 설명 문구 · 현장 전용 링크 카드 삭제 · v231 버튼 · 기능 설명 전부 삭제 · v232 배치번호 · 라벨 LOT · 총 취출 · 진행 열 삭제 · v233 수동 작업지시 제품 자동 연결 없앰 · 시작 공정 · 중간품 분할 칸 삭제 · v234 일괄 확정 · LOT 직접 입력만 · 라벨 직접값 없으면 - · v235 상단 TOPSEAL 줄이 미리보기 · 팝업을 가리지 않게 · v236 배치시트 엑셀 글씨 칸 맞춤 · v237 엑셀 인쇄영역 밖 RATIO 열 · v238 마스터 Batch Size 기준 버전 표시 · v239 작업지시→공정관리일지 · 처음 화면 공정실행 숨김 · v240 작업배정 LOT 바로 가져오기 */.home{max-width:1000px}.home h1{text-align:center;font-size:26px;margin:18px 0 4px}.home>p.base{text-align:center}.homegrid{grid-template-columns:1fr!important;gap:14px!important}.homebtn{padding:16px 22px!important;gap:4px!important;border-radius:12px!important;min-height:0!important}.homebtn b{font-size:18px!important}.homebtn .hd{font-size:13px;color:#7b8794}</style></head><body>
 <style id="tsNavCss">#tsNav{position:relative;z-index:60;display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0f172a;color:#cbd5e1;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Pretendard","Malgun Gothic",sans-serif}#tsNav b{color:#fff;letter-spacing:.5px;margin-right:6px;font-size:12px}#tsNav a{color:#cbd5e1;text-decoration:none;padding:5px 12px;border-radius:999px;border:1px solid #334155;white-space:nowrap}#tsNav a.on{background:#2563eb;border-color:#2563eb;color:#fff}#tsNav a:not(.on):hover{background:#1e293b}@media print{#tsNav{display:none!important}}</style>
 <nav id="tsNav" class="notranslate" translate="no"><b>TOPSEAL</b><a href="./" class="on">공정관리일지</a><a href="../?app=label" class="">라벨 출력</a></nav>
 
@@ -3394,8 +3394,8 @@ function renderOrders(){
   let h=`<div class="abar"><div class="fld"><span class="lbl">조회 날짜</span>${dateNav(od.date,'o')}</div>
     <div class="fld"><span class="lbl">근무조</span><div class="seg">${['전체','주간','야간'].map(k=>`<button type="button" data-oshf="${k}" aria-pressed="${od.shf===k}">${k==='주간'?'☀ ':k==='야간'?'🌙 ':''}${k} <b>${k==='전체'?_allS.length:_allS.filter(o=>ordShift(o)===k).length}</b></button>`).join('')}</div></div>
     <div class="fld" style="flex:1 1 260px;max-width:360px"><label for="oq">🔍 이력 조회 · 라벨 LOT · 기본 LOT · 제품명</label><input id="oq" type="search" value="${esc(od.q||'')}" placeholder="예: 26121651 · KR261212 · DSA250" autocomplete="off"></div>
-    ${ro?'':`<div class="fld"><span class="lbl">생산계획</span><div style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn primary" for="planFile">생산계획 엑셀 올리기</label><input id="planFile" type="file" accept=".xlsx,.xls,.csv" hidden><button type="button" class="btn" data-oplan="tpl">양식 받기</button></div></div>`}
-</div>`;
+    ${ro?'':`<div class="fld"><span class="lbl">생산계획</span><div style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn primary" for="planFile">생산계획 엑셀 올리기</label><input id="planFile" type="file" accept=".xlsx,.xls,.csv" hidden><button type="button" class="btn" data-oplan="tpl">양식 받기</button><button type="button" class="btn" data-oplan="lf" aria-pressed="${LF.open}">작업배정에서 가져오기</button></div></div>`}
+</div>${!ro&&LF.open?lfPanel():''}`;
   const _live=list.filter(ordLive);[...OCHK].forEach(id=>{if(!_live.some(o=>o.id===id))OCHK.delete(id)});const _sel=_live.filter(o=>OCHK.has(o.id));const _pn=(_sel.length?_sel:_live).reduce((a,o)=>a+(ordN(o)),0);const _sl=_sel.length?'선택 '+_sel.length+'건 ':'';const _nd=list.filter(isDraft).length;
   h+=`<div id="oqRes">${oqHtml(od.q)}</div>`;
   h+=lboBanner(od.date);
@@ -3502,6 +3502,44 @@ function planType(f,code){const lo=Object.values(DB.orders).filter(x=>x.prod===c
   if(lo){const i=f.types.findIndex(t=>t.type===lo.type&&!typeOff(f.label,t.type));if(i>=0)return i}const i=f.types.findIndex(t=>!typeOff(f.label,t.type));return i<0?0:i}
 function planProd(code,name){code=String(code||'').trim();name=String(name||'').trim();let h=code?findProd(code):null;if(h)return h;
   if(name){const k=sNorm(name);for(const d of DATA){const p=d.products.find(x=>sNorm(x.name)===k);if(p)return {p,f:d}}}return null}
+/* ── v240 작업배정(Topseal MES) LOT 관리 → 생산계획 바로 가져오기 (LOT 관리 CSV 다운로드 · 업로드 대신) ──
+   Topseal GET /api/integration/lot-feed (읽기 전용 · X-Lot-Feed-Key) 결과를 LOT 관리 CSV와 같은 열로 만들어 planImport 에 그대로 넘김.
+   주소 · 키는 이 PC 브라우저에만 저장 (사이트 코드에 넣지 않음) */
+const LF={open:false,busy:false,msg:'',err:false};
+function lfCfg(){try{return JSON.parse(localStorage.getItem('bs.lotfeed')||'{}')||{}}catch(e){return {}}}
+function lfCfgSave(c){try{localStorage.setItem('bs.lotfeed',JSON.stringify(c));return true}catch(e){return false}}
+function lfAdd(d,n){const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function lfPanel(){const c=lfCfg();const f=LF.from||today();const t=LF.to||lfAdd(f,7);const ok=!!(c.url&&c.key);
+  return `<div class="sec" style="background:var(--accent-soft,#eef4ff)"><h2 style="margin:0 0 6px">작업배정에서 가져오기 <span class="base" style="font-weight:400">· LOT 관리에서 로트를 부여한 작업 → 생산계획 엑셀을 올린 것과 같게 처리</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+    <div class="fld" style="margin:0"><label for="lfFrom">생산일 부터</label><input id="lfFrom" type="date" value="${esc(f)}"></div>
+    <div class="fld" style="margin:0"><label for="lfTo">까지</label><input id="lfTo" type="date" value="${esc(t)}"></div>
+    <div class="fld" style="margin:0"><label for="lfSt">LOT 상태</label><select id="lfSt"><option value="ISSUED">발행 완료만</option><option value="ACTIVE">진행 중 전체 (미발행 포함)</option></select></div>
+    <button type="button" class="btn primary" data-oplan="lfgo" ${ok&&!LF.busy?'':'disabled'}>${LF.busy?'가져오는 중…':'가져오기'}</button>
+    ${LF.msg?`<span class="msg" style="${LF.err?'color:var(--bad)':''}">${esc(LF.msg)}</span>`:''}</div>
+    <p class="base" style="margin:6px 0 0">생산계획 엑셀을 올릴 때처럼 첫 생산일부터의 미시작 작업지시는 새 계획으로 바뀝니다.</p>
+    <details style="margin-top:8px" ${ok?'':'open'}><summary class="base" style="cursor:pointer">연결 설정 ${ok?'· 저장됨':'· 주소와 키를 넣으세요'}</summary><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:6px">
+      <div class="fld" style="margin:0;flex:1 1 260px"><label for="lfUrl">작업배정(MES) 주소</label><input id="lfUrl" type="url" placeholder="https://…" value="${esc(c.url||'')}"></div>
+      <div class="fld" style="margin:0;flex:1 1 220px"><label for="lfKey">연동 키</label><input id="lfKey" type="password" autocomplete="off" placeholder="${c.key?'저장됨 · 바꿀 때만 입력':'MES 관리자에게 받은 키'}"></div>
+      <button type="button" class="btn" data-oplan="lfsave">저장</button>${ok?'<button type="button" class="btn" data-oplan="lfclear">지우기</button>':''}</div>
+      <p class="base" style="margin:6px 0 0">이 PC의 이 브라우저에만 저장됩니다.</p></details></div>`}
+function lfCell(v){v=v==null?'':String(v);if(/^[\t\r\n]/.test(v)||/^\s*[=+\-@＝＋－＠]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function lfCsv(rows){const ST={ISSUED:'발행 완료',UNISSUED:'미발행',VOIDED:'무효',RETIRED:'제외'},SH={DAY:'주간',NIGHT:'야간'};
+  const L=[['생산일','설비','주야간','제품명','제품코드','대상 완제품','배치','기본 LOT','라벨 LOT','상태'].join(',')];
+  rows.forEach(r=>{const names=(r.targets||[]).map(t=>t.productName||t.productCode||'').filter(Boolean).join(', ');const b=r.position!=null?r.position+'/'+r.activeCount:(r.slotNumber==null?'':r.slotNumber);
+    const v=[r.productionDate,r.mixerName||r.mixerCode,SH[r.shift]||'',r.productName,r.productCode,names,b,r.basicLot,r.labelLot,(ST[r.status]||r.status||'')+(r.reviewRequired?' · 검토 필요':'')];
+    L.push(v.map(x=>lfCell(x)).join(','))});return '\uFEFF'+L.join('\r\n')}
+async function lfRun(){const c=lfCfg();const f=($('#lfFrom')||{}).value,t=($('#lfTo')||{}).value,st=($('#lfSt')||{}).value||'ISSUED';LF.from=f;LF.to=t;
+  if(!c.url||!c.key){LF.msg='연결 설정에 주소와 키를 넣으세요';LF.err=true;renderOrders();return}
+  if(!f||!t||t<f){LF.msg='기간을 확인하세요';LF.err=true;renderOrders();return}
+  if(t>lfAdd(f,62)){LF.msg='기간은 63일까지입니다';LF.err=true;renderOrders();return}
+  LF.busy=true;LF.msg='';renderOrders();let j=null,status=0;
+  try{const u=c.url.replace(/\/+$/,'')+'/api/integration/lot-feed?from='+encodeURIComponent(f)+'&to='+encodeURIComponent(t)+'&status='+encodeURIComponent(st);
+    const r=await fetch(u,{headers:{'X-Lot-Feed-Key':c.key},cache:'no-store'});status=r.status;j=await r.json().catch(()=>null)}catch(e){j=null}
+  LF.busy=false;
+  if(!j||!j.success){LF.err=true;LF.msg=status===401?'연동 키가 맞지 않습니다':status===503&&j&&j.code==='DISABLED'?'MES에서 연동이 아직 켜지지 않았습니다':j&&j.message?'MES: '+j.message:'MES에 연결하지 못했습니다 (주소 · 인터넷 · 연동 허용 확인)';renderOrders();return}
+  const rows=(j.rows||[]).filter(r=>r&&(r.productCode||r.productName)&&r.status!=='VOIDED'&&r.status!=='RETIRED');if(!rows.length){LF.err=false;LF.msg='이 기간에 가져올 LOT가 없습니다';renderOrders();return}
+  LF.err=false;LF.msg=rows.length+'배치 가져옴 ('+f+' ~ '+t+')';
+  await planImport(new File([lfCsv(rows)],'작업배정_LOT_'+f+'_'+t+'.csv',{type:'text/csv'}));renderAll()}
 async function planImport(file){let X;try{X=await loadXLSX()}catch(e){toast(e.message);return}
   let A=null;try{const buf=await file.arrayBuffer();let wb;if(/\.csv$/i.test(file.name||'')){let tx=new TextDecoder('utf-8').decode(buf);if(tx.includes('\ufffd')){try{tx=new TextDecoder('euc-kr').decode(buf)}catch(e){}}wb=X.read(tx.replace(/^\ufeff/,''),{type:'string',raw:true})}else wb=X.read(buf,{type:'array'});
     for(const sn of wb.SheetNames){const a=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});const N=v=>String(v??'').replace(/\s/g,'');
@@ -3515,7 +3553,7 @@ async function planImport(file){let X;try{X=await loadXLSX()}catch(e){toast(e.me
   A.a.slice(A.hi+1).forEach(r=>{const d=planDate(g(r,'date'))||lastD;const code=String(g(r,'code')||'').trim(),name=String(g(r,'name')||'').trim();if(d)lastD=d;if(!d||(!code&&!name))return;
     const n=Math.max(1,Math.min(20,parseInt(String(g(r,'n')).replace(/,/g,''))||1));const kg=parseFloat(String(g(r,'kg')).replace(/[,kgKG\s]/g,''))||0;
     const num=v=>parseFloat(String(v??'').replace(/[,kgKG\s]/g,''))||0;const hasN=ci.n>=0&&String(g(r,'n')).trim()!=='';
-    rows.push({date:d,shift:shN(g(r,'shift'))||'주간',shRaw:!!shN(g(r,'shift')),mixer:planMixer(g(r,'mixer')),code,name,n,hasN,kg,tot:num(g(r,'tot')),link:String(g(r,'link')||'').trim(),qty:num(g(r,'qty')),note:String(g(r,'note')||'').trim().replace(/^[-—–]$/,''),bl:String(g(r,'base')||'').trim(),ll:String(g(r,'lab')||'').trim(),bt:String(g(r,'bat')||'').trim()})});
+    rows.push({date:d,shift:shN(g(r,'shift'))||'주간',shRaw:!!shN(g(r,'shift')),mixer:planMixer(g(r,'mixer')),code,name,n,hasN,kg,tot:num(g(r,'tot')),link:String(g(r,'link')||'').trim(),qty:num(g(r,'qty')),note:String(g(r,'note')||'').trim().replace(/^[-—–]$/,''),bl:String(g(r,'base')||'').trim().replace(/^="(.*)"$/,'$1'),ll:String(g(r,'lab')||'').trim().replace(/^="(.*)"$/,'$1'),bt:String(g(r,'bat')||'').trim()})});
   /* v218 LOT 관리 CSV(생산일 · 설비 · 주야간 · 제품코드 · 대상 완제품 · 배치 k/N · 기본 LOT · 라벨 LOT): 1/N ~ N/N 한 묶음 = 작업지시 1건 · 기본 LOT N개 + 라벨 LOT (같으면 1개) */
   if(ci.base>=0){const G=[];let cur=null;rows.forEach(r=>{const m=/^(\d+)\s*\/\s*(\d+)$/.exec(r.bt||'');const k=m?+m[1]:1,N=m?+m[2]:1;const key=[r.date,r.shift,r.mixer,r.code||r.name].join('|');
       if(!cur||cur.key!==key||k===1||k!==cur.lots.length+1||cur.N!==N){cur={...r,key,N,lots:[],labs:[]};G.push(cur)}cur.lots.push(r.bl);cur.labs.push(r.ll)});
@@ -4388,6 +4426,10 @@ document.addEventListener('click',async e=>{
   if(d.obulk){if(d.obulk!=='go'){S.odBulk=d.obulk==='ask';renderOrders();return}S.odBulk=false;const all=ordersOn(S.od.date,true).filter(shOK);const sel=all.filter(o=>ordLive(o)&&OCHK.has(o.id));const T=sel.length?sel:all;let nd=0,nc=0;for(const o of T){if(S.od.editId===o.id)odClearEdit();if(o.status!=='cancel'&&orderBatches(o).length){if(DB.mode==='db'){try{await serial('orders/'+o.id,()=>DB.db.doc('orders/'+o.id).update({status:'cancel'}));o.status='cancel';nc++}catch(e){}}else{o.status='cancel';nc++}}else{await delDoc('orders',o.id);nd++}OCHK.delete(o.id)}if(DB.mode!=='db')localSave();toast(`삭제 ${nd}건${nc?` · 취소 처리 ${nc}건 (시작된 배치 있음)`:''}`);renderAll();return}
   if(d.odelok){if(S.od.editId===d.odelok)odClearEdit();S.odDel=null;await delDoc('orders',d.odelok);renderAll();return}
   if(d.oplan==='tpl'){planTemplate();return}
+  if(d.oplan==='lf'){LF.open=!LF.open;renderOrders();return}
+  if(d.oplan==='lfgo'){await lfRun();return}
+  if(d.oplan==='lfsave'){const c=lfCfg();const u=String(($('#lfUrl')||{}).value||'').trim(),k=String(($('#lfKey')||{}).value||'').trim();if(u&&!/^https:\/\//i.test(u)){toast('주소는 https:// 로 시작해야 합니다');return}c.url=u.replace(/\/+$/,'');if(k)c.key=k;LF.msg=lfCfgSave(c)?'연결 설정을 저장했습니다':'이 브라우저에 저장하지 못했습니다';LF.err=false;renderOrders();return}
+  if(d.oplan==='lfclear'){lfCfgSave({});LF.msg='연결 설정을 지웠습니다';LF.err=false;renderOrders();return}
   if(d.oshf){S.od.shf=d.oshf;OCHK.clear();saveSel();renderOrders();return}
   if(d.odshf){S.od.shift=d.odshf;saveSel();renderOrders();return}
   if(d.oq==='clear'){S.od.q='';renderOrders();return}
