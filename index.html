@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<script>/* v4.73 주소만 열면 공정관리일지(배합)부터 · 라벨 출력은 ?app=label 또는 ?only=… */if(!location.search&&!location.hash)location.replace('./batch/');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KSA 라벨 출력 시스템</title>
 <meta name="description" content="ECOUNT 품목명, 바코드, 서식 편집 및 ZPL 직접 출력을 지원하는 KSA 라벨 출력 웹 시스템">
@@ -1043,7 +1044,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 </head>
 <body class="worker-mode">
 <style id="tsNavCss">#tsNav{position:relative;z-index:60;display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0f172a;color:#cbd5e1;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Pretendard","Malgun Gothic",sans-serif}#tsNav b{color:#fff;letter-spacing:.5px;margin-right:6px;font-size:12px}#tsNav a{color:#cbd5e1;text-decoration:none;padding:5px 12px;border-radius:999px;border:1px solid #334155;white-space:nowrap}#tsNav a.on{background:#2563eb;border-color:#2563eb;color:#fff}#tsNav a:not(.on):hover{background:#1e293b}@media print{#tsNav{display:none!important}}</style>
-<nav id="tsNav" class="notranslate" translate="no"><b>TOPSEAL</b><a href="./batch/" class="">배합 작업지시</a><a href="./" class="on">라벨 출력</a></nav>
+<nav id="tsNav" class="notranslate" translate="no"><b>TOPSEAL</b><a href="./batch/" class="">공정관리일지</a><a href="./?app=label" class="on">라벨 출력</a></nav>
 
 
 <header>
