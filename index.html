@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<script>/* v4.73 주소만 열면 공정관리일지(배합)부터 · 라벨 출력은 ?app=label 또는 ?only=… */if(!location.search&&!location.hash)location.replace('./batch/');</script>
+<!-- MES 판: "주소만 열면 공정관리일지부터"(v4.73) 줄은 뺀다. MES 는 두 화면을 각자 메뉴로 열고, ./batch/ 라는 주소가 없다 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KSA 라벨 출력 시스템</title>
 <meta name="description" content="ECOUNT 품목명, 바코드, 서식 편집 및 ZPL 직접 출력을 지원하는 KSA 라벨 출력 웹 시스템">
@@ -1044,7 +1044,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 </head>
 <body class="worker-mode">
 <style id="tsNavCss">#tsNav{position:relative;z-index:60;display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0f172a;color:#cbd5e1;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Pretendard","Malgun Gothic",sans-serif}#tsNav b{color:#fff;letter-spacing:.5px;margin-right:6px;font-size:12px}#tsNav a{color:#cbd5e1;text-decoration:none;padding:5px 12px;border-radius:999px;border:1px solid #334155;white-space:nowrap}#tsNav a.on{background:#2563eb;border-color:#2563eb;color:#fff}#tsNav a:not(.on):hover{background:#1e293b}@media print{#tsNav{display:none!important}}</style>
-<nav id="tsNav" class="notranslate" translate="no"><b>TOPSEAL</b><a href="./batch/" class="">공정관리일지</a><a href="./?app=label" class="on">라벨 출력</a></nav>
+<nav id="tsNav" class="notranslate" translate="no"><b>TOPSEAL</b><a href="./batch/" data-mes-link="batch" class="">공정관리일지</a><a href="./?app=label" class="on">라벨 출력</a></nav>
 
 
 <header>
@@ -2136,7 +2136,6 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -2150,103 +2149,26 @@ window.KSA_BP_ZEBRA_LOADED=false; window.KSA_BP_ZEBRA_ERROR=false;
 </script>
 <script src="./BrowserPrint-3.1.250.min.js" onload="window.KSA_BP_BASE_LOADED=true" onerror="window.KSA_BP_BASE_ERROR=true"></script>
 <script src="./BrowserPrint-Zebra-1.1.250.min.js" onload="window.KSA_BP_ZEBRA_LOADED=true" onerror="window.KSA_BP_ZEBRA_ERROR=true"></script>
+<!-- MES 연결(계약 v1): 저장 · 로그인은 아래 두 파일이 맡는다. 이 3줄은 지우거나 순서를 바꾸지 않는다 -->
+<meta name="mes-connector-contract" content="1">
+<script src="./config.js"></script>
+<script src="./connector.js"></script>
 <script>
-/* ============================================================
-   설정(config.js) 로드
-   ============================================================ */
-window.KSA_CONFIG_LOAD_PROMISE = (async()=>{
-  if(window.KSA_CONFIG?.SUPABASE_URL && (window.KSA_CONFIG?.SUPABASE_ANON_KEY||window.KSA_CONFIG?.SUPABASE_PUBLISHABLE_KEY)) return true;
-  return await new Promise((resolve)=>{
-    try{
-      const sc=document.createElement('script');
-      sc.src='./config.js?ts='+Date.now();
-      sc.async=false;
-      sc.onload=()=>resolve(true);
-      sc.onerror=()=>{ window.KSA_CONFIG_LOAD_ERROR='config.js 로드 실패: '+sc.src; resolve(false); };
-      document.head.appendChild(sc);
-    }catch(e){ window.KSA_CONFIG_LOAD_ERROR='config.js 로드 예외: '+String(e?.message||e); resolve(false); }
-  });
-})();
-
-/* ============================================================
-   Supabase 연결
-   ============================================================ */
 window.KSA_DB_READY = false;
 window.KSA_DB_MODE = 'local';
 window.KSA_DB_ERROR = '';
-
-function normalizeSupabaseProjectUrl(url){
-  let v=String(url||'').trim().replace(/\/+$/,'');
-  v=v.replace(/\/rest\/v1$/i,'');
-  return v;
-}
-
-async function waitForSupabaseSdk(timeoutMs=8000){
-  const started=Date.now();
-  while(Date.now()-started<timeoutMs){
-    if(window.supabase?.createClient) return true;
-    await new Promise(r=>setTimeout(r,150));
-  }
-  return false;
-}
 
 async function initKsaSupabase(forceReloadConfig=false){
   window.KSA_DB_READY=false;
   window.KSA_DB_ERROR='';
   window.KSA_DB_MODE='local';
-  try{
-    if(forceReloadConfig){
-      window.KSA_CONFIG_LOAD_ERROR='';
-      await new Promise((resolve)=>{
-        const sc=document.createElement('script');
-        sc.src='./config.js?ts='+Date.now();
-        sc.async=false;
-        sc.onload=()=>resolve(true);
-        sc.onerror=()=>{window.KSA_CONFIG_LOAD_ERROR='config.js 로드 실패: '+sc.src;resolve(false);};
-        document.head.appendChild(sc);
-      });
-    }else{
-      await window.KSA_CONFIG_LOAD_PROMISE;
-    }
-    const cfg=window.KSA_CONFIG||{};
-    const url=normalizeSupabaseProjectUrl(cfg.SUPABASE_URL);
-    const key=String(cfg.SUPABASE_ANON_KEY||cfg.SUPABASE_PUBLISHABLE_KEY||'').trim();
-    const sdkReady=await waitForSupabaseSdk(8000);
-    if(!url||!key||url.includes('YOUR_')||key.includes('YOUR_')||!sdkReady){
-      const reasons=[];
-      if(window.KSA_CONFIG_LOAD_ERROR) reasons.push(window.KSA_CONFIG_LOAD_ERROR);
-      if(!url) reasons.push('SUPABASE_URL 없음');
-      if(!key) reasons.push('Publishable Key 없음');
-      if(url.includes('YOUR_')||key.includes('YOUR_')) reasons.push('예시값 사용중');
-      if(!sdkReady) reasons.push('supabase-js 로드 지연/실패');
-      window.KSA_DB_ERROR='CONFIG: '+(reasons.join(' / ')||'설정 확인 필요');
-      return false;
-    }
-    window.ksaSupabase=window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-    let lastErr=null;
-    for(let attempt=1;attempt<=3;attempt++){
-      try{
-        const check=window.ksaSupabase.from('ksa_app_state').select('key').limit(1);
-        const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('DB 연결 시간초과')),7000));
-        const {error}=await Promise.race([check,timeout]);
-        if(error) throw error;
-        window.KSA_DB_READY=true;
-        window.KSA_DB_MODE='supabase';
-        window.KSA_DB_ERROR='';
-        return true;
-      }catch(e){
-        lastErr=e;
-        if(attempt<3) await new Promise(r=>setTimeout(r,500*attempt));
-      }
-    }
-    throw lastErr||new Error('DB 연결 실패');
-  }catch(e){
-    window.KSA_DB_READY=false;
-    window.KSA_DB_MODE='local';
-    window.KSA_DB_ERROR=String(e?.message||e||'DB connection failed');
-    console.warn('Supabase connection check failed; local fallback is active.',e);
-    return false;
-  }
+  const C=window.KSA_CONNECTOR;
+  let ok=false;
+  try{ ok=!!(await C.init(forceReloadConfig)); }catch(e){ ok=false; console.warn('Connector init failed; local fallback is active.',e); }
+  window.KSA_DB_READY=ok;
+  window.KSA_DB_MODE=ok?'server':'local';
+  window.KSA_DB_ERROR=ok?'':String((C&&C.error)||'DB connection failed');
+  return ok;
 }
 
 window.KSA_DB_PROMISE=initKsaSupabase(false);
@@ -2255,7 +2177,7 @@ window.retryKsaDb=async function(){
   if(badge){badge.textContent='DB 재연결 중…';badge.style.background='#fff4e2';badge.style.color='var(--amber)';}
   const ok=await initKsaSupabase(true);
   if(badge){
-    if(ok){badge.textContent='공유 DB 연결됨';badge.style.background='#e9f6ee';badge.style.color='var(--ok)';badge.title='Supabase ksa_app_state 연결 확인 완료';}
+    if(ok){badge.textContent='공유 DB 연결됨';badge.style.background='#e9f6ee';badge.style.color='var(--ok)';badge.title='MES 저장소 연결 확인 완료';}
     else{badge.textContent=window.KSA_DB_ERROR?.startsWith('CONFIG:')?'DB 설정 확인 필요':'DB 연결 실패 · 재시도';badge.style.background='#fdecea';badge.style.color='var(--danger)';badge.title=(window.KSA_DB_ERROR||'DB 연결 실패')+' | 클릭하면 재시도';}
   }
   return ok;
@@ -2652,36 +2574,14 @@ async function loadLotRules(){
 const HAS_SHARED_STORAGE=!!(window.storage&&window.storage.get&&window.storage.set);
 
 async function supabaseSet(key,value){
-  if(!window.KSA_DB_READY || !window.ksaSupabase) return false;
-  try{
-    const payload = { key, value_json: JSON.parse(value), updated_at: new Date().toISOString() };
-    const { error } = await window.ksaSupabase
-      .from('ksa_app_state')
-      .upsert(payload, { onConflict:'key' });
-    if(error) throw error;
-    return true;
-  }catch(e){
-    console.warn('Supabase save failed:', e);
-    return false;
-  }
+  if(!window.KSA_DB_READY) return false;
+  return window.KSA_CONNECTOR.set(key,value);
 }
 
 async function supabaseGet(key){
-  if(!window.KSA_DB_READY || !window.ksaSupabase) return null;
-  try{
-    const { data, error } = await window.ksaSupabase
-      .from('ksa_app_state')
-      .select('value_json')
-      .eq('key',key)
-      .maybeSingle();
-    if(error) throw error;
-    return data ? JSON.stringify(data.value_json) : null;
-  }catch(e){
-    console.warn('Supabase load failed:', e);
-    // [v4.14.3] 읽기 "실패"와 "데이터 없음"을 구분한다.
-    // 예전에는 둘 다 null이라 앱이 '데이터 없음'으로 오인해 초기 데이터를 다시 써서 덮어썼다.
-    throw e;
-  }
+  // 있으면 JSON 문자열, 없으면 null. 읽기 "실패"는 예외로 올라온다(그 키는 쓰기 금지 — v4.14.3 규칙 그대로)
+  if(!window.KSA_DB_READY) return null;
+  return window.KSA_CONNECTOR.get(key);
 }
 
 // [v4.14.3] 읽기에 실패한 키는 쓰기를 막는다(오염/초기화 방지).
@@ -11386,12 +11286,12 @@ async function initApp(){
     if(window.KSA_DB_READY){
       dbBadge.textContent='공유 DB 연결됨';
       dbBadge.style.background='#e9f6ee'; dbBadge.style.color='var(--ok)';
-      dbBadge.title='Supabase ksa_app_state 연결 확인 완료';
+      dbBadge.title='MES 저장소 연결 확인 완료';
     }else{
       dbBadge.textContent=window.KSA_DB_ERROR?(window.KSA_DB_ERROR.startsWith('CONFIG:')?'DB 설정 확인 필요':'DB 연결 실패 · 로컬'):'DB 설정 없음 · 로컬';
       dbBadge.style.background=window.KSA_DB_ERROR?'#fdecea':'#fff4e2';
       dbBadge.style.color=window.KSA_DB_ERROR?'var(--danger)':'var(--amber)';
-      dbBadge.title=(window.KSA_DB_ERROR||'config.js의 Supabase 설정을 확인하세요.')+' | build v4.11.6 · 클릭하면 재시도';
+      dbBadge.title=(window.KSA_DB_ERROR||'MES 저장소에 연결하지 못했습니다.')+' | build v4.11.6 · 클릭하면 재시도';
       // 연결이 안 되면 30초마다 조용히 다시 시도 → 붙으면 공유 데이터로 새로고침
       if(!window.__ksaDbRetry) window.__ksaDbRetry=setInterval(async()=>{ if(window.KSA_DB_READY) return; try{ if(await initKsaSupabase(false)){ clearInterval(window.__ksaDbRetry); flash('공유 DB 연결됨 · 새로고침합니다'); setTimeout(()=>location.reload(),1200); } }catch(e){} },30000);
     }
@@ -12305,20 +12205,10 @@ async function palPreview(id){
 /* ===== 배합 작업지시(batch/) → 라벨 생산계획 연동 =====
    배합 앱에서 확정한 작업지시(미확정·취소 제외, 최근 7일 이후)를 생산계획 표에 넣는다.
    extId = 'BS-' + 작업지시 id → 다시 가져오면 새로 만들지 않고 갱신. 배합 쪽에서 취소되면 아직 작업지시를 안 만든 계획은 지운다. */
-function bsLoadCfg(){
-  if(window.BS_CONFIG) return Promise.resolve(true);
-  return new Promise(res=>{ try{ const sc=document.createElement('script'); sc.src='./batch/config.js?ts='+Date.now(); sc.onload=()=>res(true); sc.onerror=()=>res(false); document.head.appendChild(sc); }catch(e){ res(false); } });
-}
 function bsDay(off){ const d=new Date(Date.now()+9*3600e3+off*864e5); return d.toISOString().slice(0,10); }
 async function bsBridgeOrders(){
-  await bsLoadCfg();
-  const c=window.BS_CONFIG||{}, since=bsDay(-7);
-  if(c.url&&c.anonKey){
-    const u=String(c.url).replace(/\/+$/,'')+'/rest/v1/docs?select=id,data&coll=eq.orders&data->>date=gte.'+since;
-    const r=await fetch(u,{headers:{apikey:c.anonKey,Authorization:'Bearer '+c.anonKey,Accept:'application/json'}});
-    if(!r.ok) throw new Error('배합 DB HTTP '+r.status);
-    return (await r.json()).map(x=>Object.assign({},x.data||{},{id:x.id}));
-  }
+  const since=bsDay(-7);
+  if(window.KSA_CONNECTOR) return window.KSA_CONNECTOR.batchOrders(since);
   let d=null; try{ d=JSON.parse(localStorage.getItem('bs.flow.data')||'null'); }catch(e){}
   return Object.entries((d&&d.orders)||{}).map(([id,o])=>Object.assign({},o||{},{id})).filter(o=>String(o.date||'')>=since);
 }
