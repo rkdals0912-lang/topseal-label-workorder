@@ -57,6 +57,9 @@ const results=[];const check=(name,ok,detail)=>{results.push({name,ok:!!ok,detai
     await tsApply([X('EX9',1,{reviewRequired:true,activeCount:1,targets:[{productCode:'F1',productName:'Finished One'}]})]);
     out.ex9={lab:O('EX9')?.label?.lots,review:O('EX9')?.tsReview};
     toasts.length=0;odLoad(O('EX9'));S.od.picked=true;await addOrder();out.ex9confirm={st:O('EX9').status,toast:toasts.slice(-1)[0]||''};
+    // 시작된 작업: 검토 필요 → 보류, 검토 끝 → 보류 해제 (다른 내용은 그대로)
+    await tsApply([X('EX13',1),X('EX13',2)]);await tsApply([X('EX13',1,{hasStarted:true,reviewRequired:true}),X('EX13',2,{hasStarted:true})]);const h13=O('EX13').label.lots.map(x=>!!x.hold).join(',');
+    await tsApply([X('EX13',1,{hasStarted:true}),X('EX13',2,{hasStarted:true})]);out.ex13={held:h13,after:O('EX13').label.lots.map(x=>(x.hold?'#':'')+x.lot).join(','),warn:O('EX13').tsWarn||''};
     // 공정관리일지에서 시작한 배치(DB.batches) → 변경 안 함
     await tsApply([X('EX11',1),X('EX11',2)]);DB.batches.b1={id:'b1',orderId:tsOid('EX11'),state:'run',kind:'main'};
     await tsApply([X('EX11',1,{mixerCode:'MX2',mixerName:'M2'}),X('EX11',2,{mixerCode:'MX2',mixerName:'M2'})]);out.ex11={mixer:O('EX11').mixer,warn:O('EX11').tsWarn};
@@ -95,6 +98,7 @@ const results=[];const check=(name,ok,detail)=>{results.push({name,ok:!!ok,detai
   check('결정 2 · 시작 후 제품 변경 → 자동 변경 안 함 · 경고',R.ex8.prod==='B1'&&!!R.ex8.warn);
   check('결정 5 · reviewRequired → 라벨 LOT 보류(값 비움 · hold)',R.ex9.lab&&R.ex9.lab[0].hold===true&&R.ex9.lab[0].lot===''&&R.ex9.review===1);
   check('결정 5 · 보류 라벨 LOT가 있으면 확정 막음',R.ex9confirm.st==='draft'&&/검토/.test(R.ex9confirm.toast));
+  check('결정 5 · 시작된 작업도 검토 필요 라벨 LOT 보류 → 검토 끝나면 해제',R.ex13.held==='true,false'&&R.ex13.after==='L13-1,L13-2'&&!R.ex13.warn,JSON.stringify(R.ex13));
   check('결정 2 · 공정관리일지에서 시작한 배치 → 자동 변경 안 함 · 경고',R.ex11.mixer==='M1'&&/공정관리일지에서 생산 시작/.test(R.ex11.warn||''));
   check('제품 코드 미일치 → 오류 · 작업지시 안 만듦',R.ex12.has===false&&R.ex12.err);
   check('결정 10 · 응답에 없는 작업은 취소로 보지 않음',R.missing.after===R.missing.before&&R.missing.after!=='cancel');
