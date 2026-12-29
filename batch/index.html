@@ -2,7 +2,7 @@
 #heroDrum:not(:empty){margin-top:14px;background:var(--panel);color:var(--ink,inherit);border-radius:12px;padding:12px}#heroDrum .drumcur .fld{flex:1 1 220px!important}
 .sptbl select{min-height:36px;font-size:14px;max-width:220px}.sptbl td{vertical-align:middle}
 .home{max-width:980px;margin:24px auto;padding:8px}.home h1{margin:0 0 4px;font-size:26px}.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}.homebtn{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:24px;min-height:200px;border-radius:16px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.homebtn:hover,.homebtn:focus-visible{border-color:var(--accent);background:var(--accent-soft)}.homebtn .hi{font-size:40px;line-height:1}.homebtn b{font-size:24px}.homebtn .hd{color:var(--muted);font-size:14px;line-height:1.5}.homebtn .hs{margin-top:auto;font-size:13px;font-weight:700;color:var(--accent)}.stSeg .sthome{font-weight:800;border-right:1px solid var(--line)}
-/* v227 처음 화면: 세로 목록 · v228 작업지시 정리(제조반 연결만 · 산출기준 고정) · v229 제품군 → 배치시트 · 버전 용어 통일 · v230 설명 문구 · 현장 전용 링크 카드 삭제 · v231 버튼 · 기능 설명 전부 삭제 · v232 배치번호 · 라벨 LOT · 총 취출 · 진행 열 삭제 · v233 수동 작업지시 제품 자동 연결 없앰 · 시작 공정 · 중간품 분할 칸 삭제 · v234 일괄 확정 · LOT 직접 입력만 · 라벨 직접값 없으면 - · v235 상단 TOPSEAL 줄이 미리보기 · 팝업을 가리지 않게 · v236 배치시트 엑셀 글씨 칸 맞춤 · v237 엑셀 인쇄영역 밖 RATIO 열 · v238 마스터 Batch Size 기준 버전 표시 · v239 작업지시→공정관리일지 · 처음 화면 공정실행 숨김 · v240 작업배정 LOT 바로 가져오기 · v241 작업배정 자동 연동 · v242 칸 너비 · 공유 저장 표시 · 비중 일괄 삭제 · MES 레시피 JSON 올리기/받기 · v243 라우팅 이름에 작업 구역 용어 · 품목 선택 제 · 개정 일괄 · v244 공정관리일지 · 배합산출 탭 · 제개정/단순수정 분리 · 복제 시 제정일 · 이유 · v245 라벨 출력을 처음 화면으로 · v246 작업배정 변경 표시 줄바꿈 · v248 배합산출 카드 Excel · 작업지시 출력/엑셀/취소 아이콘 · v249 기본 LOT 입력 칸 → Batch No · v250 같은 내용 일괄 확정이 1건만 되던 문제 (묶음끼리 LOT 겹침 경고) */.home{max-width:1000px}.home h1{text-align:center;font-size:26px;margin:18px 0 4px}.home>p.base{text-align:center}.homegrid{grid-template-columns:1fr!important;gap:14px!important}.homebtn{padding:16px 22px!important;gap:4px!important;border-radius:12px!important;min-height:0!important}.homebtn b{font-size:18px!important}.homebtn .hd{font-size:13px;color:#7b8794}</style></head><body>
+/* v227 처음 화면: 세로 목록 · v228 작업지시 정리(제조반 연결만 · 산출기준 고정) · v229 제품군 → 배치시트 · 버전 용어 통일 · v230 설명 문구 · 현장 전용 링크 카드 삭제 · v231 버튼 · 기능 설명 전부 삭제 · v232 배치번호 · 라벨 LOT · 총 취출 · 진행 열 삭제 · v233 수동 작업지시 제품 자동 연결 없앰 · 시작 공정 · 중간품 분할 칸 삭제 · v234 일괄 확정 · LOT 직접 입력만 · 라벨 직접값 없으면 - · v235 상단 TOPSEAL 줄이 미리보기 · 팝업을 가리지 않게 · v236 배치시트 엑셀 글씨 칸 맞춤 · v237 엑셀 인쇄영역 밖 RATIO 열 · v238 마스터 Batch Size 기준 버전 표시 · v239 작업지시→공정관리일지 · 처음 화면 공정실행 숨김 · v240 작업배정 LOT 바로 가져오기 · v241 작업배정 자동 연동 · v242 칸 너비 · 공유 저장 표시 · 비중 일괄 삭제 · MES 레시피 JSON 올리기/받기 · v243 라우팅 이름에 작업 구역 용어 · 품목 선택 제 · 개정 일괄 · v244 공정관리일지 · 배합산출 탭 · 제개정/단순수정 분리 · 복제 시 제정일 · 이유 · v245 라벨 출력을 처음 화면으로 · v246 작업배정 변경 표시 줄바꿈 · v248 배합산출 카드 Excel · 작업지시 출력/엑셀/취소 아이콘 · v249 기본 LOT 입력 칸 → Batch No · v250 같은 내용 일괄 확정이 1건만 되던 문제 (묶음끼리 LOT 겹침 경고) · v253 시제품: MES 주도 배치시트 출력 BS_PRINT (작업지시 저장 없이 선택 배치 출력) */.home{max-width:1000px}.home h1{text-align:center;font-size:26px;margin:18px 0 4px}.home>p.base{text-align:center}.homegrid{grid-template-columns:1fr!important;gap:14px!important}.homebtn{padding:16px 22px!important;gap:4px!important;border-radius:12px!important;min-height:0!important}.homebtn b{font-size:18px!important}.homebtn .hd{font-size:13px;color:#7b8794}</style></head><body>
 <style id="tsNavCss">#tsNav{position:relative;z-index:60;display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0f172a;color:#cbd5e1;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Pretendard","Malgun Gothic",sans-serif}#tsNav b{color:#fff;letter-spacing:.5px;margin-right:6px;font-size:12px}#tsNav a{color:#cbd5e1;text-decoration:none;padding:5px 12px;border-radius:999px;border:1px solid #334155;white-space:nowrap}#tsNav a.on{background:#2563eb;border-color:#2563eb;color:#fff}#tsNav a:not(.on):hover{background:#1e293b}@media print{#tsNav{display:none!important}}</style>
 <nav id="tsNav" class="notranslate" translate="no"><b>TOPSEAL</b><a href="./" class="on">공정관리일지</a></nav>
 
@@ -862,10 +862,10 @@ async function initStore(){
   db.collection('batches').orderBy('createdAt','desc').limit(300).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.batches=m;normColl('batches');scheduleRender()},onErr);
   db.collection('drums').orderBy('createdAt','desc').limit(200).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.drums=m;scheduleRender()},onErr);
   db.collection('orders').orderBy('date','desc').limit(500).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.orders=m;normColl('orders');scheduleRender()},onErr);
-  db.collection('recipes').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.recipes=m;normColl('recipes');scheduleRender()},onErr);
-  db.collection('fams').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.fams=m;rebuildFams();scheduleRender()},onErr);
-  db.collection('master').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});const fo=JSON.stringify((DB.master.famoff||{}).list||{})!==JSON.stringify((m.famoff||{}).list||{});DB.master=m;if(fo)rebuildFams();else applyMaster();scheduleRender()},onErr);
-  db.collection('settings').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.settings=m;scheduleRender()},onErr);
+  db.collection('recipes').onSnapshot(s=>{BSP_SEEN.add('recipes');const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.recipes=m;normColl('recipes');scheduleRender()},onErr);
+  db.collection('fams').onSnapshot(s=>{BSP_SEEN.add('fams');const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.fams=m;rebuildFams();scheduleRender()},onErr);
+  db.collection('master').onSnapshot(s=>{BSP_SEEN.add('master');const m={};s.docs.forEach(d=>{m[d.id]=d.data()});const fo=JSON.stringify((DB.master.famoff||{}).list||{})!==JSON.stringify((m.famoff||{}).list||{});DB.master=m;if(fo)rebuildFams();else applyMaster();scheduleRender()},onErr);
+  db.collection('settings').onSnapshot(s=>{BSP_SEEN.add('settings');const m={};s.docs.forEach(d=>{m[d.id]=d.data()});DB.settings=m;scheduleRender()},onErr);
   renderAll();
 }
 
@@ -3428,16 +3428,79 @@ html,body,#printArea,#printArea *{-webkit-print-color-adjust:exact!important;pri
 function printSheets(orders){orders=orders.filter(ordLive);if(!orders.length){toast('출력할 작업지시가 없습니다');return}
   let h='';let n=0;
   orders.forEach(o=>{const N=ordN(o);const L=orderLots(o);for(let k=1;k<=N;k++){const lot=o.lotUnit==='batch'?(L[k-1]||''):(L[0]||'');h+=psheetHtml(o,k,N,lot);n++}});
-  const date=orders[0].date;
+  psheetPreview(h,orders[0].date,n,orders.map(o=>o.id))}
+/* v253: 배치시트 문서(PRINT_CSS · 쪽 맞춤 스크립트)와 미리보기 창을 따로 — MES 출력(BS_PRINT)이 같은 화면 · 계산을 그대로 씀 */
+function psheetDocParts(h,date,n){
   const fit=`function bal(){document.querySelectorAll('.pg.p1').forEach(function(p1){var p2=p1.nextElementSibling;if(!p2)return;var a=p1.querySelector('.rts'),b=p2.querySelector('.rts');var H=p1.clientHeight;var all=[].slice.call(a.children).concat([].slice.call(b.children));var best=null,bk=a.children.length;for(var k=1;k<=all.length;k++){all.forEach(function(n,i){(i<k?a:b).appendChild(n)});var r=Math.max(p1.firstElementChild.scrollHeight,p2.firstElementChild.scrollHeight);if(best===null||r<best-1){best=r;bk=k}}all.forEach(function(n,i){(i<bk?a:b).appendChild(n)})})}function shrink(){document.querySelectorAll('#printArea th,#printArea td.lb').forEach(function(c){if(c.closest('.xft'))return;c.style.whiteSpace='nowrap';c.style.wordBreak='keep-all';var fs=parseFloat(getComputedStyle(c).fontSize);var n=0;while(c.scrollWidth>c.clientWidth+1&&fs>5&&n<40){fs-=.25;n++;c.style.fontSize=fs+'px'}})}function fit(){if(!window.__shr){window.__shr=1;shrink()}if(!window.__bal){window.__bal=1;bal()}document.querySelectorAll('.pg').forEach(function(pg){var p=pg.firstElementChild;p.style.transform='';p.style.width='';var H=pg.clientHeight-4,W=pg.clientWidth-4,sh=p.scrollHeight;if(sh>H){var z=H/sh;p.style.transform='scale('+z+')';p.style.width=(W/z)+'px'}})}window.addEventListener('load',fit);document.fonts&&document.fonts.ready.then(fit);`;
   const HLC=`.hl-T .hlT,.hl-N .hlN,.hl-S .hlS{background:#ffe600;font-weight:800;padding:0 4px;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hl-N .note{border:2px solid #000;font-weight:700}`;const hlCls=()=>{const H=S.pvHl||{};return ['T','N','S'].filter(k=>H[k]).map(k=>'hl-'+k).join(' ')};
   const mk=()=>`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>배치시트 ${date} (${n}장)</title><style>${PRINT_CSS}${HLC}</style></head><body class="${hlCls()}"><div id="printArea">${h}</div><script>${fit}<\/script></body></html>`;const doc=mk();
-  PV={doc,mk,name:`배치시트_${date}_${n}장.html`,n,ids:orders.map(o=>o.id)};
+  return {doc,mk}}
+function psheetPreview(h,date,n,ids){const {doc,mk}=psheetDocParts(h,date,n);const hlCls=()=>{const H=S.pvHl||{};return ['T','N','S'].filter(k=>H[k]).map(k=>'hl-'+k).join(' ')};
+  PV={doc,mk,name:`배치시트_${date}_${n}장.html`,n,ids:ids||[]};
   let ov=$('#pvOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='pvOv';
   ov.innerHTML=`<div class="pvbar"><b style="flex:1 1 260px">배치시트 ${esc(date)} · ${n}장 (${n*2}쪽 · 배치마다 앞/뒤 1장)</b><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff6c2;color:#5a4300;border-radius:10px;padding:6px 12px;font-weight:700">노란 강조 ${[['T','버전 · 알림'],['N','특이사항'],['S','대체 원재료']].map(([k,t])=>`<label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-pvhl="${k}" ${(S.pvHl||{})[k]?'checked':''} style="width:18px;height:18px">${t}</label>`).join('')}</span><button type="button" class="btn primary" data-pv="print">인쇄</button><button type="button" class="btn" data-pv="save">HTML 파일로 받기</button><button type="button" class="btn" data-pv="close">닫기</button></div><iframe id="pvFrame" title="배치시트 미리보기"></iframe>`;
   document.body.appendChild(ov);const fr=$('#pvFrame');fr.srcdoc=doc;
   ov.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.pvhl;if(!k)return;S.pvHl=Object.assign({},S.pvHl||{},{[k]:e.target.checked});saveSel();try{fr.contentDocument.body.classList.toggle('hl-'+k,e.target.checked)}catch(_){}if(PV&&PV.mk)PV.doc=PV.mk()})}
 let PV=null;
+/* ── v253 (시제품) MES 주도 배치시트 출력 ──
+   TOPSEAL POP 「LOT 관리」에서 고른 배치(Decision 175 lot-feed 행)를 받아, 작업지시를 저장하지 않고 기존 배치시트(psheetHtml)를 그대로 만든다.
+   · 행 1개 = 배치시트 1장(앞 · 뒤). 한 배정의 여러 배치, 여러 배정을 한 번에 출력 가능
+   · 레시피 · 개정 · Batch Size 계산은 orderCtx/ctxFor 그대로 (같은 배정의 작업지시가 이미 있으면 그 설정 · 실적을 읽기만 함)
+   · DB에 아무것도 쓰지 않음 (작업지시 생성 · 출력 표시 없음)
+   진입: window.BS_PRINT.render(rows,opts) / .preview(rows,opts) / postMessage {type:'bs-print'} (허용 주소만) */
+const BSP_SEEN=new Set();
+function bspReady(){return DB.mode==='local'||(DB.mode==='db'&&['recipes','fams','master','settings'].every(k=>BSP_SEEN.has(k)))}
+function bspWait(ms){return new Promise((ok,no)=>{const t0=Date.now();const f=()=>{if(bspReady())return ok();if(Date.now()-t0>(ms||20000))return no(new Error('NOT_READY'));setTimeout(f,150)};f()})}
+function bspShift(v){v=String(v==null?'':v).toUpperCase();return v==='NIGHT'?'야간':v==='DAY'?'주간':'미지정'}
+/* 같은 배정의 기존 작업지시 (작업배정 연동 ts-<id> 또는 같은 Batch No) — 읽기만 */
+function bspExisting(aid,lots){const o=DB.orders[tsOid(aid)];if(o&&o.status!=='cancel')return o;const L=new Set(lots.filter(Boolean));return Object.values(DB.orders).find(x=>x&&x.status!=='cancel'&&(x.lots||[]).some(l=>L.has(l)))||null}
+/* 선택된 행 → 출력 계획 {items:[{o,k,N,lot,row}], errors, warnings} */
+function bspPlan(rows,opts){opts=opts||{};const errors=[],warnings=[],items=[];const seen=new Set();const G=new Map();
+  (Array.isArray(rows)?rows:[]).forEach((r,i)=>{const id=r&&r.assignmentId,ref=(id||'?')+'#'+(r&&r.slotNumber!=null?r.slotNumber:'?');
+    const bad=m=>errors.push({ref,code:m[0],message:m[1]});
+    if(!r||!id||r.slotNumber==null)return bad(['INVALID_ROW','assignmentId · slotNumber가 필요합니다']);
+    if(seen.has(ref))return;seen.add(ref);
+    if(String(r.assignmentStatus||'').toUpperCase()==='CANCELLED')return bad(['CANCELLED','취소된 배정입니다']);
+    if(r.previousProduct)return bad(['PREVIOUS_PRODUCT','이전 제품의 배치입니다 (제품 변경 후 재발행 필요)']);
+    if(r.status!=='ISSUED'||!String(r.basicLot||'').trim())return bad(['NOT_ISSUED','Batch No가 발행된 배치만 출력할 수 있습니다 (상태 '+(r.status||'-')+')']);
+    if(!G.has(id))G.set(id,[]);G.get(id).push(r)});
+  for(const [aid,R] of G){R.sort((a,b)=>((a.position||0)-(b.position||0))||((a.slotNumber||0)-(b.slotNumber||0)));const r=R[0];const ref=aid;
+    const h=planProd(r.productCode||'',r.productName||'');if(!h){R.forEach(x=>errors.push({ref:aid+'#'+x.slotNumber,code:'UNKNOWN_PRODUCT',message:'제품 코드 '+(r.productCode||'-')+' 를 배치시트(레시피)에서 찾지 못했습니다'}));continue}
+    if(R.some(x=>x.productCode!==r.productCode)){R.forEach(x=>errors.push({ref:aid+'#'+x.slotNumber,code:'MIXED_PRODUCT',message:'한 배정 안에 제품이 섞여 있습니다'}));continue}
+    const fam=h.f.label,type=h.f.types[planType(h.f,h.p.code)].type;
+    const link=(r.targets||[]).map(t=>t.productName||t.productCode||'').filter(Boolean).join(', ');const LKM=link?planLinkMatch(link,h.p.code):[];const LK0=LKM.find(x=>x.code)||LKM[0]||null;
+    const ex=opts.useOrder===false?null:bspExisting(aid,R.map(x=>x.basicLot));
+    const N=Math.max(1,...R.map(x=>+x.activeCount||0),R.length);
+    let o={id:'bsp-'+tsOid(aid).slice(3),status:'open',transient:true,date:r.productionDate||today(),shift:bspShift(r.shift),mixer:planMixer(r.mixerName||r.mixerCode||''),fam,prod:h.p.code,prodName:h.p.name,type,ratio:1,batches:N,lotUnit:'batch',lots:R.map(x=>x.basicLot),lot:'',fcode:LK0?LK0.code||'':'',fname:LK0?(LKM.length===1?LK0.name:LKM.map(x=>x.name).filter(Boolean).join(', ')):'',subs:[],rcBase:false,note:'',split:null};
+    if(ex&&ex.prod===h.p.code){o={...ex,status:'open',transient:true,date:r.productionDate||ex.date,shift:r.shift==null?(ex.shift||o.shift):o.shift,mixer:o.mixer||ex.mixer,lots:o.lots,batches:N};   // 기존 작업지시의 레시피 설정(대체 원재료 · 비율 · 특이사항 · 판매제품)과 실적을 읽음
+      warnings.push({ref,code:'USES_WORK_ORDER',message:'기존 작업지시 설정 사용 ('+(ex.id||'')+')'})}
+    else if(ex)warnings.push({ref,code:'WORK_ORDER_PRODUCT_DIFFERS',message:'기존 작업지시와 제품이 달라 레시피 기본값으로 출력'});
+    let bs=0;try{bs=+orderCtx(o).batchSize||0}catch(e){}
+    if(r.batchSize>0&&bs>0&&Math.abs(bs-r.batchSize)/r.batchSize>0.005)warnings.push({ref,code:'BATCH_SIZE_DIFFERS',message:`MES batchSize ${r.batchSize} · 배치시트 Batch Size ${Math.round(bs*100)/100} (단위 미정 · 배치시트 값으로 출력)`});
+    if(R.some(x=>x.reviewRequired))warnings.push({ref,code:'LABEL_LOT_REVIEW',message:'라벨 LOT 검토 필요 (배치시트에는 라벨 LOT가 나오지 않음 · 라벨 출력은 보류)'});
+    if(String(r.assignmentStatus||'').toUpperCase()==='COMPLETED')warnings.push({ref,code:'COMPLETED',message:'관리 마감된 배정입니다'});
+    if(R.some(x=>x.hasStarted))warnings.push({ref,code:'HAS_STARTED',message:'MES에서 생산이 시작된 배정입니다 (재출력)'});
+    R.forEach((x,i)=>items.push({o,k:+x.position>0?+x.position:i+1,N:+x.activeCount>0?+x.activeCount:N,lot:String(x.basicLot).trim(),row:{assignmentId:aid,slotNumber:x.slotNumber,basicLot:x.basicLot}}))}
+  return {items,errors,warnings}}
+/* 배치시트 HTML 문서 (기존 printSheets와 같은 PRINT_CSS · 맞춤 스크립트) */
+function bspDoc(items,date){return psheetDocParts(items.map(x=>psheetHtml(x.o,x.k,x.N,x.lot)).join(''),date,items.length)}
+const BS_PRINT={version:1,
+  ready:()=>bspReady(),
+  plan:(rows,opts)=>bspPlan(rows,opts),
+  /* 문서만 만들기 (DB 쓰기 없음) → {ok,sheets,html,errors,warnings,printed:[{assignmentId,slotNumber,basicLot}]} */
+  async render(rows,opts){await bspWait();const P=bspPlan(rows,opts);if((opts&&opts.strict)!==false&&P.errors.length)return {ok:false,sheets:0,html:'',errors:P.errors,warnings:P.warnings,printed:[]};
+    if(!P.items.length)return {ok:false,sheets:0,html:'',errors:P.errors.length?P.errors:[{ref:'',code:'NOTHING_TO_PRINT',message:'출력할 배치가 없습니다'}],warnings:P.warnings,printed:[]};
+    const D=bspDoc(P.items,P.items[0].o.date);return {ok:true,sheets:P.items.length,html:D.doc,errors:P.errors,warnings:P.warnings,printed:P.items.map(x=>x.row)}},
+  /* 기존 미리보기 창(인쇄 · HTML 받기)으로 열기 — 출력 표시(markPrinted)는 하지 않음 */
+  async preview(rows,opts){const R=await BS_PRINT.render(rows,opts);if(!R.ok)return R;const P=bspPlan(rows,opts);psheetPreview(P.items.map(x=>psheetHtml(x.o,x.k,x.N,x.lot)).join(''),P.items[0].o.date,P.items.length,[]);return {...R,html:undefined}}};
+window.BS_PRINT=BS_PRINT;
+/* postMessage: MES 창 → {type:'bs-print',requestId,rows,options:{mode:'preview'|'html',useOrder,strict}} · 허용 주소만 */
+function bspOrigins(){let x=[];try{x=String(localStorage.getItem('bs.print.origins')||'').split(',').map(s=>s.trim().replace(/\/+$/,'')).filter(Boolean)}catch(e){}return new Set([location.origin,...x])}
+window.addEventListener('message',async e=>{const m=e.data;if(!m||m.type!=='bs-print')return;const reply=d=>{try{e.source&&e.source.postMessage({type:'bs-print-result',requestId:m.requestId,...d},e.origin)}catch(_){}};
+  if(!bspOrigins().has(String(e.origin).replace(/\/+$/,'')))return reply({ok:false,errors:[{code:'ORIGIN_NOT_ALLOWED',message:'허용되지 않은 주소입니다: '+e.origin}]});
+  try{const o=m.options||{};const R=o.mode==='html'?await BS_PRINT.render(m.rows,o):await BS_PRINT.preview(m.rows,o);reply(R)}catch(err){reply({ok:false,errors:[{code:String(err&&err.message)==='NOT_READY'?'NOT_READY':'ERROR',message:String(err&&err.message||err)}]})}});
+if(/[?&]bsprint=1\b/.test(location.search)){const hi=()=>{try{window.opener&&window.opener.postMessage({type:'bs-print-ready',version:1},'*')}catch(e){}};bspWait(60000).then(hi).catch(()=>{});}   // 준비 신호에는 자료가 없음 (주소 제한 불필요)
+
 async function markPrinted(ids){const at=iso();for(const id of ids||[]){const o=DB.orders[id];if(!o)continue;const n={...o,printedAt:at,printCount:(o.printCount||0)+1};delete n.printedBefore;await setOrder(n)}}
 async function pvAct(a){if(a==='close'){const ov=$('#pvOv');if(ov)ov.remove();PV=null;return}
   if((a==='print'||a==='save')&&PV)markPrinted(PV.ids);
