@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>MES LOT 관리 → 배치시트 출력 (시제품)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:14px/1.5 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;margin:0;background:#f4f6f9;color:#1f2937}
+header{background:#1e3a5f;color:#fff;padding:12px 20px}header b{font-size:17px}header span{opacity:.8;margin-left:8px;font-size:12px}
+main{padding:16px 20px;max-width:1200px}
+.note{background:#fff7d6;border:1px solid #f1d27a;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+th,td{padding:7px 9px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:13px}th{background:#eef2f7;font-weight:700}
+tr.off td{color:#9ca3af}td.st{font-weight:700}.ISSUED{color:#047857}.UNISSUED{color:#b45309}.VOIDED,.RETIRED{color:#b91c1c}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #1e3a5f;background:#fff;color:#1e3a5f;font-weight:700;cursor:pointer}button.p{background:#1e3a5f;color:#fff}
+input[type=text]{font:inherit;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px}
+pre{background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:8px;white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:5px;background:#e5e7eb;margin-left:4px}
+</style></head><body>
+<header><b>TOPSEAL POP · LOT 관리</b><span>시제품 — 배치시트 출력 요청 흉내 (실제 MES 아님 · 합성 자료: LOT_FEED_CONTRACT.md 예시)</span></header>
+<main>
+<div class="note">발행된 배치를 골라 「배치시트 출력」을 누르면 공정관리일지 창이 열리고, 작업지시를 저장하지 않고 고른 배치의 배치시트만 만듭니다. 예시 제품 코드(B1/B2)는 실제 레시피에 없으니, 확인할 때는 아래 칸에 실제 반제품 코드로 바꿔 넣으세요.</div>
+<div class="bar"><label>B1 → <input type="text" id="mapB1" placeholder="실제 반제품 코드 (예: B_O250B_001)" size="28"></label><label>B2 → <input type="text" id="mapB2" placeholder="실제 반제품 코드" size="22"></label>
+<label>공정관리일지 주소 <input type="text" id="bsUrl" size="34"></label></div>
+<table><thead><tr><th></th><th>배정</th><th>생산일</th><th>설비</th><th>근무조</th><th>제품</th><th>배치</th><th>Batch No</th><th>라벨 LOT</th><th>상태</th><th>비고</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="bar"><button class="p" id="go">배치시트 출력 (미리보기)</button><button id="html">HTML만 받기</button><button id="all">발행된 배치 모두 선택</button><button id="none">선택 해제</button><span id="cnt"></span></div>
+<pre id="log">결과가 여기에 나옵니다.</pre>
+</main>
+<script>
+/* LOT_FEED_CONTRACT.md 예시 응답(합성)에서 고른 행 */
+const B=(aid,slot,o)=>Object.assign({activeCount:2,assignmentId:aid,assignmentStatus:'READY',basicLot:null,batchCount:2,batchSize:500.0,hasStarted:false,labelLot:null,mixerCode:'MX1',mixerName:'Mixer 1',position:slot,previousProduct:false,productCode:'B1',productName:'Bulk A',productionDate:'2026-11-24',reviewRequired:false,shift:null,slotNumber:slot,status:'ISSUED',targets:[]},o||{});
+const ROWS=[
+  B('MJOB-EXAMPLE-1',1,{basicLot:'T26115001',labelLot:'T26115001'}),B('MJOB-EXAMPLE-1',2,{basicLot:'T26115002',labelLot:'T26115002'}),
+  B('MJOB-EXAMPLE-2',1,{assignmentStatus:'COMPLETED',hasStarted:true,basicLot:'T26115003',labelLot:'T26115003'}),B('MJOB-EXAMPLE-2',2,{assignmentStatus:'COMPLETED',hasStarted:true,basicLot:'T26115004',labelLot:'T26115004'}),
+  B('MJOB-EXAMPLE-5',1,{assignmentStatus:'CANCELLED',hasStarted:true,activeCount:1,basicLot:'T26115009',labelLot:'T26115009'}),
+  B('MJOB-EXAMPLE-6',1,{basicLot:'T26115011',labelLot:'T26115011'}),B('MJOB-EXAMPLE-6',2,{status:'UNISSUED'}),
+  B('MJOB-EXAMPLE-7',1,{position:0,previousProduct:true,status:'VOIDED',basicLot:'T26115012',labelLot:'T26115012'}),B('MJOB-EXAMPLE-7',3,{position:1,productCode:'B2',productName:'Bulk B',status:'UNISSUED',slotNumber:3}),
+  B('MJOB-EXAMPLE-9',1,{activeCount:1,batchCount:1,reviewRequired:true,basicLot:'T26115016',labelLot:'T26115016',targets:[{productCode:'F1',productName:'Finished One'}]})];
+const $=id=>document.getElementById(id);
+$('bsUrl').value=new URL('../../batch/?bsprint=1',location.href).href;
+const SH={DAY:'주간',NIGHT:'야간'};
+function draw(){$('rows').innerHTML=ROWS.map((r,i)=>{const ok=r.status==='ISSUED'&&r.basicLot&&!r.previousProduct;const tags=[r.assignmentStatus!=='READY'?r.assignmentStatus:'',r.hasStarted?'생산 시작':'',r.reviewRequired?'검토 필요':'',r.previousProduct?'이전 제품':''].filter(Boolean).map(t=>`<span class="tag">${t}</span>`).join('');
+  return `<tr class="${ok?'':'off'}"><td><input type="checkbox" data-i="${i}" ${ok&&i<2?'checked':''}></td><td>${r.assignmentId.replace('MJOB-','')}</td><td>${r.productionDate}</td><td>${r.mixerName}</td><td>${SH[r.shift]||'미지정'}</td><td>${r.productCode} ${r.productName}</td><td>${r.position||'-'}/${r.activeCount}</td><td>${r.basicLot||'-'}</td><td>${r.labelLot||'-'}</td><td class="st ${r.status}">${r.status}</td><td>${tags}</td></tr>`}).join('');cnt()}
+function cnt(){$('cnt').textContent=sel().length+'개 선택'}
+function sel(){const m={B1:$('mapB1').value.trim(),B2:$('mapB2').value.trim()};return [...document.querySelectorAll('#rows input:checked')].map(x=>{const r={...ROWS[+x.dataset.i]};if(m[r.productCode])r.productCode=m[r.productCode];return r})}
+document.addEventListener('change',e=>{if(e.target.matches('#rows input'))cnt()});
+$('all').onclick=()=>{document.querySelectorAll('#rows input').forEach(x=>{const r=ROWS[+x.dataset.i];x.checked=r.status==='ISSUED'&&!!r.basicLot&&!r.previousProduct});cnt()};
+$('none').onclick=()=>{document.querySelectorAll('#rows input').forEach(x=>x.checked=false);cnt()};
+let W=null,wReady=false,pending=null,rid=0;   // 다른 주소의 창 객체에는 속성을 붙일 수 없어 따로 기억
+function send(mode){const rows=sel();if(!rows.length){log('배치를 고르세요');return}pending={type:'bs-print',requestId:'r'+(++rid),rows,options:{mode}};
+  const url=$('bsUrl').value;const target=new URL(url,location.href).origin;
+  if(W&&!W.closed&&wReady){W.postMessage(pending,target);pending=null;log('요청 보냄 · '+rows.length+'개 배치');return}
+  wReady=false;W=window.open(url,'bsprint');log('공정관리일지 여는 중… (준비되면 자동으로 보냄)')}
+window.addEventListener('message',e=>{const m=e.data||{};if(m.type==='bs-print-ready'&&W&&e.source===W){wReady=true;if(pending){W.postMessage(pending,e.origin);log('요청 보냄 · '+pending.rows.length+'개 배치');pending=null}}
+  if(m.type==='bs-print-result'){const show={...m};if(show.html){const blob=new Blob([show.html],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='배치시트_'+(show.sheets||0)+'장.html';a.click();show.html='('+show.html.length+'자 HTML · 파일로 받음)'}log(JSON.stringify(show,null,2))}});
+function log(t){$('log').textContent=t}
+$('go').onclick=()=>send('preview');$('html').onclick=()=>send('html');draw();
+</script></body></html>
