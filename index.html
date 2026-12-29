@@ -6145,6 +6145,7 @@ async function sendWithRetry(fallbackDevice,data,label){
       return true;
     }catch(e){
       lastErr=e;
+      if(/시간 초과/.test(String(e&&e.message||e))){ e.maybeSent=true; throw e; }   // v4.78 응답만 늦은 경우 재전송하면 중복 출력 → 재시도 안 함
       if(a<MAX){
         setZebraStatus(`${label} 전송 재시도 ${a}/${MAX-1} · ${e&&e.message||e}`,'warn');
         await delay(1200*a);
@@ -6155,7 +6156,8 @@ async function sendWithRetry(fallbackDevice,data,label){
   throw lastErr;
 }
 
-async function sendItemsAsZpl(items){
+async function sendItemsAsZpl(items,qty){
+  const PQ=Math.max(1,Math.min(999,Math.floor(+qty||1)));   // v4.78 같은 라벨 여러 장 = ^PQ 매수
   let device=ZEBRA_SELECTED_DEVICE;
   if(!device||typeof device.send!=='function') device=await discoverZebraPrinters(false);
   if(!device) throw new Error('Browser Print에서 Zebra 프린터를 찾지 못했습니다. 프린터 설정의 상태 메시지를 확인하세요.');
@@ -6214,6 +6216,7 @@ async function sendItemsAsZpl(items){
       }
     }catch(e){ failed=e; break; }
 
+    if(PQ>1) zpl=zpl.replace(/\^XZ$/,'^PQ'+PQ+'^XZ');
     const size=zpl.length;   // ZPL은 ASCII(Base64/HEX)라 문자 수 = 바이트 수
     if(size>1950000){
       failed=new Error(`단일 라벨 ZPL 데이터가 약 ${(size/1024/1024).toFixed(2)}MB입니다. 203dpi로 변경하거나 라벨 크기를 확인하세요.`);
@@ -6230,7 +6233,7 @@ async function sendItemsAsZpl(items){
 
   if(failed){
     const err=new Error(`${failed&&failed.message||failed} (전송 완료 ${sentLabels}/${queue.length}장)`);
-    err.sentLabels=sentLabels; err.sentItems=leadingSentItems(); err.total=queue.length;
+    err.sentLabels=sentLabels; err.sentItems=leadingSentItems(); err.total=queue.length; err.maybeSent=!!(failed&&failed.maybeSent);
     throw err;
   }
   setZebraStatus(`ZPL 전송 완료 · ${device.name||'Zebra'} · ${sentLabels}건 (Z64 압축)`,'ok');
@@ -6382,7 +6385,7 @@ async function handleZplFailure(e,items,opts){
   console.error(e);
   const n=(e&&typeof e.sentItems==='number')?e.sentItems:0;
   if(n>0) await safeRecordHistory(items.slice(0,n),opts);   // 실제 출력된 부분만 이력/중복방지에 남긴다
-  const hint=(e&&e.sentLabels>0)?` · 앞의 ${e.sentLabels}장은 이미 출력됨 → ${n+1}번째 라벨부터 출력 범위를 지정해 이어서 출력하세요`:'';
+  const hint=(e&&e.maybeSent)?' · 프린터 응답이 늦었습니다. 실제로 나온 장수를 확인한 뒤 모자란 만큼만 다시 출력하세요':(e&&e.sentLabels>0)?` · 앞의 ${e.sentLabels}장은 이미 출력됨 → ${n+1}번째 라벨부터 출력 범위를 지정해 이어서 출력하세요`:'';
   setZebraStatus(`ZPL 출력 실패 · ${e.message||e}${hint}`,'err');
   flash(`ZPL 출력 실패: ${e.message||e}${hint}`,true);
 }
@@ -6391,7 +6394,7 @@ async function smartPrint(items,opts){
   if(!items?.length){flash('먼저 라벨을 생성하세요',true);return;}
   if(_printBusy){ flash('이미 출력 중입니다. 완료 후 다시 시도하세요',true); return; }   // 더블클릭/동시 출력 방지
   _printBusy=true;
-  try{ await _smartPrintInner(items,opts||{}); }
+  try{ return await _smartPrintInner(items,opts||{}); }
   finally{ _printBusy=false; }
 }
 function lotPrintProblem(items){
@@ -6403,23 +6406,25 @@ function lotPrintProblem(items){
   return '';
 }
 async function _smartPrintInner(items,opts){
-  { const bad=lotPrintProblem(items); if(bad){ flash(bad,true); return; } }
-  if(NOROO.on){
+  const qty=Math.max(1,Math.floor(+opts.qty||1));
+  const pages=qty>1?items.flatMap(it=>Array.from({length:qty},(_,i)=>({...it,drumNo:i+1}))):items;   // 브라우저 인쇄용
+  if(!opts.free){ const bad=lotPrintProblem(items); if(bad){ flash(bad,true); return false; } }   // v4.78 계획 없이 출력은 입력값 그대로
+  if(NOROO.on&&!opts.free){
     const cur=[NOROO.stockDate,NOROO.serialPattern,NOROO.seqOffset].join('|');
     const stale=items.some(it=>{ const c=(it.parts&&it.parts[0]&&it.parts[0].ctx)||it.ctx||{}; return c._stockKey!==undefined && c._stockKey!==cur; });
-    if(stale){ flash('재고생성일/시리얼 설정이 라벨 생성 이후 바뀌었습니다. 라벨을 다시 생성한 뒤 출력하세요',true); return; }
+    if(stale){ flash('재고생성일/시리얼 설정이 라벨 생성 이후 바뀌었습니다. 라벨을 다시 생성한 뒤 출력하세요',true); return false; }
   }
-  if(!(await dupGuard(items,opts))) return;
+  if(!(await dupGuard(items,opts))) return false;
   const method=PRINTER_SETTINGS.method||'auto';
   if(method==='browser'){
-    await safeRecordHistory(items,opts); triggerPrint(items); return;
+    await safeRecordHistory(items,opts); return triggerPrint(pages);
   }
   if(method==='zebra'){
-    try{ await sendItemsAsZpl(items); }
-    catch(e){ await handleZplFailure(e,items,opts); return; }
+    try{ await sendItemsAsZpl(items,qty); }
+    catch(e){ await handleZplFailure(e,items,opts); return false; }
     await safeRecordHistory(items,opts);
     flash('Zebra ZPL 전송 완료 · Z64 압축 일괄 출력');
-    return;
+    return true;
   }
   // auto: Browser Print + 프린터가 실제로 잡히면 ZPL, 아니면 window.print fallback
   if(browserPrintSdkReady()){
@@ -6427,19 +6432,19 @@ async function _smartPrintInner(items,opts){
       if(!ZEBRA_SELECTED_DEVICE) await discoverZebraPrinters(true);
       if(ZEBRA_SELECTED_DEVICE){
         try{
-          await sendItemsAsZpl(items);
+          await sendItemsAsZpl(items,qty);
           await safeRecordHistory(items,opts);
           flash('Zebra ZPL 전송 완료 · Z64 압축 일괄 출력');
-          return;
+          return true;
         }catch(e){
-          // 일부라도 이미 출력됐다면 브라우저 인쇄로 폴백하면 전체가 중복 출력된다 → 폴백 금지
-          if(e&&e.sentLabels>0){ await handleZplFailure(e,items,opts); return; }
+          // 일부라도 이미 출력됐거나(응답만 늦은 경우 포함) 브라우저 인쇄로 폴백하면 중복 출력된다 → 폴백 금지
+          if(e&&(e.sentLabels>0||e.maybeSent)){ await handleZplFailure(e,items,opts); return false; }
           console.warn('Auto ZPL failed; browser print fallback:',e);
         }
       }
     }catch(e){ console.warn('Auto ZPL discovery failed; browser print fallback:',e); }
   }
-  await safeRecordHistory(items,opts); triggerPrint(items);
+  await safeRecordHistory(items,opts); return triggerPrint(pages);
 }
 $('printAllBtn')?.addEventListener('click',async()=>{
   if(!generated.length){flash('먼저 라벨을 생성하세요',true);return;}
@@ -8130,10 +8135,10 @@ $('fpPrintBtn')?.addEventListener('click',async()=>{
   const copies=Math.max(1,Math.min(99,+$('fpCopies').value||1));
   const lm=fpLabelCode?labelMasterByCode(fpLabelCode):null;
   const part={key:fpKey,ctx:fpCtx,labelCode:fpLabelCode||'',labelName:lm?.labelName||fpLabelCode||'계획 없이 출력'};
-  const items=Array.from({length:copies},(_,i)=>({drumNo:i+1,ctx:fpCtx,parts:[part]}));
+  const items=[{drumNo:1,ctx:fpCtx,parts:[part]}];
   try{
-    await smartPrint(items,{noDup:true});
-    flash('계획 없이 출력을 인쇄했습니다');
+    const ok=await smartPrint(items,{noDup:true,free:true,qty:copies});
+    if(ok) flash(`계획 없이 출력 ${copies}장을 보냈습니다`);
   }catch(e){flash('인쇄 실패: '+(e?.message||e),true);}
 });
 function showFreePrint(){
