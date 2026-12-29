@@ -708,6 +708,9 @@ input[type=checkbox]{accent-color:var(--mes-blue);}
 .btn-ghost{background:#fff!important;color:var(--mes-blue-t)!important;border:1.5px solid var(--mes-line)!important;}
 .btn-ghost:hover{border-color:#c9d3e3!important;background:#fafbfd!important;}
 .btn-ok{background:var(--mes-green)!important;}
+#orderUnlinked{background:#dc2626!important;border-color:#dc2626!important;color:#fff!important}
+.ovSeg{display:inline-flex;border:1.5px solid var(--mes-line,#d5dbe3);border-radius:10px;overflow:hidden;background:#fff}.ovSeg button{border:0;background:#fff;padding:6px 12px;font-size:12px;font-weight:800;color:var(--mes-sub,#64748b);cursor:pointer}.ovSeg button.on{background:var(--mes-blue,#2563eb);color:#fff}
+#orderUnlinkedPick{display:flex;flex-wrap:wrap;gap:6px}#orderUnlinkedPick button{border:1px solid #fecaca;background:#fff5f5;color:#b91c1c;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;text-align:left}
 .miniBtn{border:1.5px solid var(--mes-line)!important;border-radius:10px!important;padding:6px 11px!important;font-size:12px!important;font-weight:800!important;background:#fff!important;color:var(--mes-blue-t);}
 .miniBtn.active{background:var(--mes-blue)!important;border-color:var(--mes-blue)!important;color:#fff!important;}
 .miniBtn.del{color:var(--mes-red)!important;}
@@ -942,7 +945,7 @@ body.histMode #opView .opGrid>.opCol:not(.opMain),body.histMode #jobCard,body.hi
 #jobCard #previewPicker button{padding:5px 10px!important;min-height:0!important;font-size:12.5px!important;}
 #jobCard #nextDrumOut{padding:4px 10px!important;min-height:0!important;}
 .genRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;} .genRow .checkrow{margin:0!important;}
-.genRow #genBatch{flex:1 1 260px;width:auto!important;margin:0!important;} .genHint{font-size:11.5px;color:var(--sub,#6b7280);margin-top:6px;}
+.genRow .genBtns{flex:1 1 320px;display:flex;gap:8px;min-width:260px}.genRow .genBtns>button{flex:1 1 0;width:auto!important;margin:0!important;min-height:0!important;height:38px!important;padding:4px 10px!important;font-size:13.5px!important}.genRow #printAllBtn:disabled{opacity:.45;cursor:not-allowed} .genHint{font-size:11.5px;color:var(--sub,#6b7280);margin-top:6px;}
 
 /* 마스터 다운로드 · 업로드 · 자재 현품표 */
 .mxBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
@@ -1333,8 +1336,8 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:800;cursor:pointer;"><input type="checkbox" id="orderSelAll" style="width:auto;margin:0;"> 전체 선택</label>
           <span id="orderSelCount" style="font-size:12px;color:var(--sub);">0건 선택</span>
           <span style="flex:1;"></span>
-          <button type="button" class="miniBtn" id="orderSelSameItem" style="font-weight:800;" title="체크한 품목의 작업지시를 날짜와 관계없이 모두 선택">같은 품목 전체 날짜</button>
-          <button type="button" class="miniBtn" id="orderUnlinked" style="display:none;font-weight:800;color:#fff;background:#dc2626;border-color:#dc2626;" title="라벨이 연결되지 않은 제품 · 눌러서 제품마스터에서 라벨 연결">⚠ 미연결 라벨</button>
+          <span id="orderViewSeg" class="ovSeg" role="group" aria-label="목록 표시 기준"><button type="button" data-ov="batch">Batch No</button><button type="button" data-ov="label">라벨 로트</button></span>
+          <button type="button" class="miniBtn" id="orderUnlinked" style="display:none;font-weight:800;color:#fff;background:#dc2626;border-color:#dc2626;" title="라벨이 연결되지 않은 제품 · 눌러서 제품마스터에서 라벨 연결">⚠ 미연결 라벨</button><div id="orderUnlinkedPick" style="display:none;width:100%;"></div>
           <span style="flex-basis:100%;height:0;"></span>
           <div id="orderBulkActs" style="display:none;flex-wrap:wrap;gap:6px;width:100%;">
           <button type="button" class="miniBtn" id="orderBulkPal" style="font-weight:800;" title="선택한 작업지시의 LOT를 프레스일지 파레트에 담기">▦ 팔렛트 라벨</button>
@@ -1376,7 +1379,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <span>여분 라벨 +</span><input type="number" id="batchSpare" min="0" max="100" step="1" value="0" class="field" style="width:70px;">
           <b id="batchSpareBase" style="display:none">-</b>
         </div>
-                <button class="btn btn-primary" id="genBatch">선택한 라벨만 전체 드럼 생성</button></div>
+                <div class="genBtns"><button class="btn btn-primary" id="genBatch">라벨 생성</button><button class="btn btn-ok" id="printAllBtn" disabled title="먼저 라벨을 생성하세요">🖨 전체 드럼 인쇄</button></div></div>
         <div class="genHint">시작 &gt; 끝이면 역순 (예: 6→1) · 역순 체크 시 N→1 · 여분 라벨은 마지막 번호 뒤에 이어서 (28드럼 + 2 → 29·30번)</div>
       </div>
         <div id="panelLive" class="jobSec" style="display:none;">
@@ -1397,7 +1400,6 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <div class="toolbar">
           <h2 style="margin:0;"><span class="n">3</span>라벨 미리보기</h2>
           <span id="previewRotateHost"></span>
-          <button class="btn btn-primary auto" id="printAllBtn" style="display:none;">🖨 전체 드럼 인쇄</button>
         </div>
         <div class="previewWrap" id="previewWrap"><div class="empty">라벨을 생성하세요.</div></div>
       </div>
@@ -3843,7 +3845,12 @@ function filteredOrders(){
     return (x.d<y.d?-1:x.d>y.d?1:0)||(x.s-y.s)||(x.mn-y.mn)||(x.lot<y.lot?-1:x.lot>y.lot?1:0)||((a.batchSeq||0)-(b.batchSeq||0));
   });
 }
+/* v4.76 작업지시 목록 표시 기준: Batch No(반제품 코드 · 반제품명 · Batch No) / 라벨 로트(제품 코드 · 제품명 · 라벨 LOT) */
+let ORDER_VIEW=(()=>{try{return localStorage.getItem('ksa-order-view')==='batch'?'batch':'label'}catch(e){return 'label'}})();
+function syncOrderViewSeg(){document.querySelectorAll('#orderViewSeg [data-ov]').forEach(b=>{b.classList.toggle('on',b.dataset.ov===ORDER_VIEW);b.setAttribute('aria-pressed',b.dataset.ov===ORDER_VIEW)})}
+document.getElementById('orderViewSeg')?.addEventListener('click',e=>{const b=e.target.closest('[data-ov]');if(!b)return;ORDER_VIEW=b.dataset.ov;try{localStorage.setItem('ksa-order-view',ORDER_VIEW)}catch(_){}syncOrderViewSeg();renderOrderList()});
 function renderOrderList(){
+  syncOrderViewSeg();
   const list=filteredOrders(),wrap=$('orderList');
   if(!list.length){wrap.innerHTML='<div class="empty">표시할 작업지시가 없습니다.</div>';updateOrderBulkBar(list);return;}
   wrap.innerHTML=list.map(o=>{
@@ -3867,10 +3874,11 @@ function renderOrderList(){
       }catch(e){}
     }
     let lotOnly=lotDisplay; const mcName=String(o.machine||'').trim()||'설비 미지정';
+    const isB=ORDER_VIEW==='batch', vName=isB?(o.bsProdName||o.bsProd||pname):pname, vCode=isB?(o.bsProd||''):(String((p&&p.code)||o.productCode||'')), vLot=isB?(o.bsBatch||'-'):lotOnly;
     return `<div class="orderCard ${o.id===activeOrderId?'active':''}${orderSel.has(o.id)?' sel':''}" data-id="${o.id}">
   <label class="orderChk" style="position:absolute;top:0;left:0;bottom:0;width:38px;display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer;z-index:2;"><input type="checkbox" data-osel="${o.id}" style="width:20px;height:20px;margin:0;"${orderSel.has(o.id)?' checked':''}></label>
-  <div class="top" style="padding-left:30px;padding-right:4px;"><span class="pname">${escapeHtml(pname)}${pcolor?` ${escapeHtml(pcolor)}`:''}</span>${orderNoLabel(o)?'<span style="margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;white-space:nowrap;">라벨 미연결</span>':''}</div>
-  <div class="sub ocLine" style="padding-left:30px;font-size:13px;font-weight:800;color:#16345c;"><span class="ocMc">${escapeHtml(mcName)}</span>${escapeHtml(lotOnly)}${o.status==='done'?' <span style="color:#1b7a3a;">· 완료</span>':''}</div>${o.linkCode?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--sub);">→ 연결 ${escapeHtml(o.linkCode)}${o.linkName?` · ${escapeHtml(o.linkName)}`:''}</div>`:''}${o.printedAt?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--mes-green);font-family:var(--sans);font-weight:800;">✔ 출력 확정 ${escapeHtml(o.printedAt)}${o.printedBy?` · ${escapeHtml(o.printedBy)}`:''}${(o.printedDrums||[]).length?` · ${o.printedDrums.length}장`:''}</div>`:''}
+  <div class="top" style="padding-left:30px;padding-right:4px;"><span class="pname">${escapeHtml(vName)}${pcolor&&!isB?` ${escapeHtml(pcolor)}`:''}</span>${vCode?`<span class="pcode" style="margin-left:6px;font-size:11px;color:var(--sub);font-weight:700;">${escapeHtml(vCode)}</span>`:''}${orderNoLabel(o)?'<span style="margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;white-space:nowrap;">라벨 미연결</span>':''}</div>
+  <div class="sub ocLine" style="padding-left:30px;font-size:13px;font-weight:800;color:#16345c;"><span class="ocMc">${escapeHtml(mcName)}</span>${isB?'<span style="font-size:10.5px;color:var(--sub);margin-right:4px;">Batch No</span>':''}${escapeHtml(vLot)}${o.status==='done'?' <span style="color:#1b7a3a;">· 완료</span>':''}</div>${o.linkCode?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--sub);">→ 연결 ${escapeHtml(o.linkCode)}${o.linkName?` · ${escapeHtml(o.linkName)}`:''}</div>`:''}${o.printedAt?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--mes-green);font-family:var(--sans);font-weight:800;">✔ 출력 확정 ${escapeHtml(o.printedAt)}${o.printedBy?` · ${escapeHtml(o.printedBy)}`:''}${(o.printedDrums||[]).length?` · ${o.printedDrums.length}장`:''}</div>`:''}
   <div class="cardActions adminOnly" style="display:flex;gap:4px;align-items:center;margin:8px 0 0 30px;">
     <button type="button" class="editOrderBtn" data-edit="${o.id}" style="font-size:11px;color:var(--navy);background:#eef2f7;border:1px solid #ccd5e0;border-radius:4px;cursor:pointer;padding:2px 7px;font-weight:700;">수정</button>
     <button type="button" class="editOrderBtn" data-audit="${o.id}" style="font-size:11px;color:var(--navy);background:#fff;border:1px solid #ccd5e0;border-radius:4px;cursor:pointer;padding:2px 7px;font-weight:700;">이력</button>
@@ -3912,7 +3920,9 @@ $('orderSelAll')?.addEventListener('change',e=>{
 $('orderUnlinked')?.addEventListener('click',async()=>{
   const L=ORDER_UNLINKED; if(!L.length) return;
   let x=L[0];
-  if(L.length>1){ const pick=prompt('라벨을 연결할 제품 번호를 고르세요\n'+L.map((y,i)=>`${i+1}. ${y.code} ${y.name} (${y.n}건)`).join('\n'),'1'); if(pick==null) return; x=L[Math.max(0,Math.min(L.length-1,(parseInt(pick)||1)-1))]; }
+  if(L.length>1){ const box=$('orderUnlinkedPick'); if(!box) return; if(box.style.display!=='none'){ box.style.display='none'; return; }
+    box.innerHTML='<span style="font-size:12px;font-weight:800;color:#b91c1c;align-self:center;">라벨을 연결할 제품:</span>'+L.map((y,i)=>`<button type="button" data-ulp="${i}">${escapeHtml(y.code)} ${escapeHtml(y.name)} · ${y.n}건</button>`).join('');
+    box.style.display='flex'; box.querySelectorAll('[data-ulp]').forEach(b=>b.addEventListener('click',async()=>{ const y=L[+b.dataset.ulp]; box.style.display='none'; await plGoProduct(y.mid,y.code); flash(`${y.code} ${y.name}: 사용할 라벨을 체크하고 저장하세요`); })); return; }
   await plGoProduct(x.mid,x.code); flash(`${x.code} ${x.name}: 사용할 라벨을 체크하고 저장하세요`);
 });
 $('orderBulkDone')?.addEventListener('click',async()=>{
@@ -4751,7 +4761,7 @@ function syncBatchRange(o,force){
   if(force || key!==batchRangeKey || sEl.value===''||eEl.value===''){
     sEl.value=rev?n:1; eEl.value=rev?1:n; batchRangeKey=key;
   }
-  sEl.max=n; eEl.max=n;
+  sEl.max=999; eEl.max=999;   // v4.76 라벨 수는 작업자가 정함 (드럼 수보다 많으면 뒤 번호는 「여분」)
 }
 document.addEventListener('change',async e=>{
   if(!e.target||e.target.id!=='batchSpare') return;
@@ -4835,14 +4845,14 @@ try{ const _h=document.getElementById('previewRotateHost'); if(_h) _h.innerHTML=
 function renderPreview(){
   const rotHost=$('previewRotateHost'); if(rotHost&&!rotHost.firstChild) rotHost.innerHTML=previewRotateControlsHtml();
   const wrap=$('previewWrap'),picker=$('previewPicker');
-  if(!generated.length){wrap.innerHTML='<div class="empty">라벨을 생성하세요.</div>';picker.innerHTML='';if($('printAllBtn'))$('printAllBtn').style.display='none';return;}
+  if(!generated.length){wrap.innerHTML='<div class="empty">라벨을 생성하세요.</div>';picker.innerHTML='';if($('printAllBtn')){$('printAllBtn').disabled=true;$('printAllBtn').title='먼저 라벨을 생성하세요';}return;}
   const g=generated[selectedIdx],names={basic:'기본 무지라벨',plain:'HBF 무지라벨',full:'HBF 통합 라벨',kr:'동은 국문 라벨',en:'동은 영문 라벨',sample:'동은 샘플라벨'};
   wrap.innerHTML=mtBoxHtml()+g.parts.map(part=>`<div><div style="font-size:11px;color:var(--sub);font-weight:700;margin-bottom:6px;">${escapeHtml(part.labelName||names[part.key]||part.key)}${part.labelCode?` · ${escapeHtml(part.labelCode)}`:''}${part.sizeText?` · ${escapeHtml(part.sizeText)}`:''}</div>${renderLabelHtml(part.key,part.ctx)}</div>`).join('');
   applyAutoFitFields(wrap);
   applyPreviewRotation(wrap);
   picker.innerHTML=generated.map((it,i)=>`<button class="btn ${i===selectedIdx?'btn-primary':'btn-ghost'} auto" data-i="${i}">드럼 ${it.drumNo}${it.tag?` · ${escapeHtml(it.tag)}`:''}</button>`).join('');
   picker.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{selectedIdx=+b.dataset.i;renderPreview();}));
-  if($('printAllBtn'))$('printAllBtn').style.display=(generated.length>=1)?'':'none';
+  if($('printAllBtn')){$('printAllBtn').disabled=!(generated.length>=1);$('printAllBtn').title=generated.length?`생성한 ${generated.length}장 인쇄`:'먼저 라벨을 생성하세요';}
 }
 
 async function savePrintHistory(){ await storeSet('ksa-print-history-v471',JSON.stringify(log.slice(0,5000))); }
@@ -5064,8 +5074,8 @@ $('genBatch').addEventListener('click',async()=>{
   const drumCount = baseCount + Math.max(0,Math.min(100,Math.round(Number(o.spare)||0)));   // 여분 라벨 포함
   syncBatchRange(o,false);
   const startIn=Number($('batchRangeStart')?.value), endIn=Number($('batchRangeEnd')?.value);
-  if(!Number.isInteger(startIn)||!Number.isInteger(endIn)||startIn<1||endIn<1||startIn>drumCount||endIn>drumCount){
-    flash(`출력 범위는 1~${drumCount} 사이의 정수로 입력하세요`,true);return;
+  if(!Number.isInteger(startIn)||!Number.isInteger(endIn)||startIn<1||endIn<1||startIn>999||endIn>999){
+    flash('출력 범위는 1~999 사이의 정수로 입력하세요',true);return;
   }
   const start = startIn;
   const end = endIn;
@@ -12425,7 +12435,8 @@ async function bsSyncWorkOrders(silent){
         // v4.54: 같은 배합 작업지시를 다른 날짜 · 다른 LOT로 고쳐 쓴 경우 → 이미 출력된 예전 라벨 작업지시는 이력으로 떼어 두고 새로 만든다
         const codesB=new Set([base.productCode,o.prod,o.fcode,...(Array.isArray(o.links)?o.links:[]).map(l=>l&&l.code),...SPL.filter(Boolean).map(z=>z.code)].filter(Boolean).map(String));
         const sameProd=x=>codesB.has(String(x.productCode||''))||(!!x.bsProd&&String(x.bsProd)===String(o.prod||''));
-        base.bsProd=String(o.prod||''); base.bsLot=lot;
+        base.bsProd=String(o.prod||''); base.bsLot=lot; base.bsBatch=lot0; base.bsProdName=String(o.prodName||'');
+        if(old&&(old.bsBatch!==lot0||old.bsProdName!==base.bsProdName||String(old.bsProd||'')!==base.bsProd)){ old.bsBatch=lot0; old.bsProdName=base.bsProdName; if(!old.bsProd) old.bsProd=base.bsProd; upd++; }   // v4.76 목록 「Batch No」 보기용 (정보 칸 · 출력 상태와 무관)
         // v4.61 LOT 고정 · 생산일 변경: 라벨 LOT의 날짜(KR26121402 → 12-14, 26121651_01 → 12-16)를 생산일자 · 사용기한 기준으로 (고객은 LOT 날짜에 만든 것으로 앎)
         { const ldOf=x=>{ x=String(x||'').trim(); if(!x||/^T\d{8}$/i.test(x)) return ''; const run=(x.match(/\d{6,}/)||[])[0]; if(!run) return ''; const y=+run.slice(0,2),mo=+run.slice(2,4),d=+run.slice(4,6); if(y<20||y>39||mo<1||mo>12||d<1||d>31) return ''; const iso=`20${run.slice(0,2)}-${run.slice(2,4)}-${run.slice(4,6)}`; const diff=Math.abs((new Date(iso+'T00:00:00')-new Date(String(o.date)+'T00:00:00'))/864e5); return diff<=45?iso:''; };
           const ld=lab?(String((L&&L.lotDate)||'')||ldOf(lab)):''; base.lotDay=ld&&ld!==String(o.date)?ld:''; }
