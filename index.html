@@ -911,6 +911,7 @@ body.histMode #opView .grid.opGrid{grid-template-columns:minmax(0,1fr)!important
 body.histMode #opView .opGrid>.opCol:not(.opMain),body.histMode #jobCard,body.histMode #opAdminToggle{display:none!important;}
 #histBack{display:none;} body.histMode #histBack{display:inline-flex;}
 .opTopBar{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap;}
+#wsNavRow{display:none;align-items:center;gap:10px;flex-wrap:wrap;padding-right:24px}body.workspace-open #wsNavRow,body.only-mode #wsNavRow{display:flex}#wsNavRow>#workspaceNav{flex:1 1 auto;min-width:0}#prSlot{flex:0 0 auto;margin-left:auto;padding-top:16px}@media (max-width:760px){#wsNavRow{padding:0 8px}#prSlot{padding-top:6px}}
 #prBar{position:relative;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:5px 8px 5px 12px;}
 #prBar>b{font-size:13px;white-space:nowrap;} #prBar .btn{padding:6px 10px;font-size:12.5px;min-height:0;}
 #prPop{position:absolute;right:0;top:calc(100% + 6px);width:min(400px,92vw);z-index:60;background:#fff;border:1px solid #d6dce6;border-radius:14px;box-shadow:0 14px 34px rgba(15,23,42,.2);padding:4px;max-height:80vh;overflow:auto;}
@@ -1050,7 +1051,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 <header>
   <div><h1>LABEL PRINT SYSTEM <span class="tag" style="margin-left:8px;">생산계획 기반 출력 · LOT 규칙 · 변경 이력 · 파레트 · 배합 연동</span></h1></div>
   <div class="meta">
-    <span>작업자</span><input type="text" id="workerName" placeholder="이름 입력">
+    <span>작업자</span><input type="text" id="workerName" placeholder="이름 입력"><b id="workerLogin" style="display:none"></b>
     <span id="clock"></span>
   </div>
 </header>
@@ -1088,7 +1089,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   </div>
 </section>
 
-<div class="modebar" id="workspaceNav">
+<div id="wsNavRow"><div class="modebar" id="workspaceNav">
   <button id="tabBatch" class="active">1. 일괄 출력 모드</button>
   <button id="tabLive">2. 실시간 출력 모드</button>
   <button id="tabMaster" class="adminOnly">⚙ 마스터</button>
@@ -1104,6 +1105,47 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   <button id="tabPallet">▦ 파레트 관리</button>
   <button id="tabPerm" class="adminOnly">🔐 권한 마스터</button>
 </div>
+<div id="prSlot"><div id="prBar"><b>🖨 Zebra ZT421</b><span id="printModeBadge" class="printModeBadge">인쇄 방식 확인중</span><button type="button" class="btn btn-ghost auto" id="prBarSearch">프린터 검색</button><button type="button" class="btn btn-ghost auto adminOnly" id="prBarToggle">⚙ 설정 ▾</button>
+      <div id="prPop" style="display:none;">
+      <div class="panel" id="printerSettingsPanel">
+        <h2><span class="n">🖨</span>프린터 설정 · Zebra ZT421 / ZT420</h2>
+        <label>인쇄 방식</label>
+        <select id="printMethod">
+          <option value="auto">자동 · Zebra 연결 시 ZPL / 미연결 시 브라우저</option>
+          <option value="zebra">Zebra ZPL 직접 전송</option>
+          <option value="browser">브라우저 인쇄창 (window.print)</option>
+        </select>
+        <div class="printerGrid">
+          <div>
+            <label>Zebra 해상도</label>
+            <select id="zebraDpi"><option value="203">203 dpi</option><option value="300">300 dpi</option></select>
+          </div>
+          <div>
+            <label>흑백 변환 기준</label>
+            <input type="number" id="zebraThreshold" min="80" max="245" value="185">
+          </div>
+        </div>
+        <label>Zebra 프린터</label>
+        <select id="zebraPrinterSelect"><option value="">프린터 검색 필요</option></select>
+        <div class="row2">
+          <button class="btn btn-ghost" id="zebraRefreshBtn" type="button">프린터 검색</button>
+          <button class="btn btn-warn" id="zebraTestBtn" type="button">ZPL 테스트 출력</button>
+        </div>
+        <button class="btn btn-ok" id="savePrinterSettingsBtn" type="button">이 PC 프린터 설정 저장</button>
+        <div id="zebraStatus" class="printerStatus">Zebra Browser Print 상태를 확인하지 않았습니다.</div>
+      </div>
+      <div class="panel adminOnly" id="featureFlagsPanel">
+        <h2><span class="n">⚙</span>출력 모드 사용 설정</h2>
+        <div class="lockednote" style="margin-bottom:10px;">끄면 홈 화면 및 상단 탭에서 해당 모드가 숨겨지고 접근할 수 없습니다. (관리자만 변경 가능)</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="featureFlagBatch" style="width:auto;"> 일괄 출력 모드 사용
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+          <input type="checkbox" id="featureFlagLive" style="width:auto;"> 실시간 출력 모드 사용
+        </label>
+      </div>
+      </div>
+    </div></div></div>
 <div id="masterSubNav">
   <span class="msLbl">마스터</span>
   <button type="button" data-ms="tabEditor">라벨 <small>서식·규칙 연결</small></button>
@@ -1192,47 +1234,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   <div class="opTopBar">
     <div class="adminOnly"><button type="button" class="btn btn-ghost auto" id="opAdminToggle">⚙ 작업지시 관리·목록 표시/숨김</button></div>
     <span style="flex:1"></span>
-    <div id="prBar"><b>🖨 Zebra ZT421</b><span id="printModeBadge" class="printModeBadge">인쇄 방식 확인중</span><button type="button" class="btn btn-ghost auto" id="prBarSearch">프린터 검색</button><button type="button" class="btn btn-ghost auto adminOnly" id="prBarToggle">⚙ 설정 ▾</button>
-      <div id="prPop" style="display:none;">
-      <div class="panel" id="printerSettingsPanel">
-        <h2><span class="n">🖨</span>프린터 설정 · Zebra ZT421 / ZT420</h2>
-        <label>인쇄 방식</label>
-        <select id="printMethod">
-          <option value="auto">자동 · Zebra 연결 시 ZPL / 미연결 시 브라우저</option>
-          <option value="zebra">Zebra ZPL 직접 전송</option>
-          <option value="browser">브라우저 인쇄창 (window.print)</option>
-        </select>
-        <div class="printerGrid">
-          <div>
-            <label>Zebra 해상도</label>
-            <select id="zebraDpi"><option value="203">203 dpi</option><option value="300">300 dpi</option></select>
-          </div>
-          <div>
-            <label>흑백 변환 기준</label>
-            <input type="number" id="zebraThreshold" min="80" max="245" value="185">
-          </div>
-        </div>
-        <label>Zebra 프린터</label>
-        <select id="zebraPrinterSelect"><option value="">프린터 검색 필요</option></select>
-        <div class="row2">
-          <button class="btn btn-ghost" id="zebraRefreshBtn" type="button">프린터 검색</button>
-          <button class="btn btn-warn" id="zebraTestBtn" type="button">ZPL 테스트 출력</button>
-        </div>
-        <button class="btn btn-ok" id="savePrinterSettingsBtn" type="button">이 PC 프린터 설정 저장</button>
-        <div id="zebraStatus" class="printerStatus">Zebra Browser Print 상태를 확인하지 않았습니다.</div>
-      </div>
-      <div class="panel adminOnly" id="featureFlagsPanel">
-        <h2><span class="n">⚙</span>출력 모드 사용 설정</h2>
-        <div class="lockednote" style="margin-bottom:10px;">끄면 홈 화면 및 상단 탭에서 해당 모드가 숨겨지고 접근할 수 없습니다. (관리자만 변경 가능)</div>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="featureFlagBatch" style="width:auto;"> 일괄 출력 모드 사용
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
-          <input type="checkbox" id="featureFlagLive" style="width:auto;"> 실시간 출력 모드 사용
-        </label>
-      </div>
-      </div>
-    </div>
+
   </div>
   <div class="grid opGrid">
     <div class="opCol">
@@ -11475,6 +11477,10 @@ const AUDIT_FIELDS={linkCode:'연결 제품',date:'생산일',shift:'근무조',
 const AUDIT_STATUS={pending:'대기',in_progress:'진행 중',done:'완료'};
 function auditKeyFields(o){ const r={}; Object.keys(AUDIT_FIELDS).forEach(k=>{ const v=o[k]; r[k]=(v==null?'':String(v)); }); try{ r.__lot=String(computeLotInfo(o,1).lot||''); }catch(e){ r.__lot=''; } return r; }
 function auditSnapshot(){ const m=new Map(); (workOrders||[]).forEach(o=>m.set(String(o.id),{f:auditKeyFields(o),o})); return m; }
+/* v4.74 로그인한 사람 이름: 연결 파일이 이름을 주면(KSA_CONNECTOR.user.name / userName() / window.KSA_LOGIN_NAME) 입력칸 대신 이름 표시 */
+function ksaLoginName(){try{const C=window.KSA_CONNECTOR||{};const u=typeof C.user==='function'?C.user():C.user;const n=(u&&(u.name||u.userName||u.displayName))||(typeof C.userName==='function'?C.userName():C.userName)||window.KSA_LOGIN_NAME||'';return String(n||'').trim()}catch(e){return ''}}
+function applyLoginName(){const n=ksaLoginName();const inp=document.getElementById('workerName'),b=document.getElementById('workerLogin');if(!inp||!b)return;if(n){inp.value=n;inp.readOnly=true;inp.style.display='none';b.textContent=n;b.style.display='';b.title='로그인한 사용자'}}
+applyLoginName();setTimeout(applyLoginName,1500);(async()=>{try{await window.KSA_DB_PROMISE}catch(e){}applyLoginName()})();
 function auditWho(){ const w=String(document.getElementById('workerName')?.value||'').trim(); return (w||'(이름 없음)')+(isAdmin?' · 관리자':' · 작업자'); }
 function auditPname(o){ try{ const p=resolveOrderProduct(o); return (p&&(p.shortName||p.name))||o.productName||o.productCode||''; }catch(e){ return o.productName||''; } }
 function auditFmt(k,v){ if(k==='status') return AUDIT_STATUS[v]||v; return v; }
