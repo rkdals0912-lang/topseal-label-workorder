@@ -3796,7 +3796,7 @@ function renderOrderList(){
     const isB=ORDER_VIEW==='batch', vName=isB?(o.bsProdName||bsSemiName(o.bsProd)||pname):pname, vCode=isB?'':(String((p&&p.code)||o.productCode||'')), vLot=isB?(o.bsBatch||(/^T\d{8}$/i.test(String(o.bsLot||o.customLot||'').trim())?String(o.bsLot||o.customLot).trim():'-')):lotOnly;
     return `<div class="orderCard ${o.id===activeOrderId?'active':''}${orderSel.has(o.id)?' sel':''}" data-id="${o.id}">
   <label class="orderChk" style="position:absolute;top:0;left:0;bottom:0;width:38px;display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer;z-index:2;"><input type="checkbox" data-osel="${o.id}" style="width:20px;height:20px;margin:0;"${orderSel.has(o.id)?' checked':''}></label>
-  <div class="top" style="padding-left:30px;padding-right:4px;"><span class="pname">${escapeHtml(vName)}${pcolor&&!isB?` ${escapeHtml(pcolor)}`:''}</span>${vCode?`<span class="pcode" style="margin-left:6px;font-size:11px;color:var(--sub);font-weight:700;">${escapeHtml(vCode)}</span>`:''}${orderNoLabel(o)?'<span style="margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;white-space:nowrap;">라벨 미연결</span>':''}</div>
+  <div class="top" style="padding-left:30px;padding-right:4px;">${o.bsHold?'<span class="pill" style="background:#fee2e2;color:#b91c1c;font-size:10.5px;font-weight:800;margin-right:4px;border-radius:6px;padding:1px 6px;">검토 필요 · 출력 금지</span>':''}<span class="pname">${escapeHtml(vName)}${pcolor&&!isB?` ${escapeHtml(pcolor)}`:''}</span>${vCode?`<span class="pcode" style="margin-left:6px;font-size:11px;color:var(--sub);font-weight:700;">${escapeHtml(vCode)}</span>`:''}${orderNoLabel(o)?'<span style="margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;white-space:nowrap;">라벨 미연결</span>':''}</div>
   <div class="sub ocLine" style="padding-left:30px;font-size:13px;font-weight:800;color:#16345c;"><span class="ocMc">${escapeHtml(mcName)}</span>${isB?'<span style="font-size:10.5px;color:var(--sub);margin-right:4px;">Batch No</span>':''}${escapeHtml(vLot)}${o.status==='done'?' <span style="color:#1b7a3a;">· 완료</span>':''}</div>${o.linkCode?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--sub);">→ 연결 ${escapeHtml(o.linkCode)}${o.linkName?` · ${escapeHtml(o.linkName)}`:''}</div>`:''}${o.printedAt?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--mes-green);font-family:var(--sans);font-weight:800;">✔ 출력 확정 ${escapeHtml(o.printedAt)}${o.printedBy?` · ${escapeHtml(o.printedBy)}`:''}${(o.printedDrums||[]).length?` · ${o.printedDrums.length}장`:''}</div>`:''}
   <div class="cardActions adminOnly" style="display:flex;gap:4px;align-items:center;margin:8px 0 0 30px;">
     <button type="button" class="editOrderBtn" data-edit="${o.id}" style="font-size:11px;color:var(--navy);background:#eef2f7;border:1px solid #ccd5e0;border-radius:4px;cursor:pointer;padding:2px 7px;font-weight:700;">수정</button>
@@ -4977,6 +4977,7 @@ async function showPrintSnapshot(e){
 
 $('genBatch').addEventListener('click',async()=>{
   const o=activeOrder();if(!o){flash('먼저 작업지시를 선택하세요',true);return;}
+  if(o.bsHold){flash('라벨 LOT 검토 필요 · 작업배정 LOT 관리에서 검토가 끝나야 출력할 수 있습니다',true);return;}   // v4.79
   const p=resolveOrderProduct(o),worker=$('workerName').value||'',labelCode=selectedLabelTypeBatch;if(!p){flash('현재 제품마스터에서 작업지시 품목을 찾지 못했습니다',true);return;}
   const ruleId=labelEffectiveLotRule(p,labelCode,selectedVariantBatch);
   if(productUsesManualInput3(p,ruleId) && !String(o.customLot||'').trim() && !validManualInput3(String(o.manualLotInput||''),ruleInputLen(ruleId))){
@@ -12342,6 +12343,9 @@ async function bsSyncWorkOrders(silent){
         PC.set(ck,m); return m; };
       for(let k=0;k<N;k++){
         const key=`bso:${o.id}|${k+1}`; want.add(key);
+        { const llH=L&&Array.isArray(L.lots)?L.lots[k]:null, oh=byKey.get(key);   // v4.79 작업배정 「검토 필요」 라벨 LOT 보류: 라벨 작업지시를 만들거나 바꾸지 않고 출력 금지 표시
+          if(llH&&llH.hold){ if(oh&&!oh.bsHold){ oh.bsHold='라벨 LOT 검토 필요'; upd++; } continue; }
+          if(oh&&oh.bsHold){ delete oh.bsHold; upd++; } }
         const m=await pick(k); if(!m){ miss.push((SPL[k]?SPL[k].code+' '+SPL[k].name:(o.fcode||o.prod||'')+' '+(o.fname||o.prodName||''))); continue; }
         const p=m.p, variant=m.variant, labelCode=m.labelCode, ruleId=m.ruleId;
         const lot0=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim();
