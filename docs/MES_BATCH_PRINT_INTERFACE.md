@@ -1,6 +1,6 @@
 # MES-led batch sheet printing: prototype interface (draft)
 
-Branch `proto/mes-batch-print` · Batch Sheet (공정관리일지) **v254 prototype**, built on main (Batch Sheet v252, LOT feed per Decision 175) · 2026-12-29
+Branch `proto/mes-batch-print` · Batch Sheet (공정관리일지) **v256 prototype** = the v254 printing prototype brought up to main **v255** (작업배정 연동 screen removed, automatic sync off; Decision 175 suspended) · updated 2026-12-30
 Status: **local prototype only.** Not merged, not deployed, no connection to any MES API. The final connection mechanism will be agreed with the MES developer. Synthetic data: examples from `LOT_FEED_CONTRACT.md` (Decision 175).
 
 ## 1. Workflow
@@ -97,4 +97,4 @@ Consequence: printing itself does not need work orders. Work orders are still th
 
 ## 7. Test results (synthetic data, no MES)
 - `_tests/mesprint`: **27/27 passed** — one batch → 1 sheet · several batches over several assignments · only batch 2 of 2 · MES order kept · duplicate prints once · `CONFLICT` · unissued / previous product / cancelled / unknown product rejected · default prints valid rows and lists the rest · strict mode · Label LOT on the back page, review hold shown · partial issue · date, shift and mixer from LOT 관리 override a work order · shift null → 미지정 · batch size warning · **0 writes** · work order recipe settings reused · existing bulk print unchanged · preview marks nothing printed · origin check · LOT 관리 stand-in → Batch Sheet window round trip · no page errors
-- `_tests/lotfeed` (PR #1 work on main): **28/28 passed** on this branch
+- `_tests/lotfeed` (PR #1 work, merged into main): no longer runs on main v255 or on this branch, because v255 removed the connection screen the test fills in. Not a printing issue; the suite needs updating if the LOT feed resumes.
