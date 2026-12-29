@@ -1052,7 +1052,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 
 
 <header>
-  <div><h1>LABEL PRINT SYSTEM <span class="tag" style="margin-left:8px;">생산계획 기반 출력 · LOT 규칙 · 변경 이력 · 파레트 · 배합 연동</span></h1></div>
+  <div><h1>LABEL PRINT SYSTEM</h1></div>
   <div class="meta">
     <span>작업자</span><input type="text" id="workerName" placeholder="이름 입력"><b id="workerLogin" style="display:none"></b>
     <span id="clock"></span>
@@ -1063,7 +1063,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   <button class="homeBtn" id="homeBtn" type="button">⌂ 홈</button><span class="pill worker" id="rolePill">작업자 모드</span>
   <button id="roleToggle">관리자 모드 전환 (PIN)</button>
   <span id="dbStatus" style="font-size:11px;font-weight:800;padding:4px 8px;border-radius:99px;background:#eef2f7;color:#5b6672;">DB 확인중</span>
-  <span class="cur">작업지시는 날짜와 관계없이 목록에 표시되며 과거 날짜도 선택하여 출력할 수 있습니다.</span>
+  
 </div>
 
 <div class="pinInline" id="pinInline">
@@ -1076,19 +1076,19 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 
 <section id="homeView">
   <h2 class="homeTitle">무엇을 하시겠습니까?</h2>
-  <div class="homeSub">원하는 업무를 선택하세요. 관리자 기능은 관리자 모드에서 활성화됩니다.</div>
+  
   <div class="homeGrid">
-    <button class="homeCard" data-go="batch"><span class="homeIcon c-blue"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg></span><b>일괄 출력</b><small>작업지시 기반 출력</small></button>
-    <button class="homeCard" data-go="live"><span class="homeIcon c-green"><svg viewBox="0 0 24 24"><path d="M3 15h12V6H8"/><path d="M15 10h3l3 3v2h-6"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg></span><b>실시간 출력</b><small>현장 즉시 발행</small></button>
-    <button class="homeCard" data-go="noroo"><span class="homeIcon c-purple"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h4"/><path d="M16 3v4"/></svg></span><b>출고라벨</b><small>재고 생성일 · 시리얼</small></button>
-    <button class="homeCard adminOnly" data-go="editor"><span class="homeIcon c-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.8 1.8 0 0 0 .4 2l.1.1-2.8 2.8-.1-.1a1.8 1.8 0 0 0-2-.4 1.8 1.8 0 0 0-1.1 1.6V21H10v-.1A1.8 1.8 0 0 0 8.9 19a1.8 1.8 0 0 0-2 .4l-.1.1L4 16.7l.1-.1a1.8 1.8 0 0 0 .4-2A1.8 1.8 0 0 0 3 13.5H3v-4h.1A1.8 1.8 0 0 0 4.5 8a1.8 1.8 0 0 0-.4-2L4 5.9 6.8 3l.1.1a1.8 1.8 0 0 0 2 .4A1.8 1.8 0 0 0 10 2h4a1.8 1.8 0 0 0 1.1 1.5 1.8 1.8 0 0 0 2-.4l.1-.1L20 5.9l-.1.1a1.8 1.8 0 0 0-.4 2A1.8 1.8 0 0 0 21 9.5V13.5a1.8 1.8 0 0 0-1.6 1.5z"/></svg></span><b>라벨 편집</b><small>텍스트 · 표 · 회전</small></button>
-    <button class="homeCard adminOnly" data-go="products"><span class="homeIcon c-red"><svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v16H4V5h4l1-2z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span><b>제품 관리</b><small>품목 · 라벨 연결</small></button>
-    <button class="homeCard adminOnly" data-go="lot"><span class="homeIcon c-purple"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><b>LOT 규칙</b><small>제품별 채번 규칙</small></button>
-    <button class="homeCard" data-go="presslog"><span class="homeIcon c-brown"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/><path d="M15 15l2 2 3-4"/></svg></span><b>프레스일지</b><small>날짜별 · 주야간 LOT</small></button>
-    <button class="homeCard" data-go="history"><span class="homeIcon c-cyan"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><b>출력 이력</b><small>품목 · 라벨 · LOT</small></button>
-    <button class="homeCard" data-go="pallet"><span class="homeIcon c-green"><svg viewBox="0 0 24 24"><path d="M3 17h18M5 17v3M12 17v3M19 17v3"/><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="13" y="5" width="6" height="6" rx="1"/><path d="M4 13h16v4H4z"/></svg></span><b>파레트 관리</b><small>파레트 · 현품표</small></button>
-    <button class="homeCard adminOnly" data-go="printer"><span class="homeIcon c-indigo"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></span><b>프린터</b><small>Zebra ZT420 / 421</small></button>
-    <button class="homeCard adminOnly" data-go="perm"><span class="homeIcon c-indigo"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><b>권한 마스터</b><small>버튼별 접속 권한</small></button>
+    <button class="homeCard" data-go="batch"><span class="homeIcon c-blue"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg></span><b>일괄 출력</b></button>
+    <button class="homeCard" data-go="live"><span class="homeIcon c-green"><svg viewBox="0 0 24 24"><path d="M3 15h12V6H8"/><path d="M15 10h3l3 3v2h-6"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg></span><b>실시간 출력</b></button>
+    <button class="homeCard" data-go="noroo"><span class="homeIcon c-purple"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h4"/><path d="M16 3v4"/></svg></span><b>출고라벨</b></button>
+    <button class="homeCard adminOnly" data-go="editor"><span class="homeIcon c-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.8 1.8 0 0 0 .4 2l.1.1-2.8 2.8-.1-.1a1.8 1.8 0 0 0-2-.4 1.8 1.8 0 0 0-1.1 1.6V21H10v-.1A1.8 1.8 0 0 0 8.9 19a1.8 1.8 0 0 0-2 .4l-.1.1L4 16.7l.1-.1a1.8 1.8 0 0 0 .4-2A1.8 1.8 0 0 0 3 13.5H3v-4h.1A1.8 1.8 0 0 0 4.5 8a1.8 1.8 0 0 0-.4-2L4 5.9 6.8 3l.1.1a1.8 1.8 0 0 0 2 .4A1.8 1.8 0 0 0 10 2h4a1.8 1.8 0 0 0 1.1 1.5 1.8 1.8 0 0 0 2-.4l.1-.1L20 5.9l-.1.1a1.8 1.8 0 0 0-.4 2A1.8 1.8 0 0 0 21 9.5V13.5a1.8 1.8 0 0 0-1.6 1.5z"/></svg></span><b>라벨 편집</b></button>
+    <button class="homeCard adminOnly" data-go="products"><span class="homeIcon c-red"><svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v16H4V5h4l1-2z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span><b>제품 관리</b></button>
+    <button class="homeCard adminOnly" data-go="lot"><span class="homeIcon c-purple"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><b>LOT 규칙</b></button>
+    <button class="homeCard" data-go="presslog"><span class="homeIcon c-brown"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/><path d="M15 15l2 2 3-4"/></svg></span><b>프레스일지</b></button>
+    <button class="homeCard" data-go="history"><span class="homeIcon c-cyan"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><b>출력 이력</b></button>
+    <button class="homeCard" data-go="pallet"><span class="homeIcon c-green"><svg viewBox="0 0 24 24"><path d="M3 17h18M5 17v3M12 17v3M19 17v3"/><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="13" y="5" width="6" height="6" rx="1"/><path d="M4 13h16v4H4z"/></svg></span><b>파레트 관리</b></button>
+    <button class="homeCard adminOnly" data-go="printer"><span class="homeIcon c-indigo"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></span><b>프린터</b></button>
+    <button class="homeCard adminOnly" data-go="perm"><span class="homeIcon c-indigo"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><b>권한 마스터</b></button>
   </div>
 </section>
 
@@ -1193,7 +1193,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
       <button type="button" class="btn btn-ghost auto" id="permReset">기본값 복원</button>
       <button type="button" class="btn btn-primary auto" id="permSave">저장</button>
     </div>
-    <div class="lockednote" style="margin:0 0 10px;">홈 화면의 각 버튼을 어떤 모드에서 쓸 수 있는지 정합니다. <b>관리자 모드는 항상 모든 버튼</b>을 쓸 수 있습니다. 라벨 마스터·제품 관리·LOT 규칙·프린터 설정·권한 마스터는 편집 화면이 관리자 전용이라 작업자 권한을 줄 수 없습니다(잠금 표시).</div>
+    
     <div id="permBody"></div>
   </div>
 </div>
@@ -1298,7 +1298,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           </div>
           <div id="lotSeqWrap" class="nrHide" style="display:none;">
             <label>LOT 순번 <code class="tk bc">{LOTSEQ}</code></label><input type="number" id="lotSeqInput" value="1" min="1" max="99">
-            <div class="lockednote">다우처럼 같은 생산건의 여러 Batch에 동일 LOT를 쓸 때 사용하는 별도 순번입니다.</div>
+            
           </div>
           <label>배치당 드럼 수 <span class="lblSub">(드럼번호 <code class="tk drum">{DRUM}</code>는 1부터)</span></label><input type="number" id="batchDrums" min="1">
           <label>드럼당 중량 kg</label><input type="number" id="batchWeight" min="1">
@@ -1306,7 +1306,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <label class="checkrow"><input type="checkbox" id="includeBasic" checked> 기본 무지라벨 함께 출력</label>
           <div class="readout lotPreviewBox" id="manualOrderLotPreview" style="margin:10px 0;font-weight:700;">LOT 미리보기: 제품을 먼저 선택하세요</div>
           <button type="button" class="btn btn-primary" id="addOrder">+ 작업지시 목록에 추가</button>
-          <div class="lockednote">직접 등록이 필요할 때만 이 영역을 열어 사용합니다.</div>
+          
         </div>
       </div>
 
@@ -1438,7 +1438,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <button type="button" class="btn btn-ghost" id="rotateLayout180">↻ 180°</button>
           <button type="button" class="btn btn-ghost" id="rotateLayoutCW">↻ 오른쪽 90°</button>
         </div>
-        <div class="lockednote">전체 회전은 캔버스 크기와 모든 블록 위치·각도를 함께 변환합니다. 저장 후 실제 출력에도 그대로 적용됩니다.</div>
+        
       </div>
 
       <div class="panel">
@@ -1449,11 +1449,11 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <div><label>라벨명 *</label><input type="text" class="field" id="lmName" placeholder="예: 다우 파렛트 라벨"></div>
           <div><label>기본 출력 장수</label><input type="number" id="lmQty" min="1" value="1"></div>
           <div><label>사용 여부</label><select id="lmActive"><option value="true">사용</option><option value="false">미사용</option></select></div>
-          <div class="span2" id="lmCopySourceWrap"><label>복사할 라벨 (신규 등록 시)</label><select id="lmCopySource"></select><div class="lockednote" style="margin-top:5px;">선택한 기존 라벨의 <b>서식만 복사</b>합니다. 캔버스·블록·Table·글꼴·위치·회전·변수 연결은 복제되며, LOT 체계·제품 연결·라벨명은 복사하지 않습니다.</div></div>
-          <div class="span2"><label>기본 LOT 체계</label><select id="lmLotRule"></select><div class="lockednote" style="margin-top:5px;">제품에서 이 라벨을 선택하면 이 LOT 체계를 우선 적용합니다. 미지정 시 제품 기본 LOT 규칙을 사용합니다.</div></div>
-          <div class="span2"><label>기본 제조일자(MFG) 규칙</label><select id="lmMfgRule"></select><div class="lockednote" style="margin-top:5px;">규칙은 <b># 제조일자 규칙관리</b> 탭에서 만듭니다. 기본이 아닌 규칙을 지정하면 이 라벨의 생산일자/제조일자 변수와 사용기한(EXP) 기준일이 규칙대로 계산됩니다.</div></div>
-          <div class="span2"><label>기본 EXP 규칙</label><select id="lmExpRule"></select><div class="lockednote" style="margin-top:5px;">규칙은 <b># EXP 규칙관리</b> 탭에서 만듭니다. 지정하면 제품의 EXP 규칙보다 이 라벨의 규칙을 우선 적용합니다.</div></div>
-          <div class="span2"><label>연결 사용자 변수</label><div id="lmVarList" style="max-height:130px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;"></div><div class="lockednote" style="margin-top:5px;">변수는 <b># 변수 관리</b> 탭에서 만듭니다. 체크한 변수만 이 라벨 서식 편집기의 변수 목록에 나옵니다. <b>아무것도 체크하지 않으면 모든 사용자 변수</b>가 나옵니다.</div></div>
+          <div class="span2" id="lmCopySourceWrap"><label>복사할 라벨 (신규 등록 시)</label><select id="lmCopySource"></select></div>
+          <div class="span2"><label>기본 LOT 체계</label><select id="lmLotRule"></select></div>
+          <div class="span2"><label>기본 제조일자(MFG) 규칙</label><select id="lmMfgRule"></select></div>
+          <div class="span2"><label>기본 EXP 규칙</label><select id="lmExpRule"></select></div>
+          <div class="span2"><label>연결 사용자 변수</label><div id="lmVarList" style="max-height:130px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;"></div></div>
           <div><label>비고</label><input type="text" class="field" id="lmNote" placeholder="고객사 / 용도 / 특이사항"></div>
         </div>
         <div class="editorActions" style="margin-top:10px;">
@@ -1469,7 +1469,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 
     <div class="editorRight">
       <div class="panel editorPreviewPanel">
-        <div class="editorPreviewHead"><h2 style="margin:0;">실시간 미리보기</h2><span class="editorHint">항목을 누르면 오른쪽 편집 패널에서 바로 수정됩니다.</span><span class="edZoomBar" id="edZoomBar"><button type="button" data-z="fit" class="on">화면 맞춤</button><button type="button" data-z="1">100%</button><button type="button" data-z="1.5">150%</button><button type="button" data-z="2">200%</button><button type="button" data-z="3">300%</button></span></div>
+        <div class="editorPreviewHead"><h2 style="margin:0;">실시간 미리보기</h2><span class="edZoomBar" id="edZoomBar"><button type="button" data-z="fit" class="on">화면 맞춤</button><button type="button" data-z="1">100%</button><button type="button" data-z="1.5">150%</button><button type="button" data-z="2">200%</button><button type="button" data-z="3">300%</button></span></div>
         <div id="editorCanvasWrap"></div>
       </div>
 
@@ -1504,7 +1504,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <label>QR 내용 <span class="lblSub">· {변수} 자리에 실제 값</span></label>
           <input type="text" class="field" id="inspQrText" placeholder="lot:{lotRaw};DRUM:{drumNo};CODE:{code}">
           <div class="row2"><div><label>오류 정정</label><select id="inspQrEcl"><option value="L">L (7%)</option><option value="M">M (15%) 권장</option><option value="Q">Q (25%)</option><option value="H">H (30%)</option></select></div><div><label>미리보기 값</label><div class="readout" id="inspQrPreview" style="font-size:11px;word-break:break-all;min-height:44px;">-</div></div></div>
-          <div class="fieldHelp">자주 쓰는 변수: <code>{lotRaw}</code> 로트번호 · <code>{drumNo}</code> 드럼번호 · <code>{code}</code> 품목코드 · <code>{exp}</code> 사용기한 · <code>{weight}</code> 중량. 스캔이 잘 되려면 한 변 15mm 이상을 권장합니다.</div>
+          
         </div>
         <label class="checkrow" id="inspAutoFitRow"><input type="checkbox" id="inspAutoFit"> 자동맞춤 (상자 크기에 맞게 글자 꽉 채우기)</label>
         <label class="checkrow" id="inspAutoFitStretchRow" style="margin-left:18px;"><input type="checkbox" id="inspAutoFitStretch"> 비율 무시 — 상자 가로·세로에 맞춰 글자 늘리기 (세로로 길게)</label>
@@ -1535,7 +1535,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 
         <div id="inspBgWrap">
           <label class="checkrow"><input type="checkbox" id="inspTransparentBg" checked> 텍스트 배경 투명</label>
-          <div class="lockednote">체크하면 라벨 원본 이미지/선 위에 텍스트만 투명하게 올라갑니다. 해제하면 흰색 배경으로 표시됩니다.</div>
+          
         </div>
         <div id="inspKindWrap">
           <label>항목 종류 <span class="lockednote" style="display:inline;padding:0 4px;">고정 텍스트 ↔ 변수 바꾸기</span></label>
@@ -1762,7 +1762,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
             <button class="btn btn-warn" id="pmBulkApplyFiltered">검색결과 전체에 적용</button>
             <button class="btn btn-ghost" id="pmBulkReset">입력 초기화</button>
           </div>
-          <div class="masterHint">※ 기존 내장 품목은 직접 덮어쓰지 않고 사용자 마스터로 복제한 뒤 변경합니다.</div>
+          
         </div>
 <div class="masterTableWrap">
           <table class="masterTable">
@@ -1797,7 +1797,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
         <div class="tokenLegend">
           <span><code class="tk date">{YY}{MM}{DD}</code>일자</span><span><code class="tk mc">{M}</code>설비 번호</span><span><code class="tk bc">{BC}</code>제품순번 (그날·그 설비의 몇 번째 제품)</span><span><code class="tk bs">{BS}</code>배치순번 (01, 02…)</span><span><code class="tk drum">{DRUM}</code>드럼번호</span><span><code class="tk in">{INPUT3}</code>직접입력</span><span><code class="tk bc">{LOTSEQ}</code>LOT 순번</span><span><code class="tk mc">{SHIFT}</code>주간 0 · 야간 2</span><span><code class="tk bs">{DSEQ}</code>설비·근무조의 몇 번째 배치</span><span><code class="tk bs">{BS1}</code>제품 배치순번 1자리</span><span><code class="tk bc">{MSEQ4}</code>월 연번(라벨 작업지시 때 발번)</span>
         </div>
-        <div class="lockednote">토큰은 원하는 순서로 조합할 수 있습니다. <b>{YCODE}/{MCODE}/{DCODE}</b>는 다우식 연·월·일 코드 변환, <b>{INPUT3}</b>는 작업자가 직접 넣는 3자리 값입니다. 공백, 하이픈(-), 슬래시(/) 등 구분자도 패턴에 직접 입력하세요.</div>
+        
 
         <label>사용기한 계산</label>
         <select id="lrExpiryMode">
@@ -1849,7 +1849,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
       </div>
       <div class="panel">
         <h2><span class="n">i</span>제품 적용 방법</h2>
-        <div class="lockednote">현장·라벨·현품표·재고·출고는 <b>로트번호 하나</b>로 씁니다(위 LOT 규칙, 예 <code>T{YY}{MM}{MSEQ4}</code>). 제품관리(마스터)에서 각 품목의 <b>LOT 부여 규칙</b>을 선택해 저장하면 됩니다. 이후 작업지시, 일괄출력, 실시간출력에서 같은 규칙이 자동 적용됩니다.</div>
+        
       </div>
     </div>
   </div>
@@ -1926,7 +1926,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <button class="btn btn-primary" id="mrSaveBtn">+ 제조일자 규칙 등록</button>
           <button class="btn btn-ghost" id="mrResetBtn">입력 초기화</button>
         </div>
-        <div class="lockednote">만든 규칙은 <b>라벨 마스터 → 기본 제조일자 규칙</b>에서 라벨별로 연결합니다. 연결하지 않은 라벨은 기존처럼 생산일자를 그대로 사용합니다.</div>
+        
       </div>
     </div>
     <div>
@@ -1944,7 +1944,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
     <div>
       <div class="panel">
         <h2><span class="n">#</span>변수 등록 / 수정</h2>
-        <div class="lockednote">여기서 만든 변수는 라벨 마스터의 서식 편집기 <b>변수</b> 목록에 <b>[사용자]</b>로 나타나며, 미리보기·인쇄·ZPL 출력에 그대로 적용됩니다.</div>
+        
         <input type="hidden" id="vrEditId">
         <label>변수명(영문/숫자/_) *</label>
         <input type="text" class="field" id="vrKey" placeholder="예: madeIn  →  서식에서 cv_madeIn 으로 표시">
@@ -1976,7 +1976,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
       <div class="panel" style="margin-top:14px;">
         <div class="toolbar"><h2 style="margin:0;">기본 제공 변수 (라벨 서식 연결 변수 전체)</h2><span class="masterBadge" id="vbCount">0개</span></div>
         <input type="text" class="field" id="vbSearch" placeholder="변수명 / 표시명 검색" style="margin-bottom:8px;">
-        <div style="font-size:11px;color:var(--sub);margin-bottom:6px;">라벨 서식 편집기의 변수 목록과 동일한 항목입니다. 표시명은 변경할 수 있고, [사용자 변수로 복사]를 누르면 조건·문구를 붙여 새 변수로 만들 수 있습니다.</div>
+        
         <div class="masterTableWrap" style="max-height:560px;overflow:auto;">
           <table class="masterTable"><thead><tr><th>변수 키</th><th>표시명</th><th>예시(샘플)</th><th>관리</th></tr></thead><tbody id="vbTableBody"></tbody></table>
         </div>
@@ -1989,7 +1989,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
     <div>
       <div class="panel">
         <h2><span class="n">🖨</span>계획 없이 출력</h2>
-        <div class="lockednote">작업지시나 제품마스터 연결 없이, 저장된 라벨 서식을 불러와 항목 내용을 자유롭게 입력한 뒤 바로 인쇄합니다.</div>
+        
         <label>라벨 서식 선택</label>
         <select id="fpLabelSelect"><option value="">-- 라벨을 선택하세요 --</option></select>
         <div id="fpFieldsWrap" style="margin-top:14px;"></div>
@@ -2010,7 +2010,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 <div id="palletView" class="popView" style="max-width:1280px;">
   <div class="mesCard" style="margin-bottom:16px;">
     <div class="mesHead">
-      <div><div class="mesTitle">파레트 관리 <span class="mesTitleSub">프레스일지 LOT를 파레트로 묶고, 마감하면 현품표를 출력합니다</span></div></div>
+      <div><div class="mesTitle">파레트 관리 </div></div>
       <div class="mesActions">
         <span id="zbBtState" class="stPill err" style="align-self:center;">프린터 미연결</span>
         <button type="button" class="mesBtn" id="zbBtConnect">프린터 연결 (Bluetooth)</button>
@@ -2114,10 +2114,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
           <button type="button" id="editOrderResetLotBtn" style="padding:4px 8px;font-size:11px;font-weight:700;background:#fff;border:1px solid #ccd5e0;border-radius:5px;cursor:pointer;color:var(--steel);">규칙 기본값으로 초기화</button>
         </div>
         <input type="text" id="editOrderCustomLot" style="width:100%;padding:9px 12px;border:2px solid var(--steel);border-radius:6px;font-size:14px;font-weight:800;letter-spacing:normal;text-align:left;font-family:var(--mono);color:#0f2540;background:#fff;box-sizing:border-box;" placeholder="로트번호 직접 입력 또는 수정">
-        <div style="font-size:11px;color:var(--sub);margin-top:5px;line-height:1.45;">
-          • 여기에 입력한 로트번호가 라벨과 작업지시에 최우선 반영됩니다.<br>
-          • 비워두거나 '초기화'를 누르면 제품별 자동 로트규칙으로 계산됩니다.
-        </div>
+        
         <div id="editOrderManual3Wrap" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed #ccd5e0;">
           <label style="font-size:11.5px;font-weight:700;color:var(--amber);display:block;margin-bottom:3px;">규칙용 LOT 직접입력 (3자리)</label>
           <input type="text" id="editOrderManualInput" maxlength="10" style="width:120px;padding:6px 8px;border:1.5px solid var(--amber);border-radius:5px;font-size:13px;font-family:var(--mono);text-align:center;letter-spacing:2px;box-sizing:border-box;" placeholder="예: 001">
@@ -3896,7 +3893,7 @@ function renderOrderList(){
     const isB=ORDER_VIEW==='batch', vName=isB?(o.bsProdName||bsSemiName(o.bsProd)||pname):pname, vCode=isB?'':(String((p&&p.code)||o.productCode||'')), vLot=isB?(o.bsBatch||(/^T\d{8}$/i.test(String(o.bsLot||o.customLot||'').trim())?String(o.bsLot||o.customLot).trim():'-')):lotOnly;
     return `<div class="orderCard ${o.id===activeOrderId?'active':''}${orderSel.has(o.id)?' sel':''}" data-id="${o.id}">
   <label class="orderChk" style="position:absolute;top:0;left:0;bottom:0;width:38px;display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer;z-index:2;"><input type="checkbox" data-osel="${o.id}" style="width:20px;height:20px;margin:0;"${orderSel.has(o.id)?' checked':''}></label>
-  <div class="top" style="padding-left:30px;padding-right:4px;"><span class="pname">${escapeHtml(vName)}${pcolor&&!isB?` ${escapeHtml(pcolor)}`:''}</span>${vCode?`<span class="pcode" style="margin-left:6px;font-size:11px;color:var(--sub);font-weight:700;">${escapeHtml(vCode)}</span>`:''}${orderNoLabel(o)?'<span style="margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;white-space:nowrap;">라벨 미연결</span>':''}</div>
+  <div class="top" style="padding-left:30px;padding-right:4px;">${o.bsHold?'<span class="pill" style="background:#fee2e2;color:#b91c1c;font-size:10.5px;font-weight:800;margin-right:4px;border-radius:6px;padding:1px 6px;">검토 필요 · 출력 금지</span>':''}<span class="pname">${escapeHtml(vName)}${pcolor&&!isB?` ${escapeHtml(pcolor)}`:''}</span>${vCode?`<span class="pcode" style="margin-left:6px;font-size:11px;color:var(--sub);font-weight:700;">${escapeHtml(vCode)}</span>`:''}${orderNoLabel(o)?'<span style="margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;white-space:nowrap;">라벨 미연결</span>':''}</div>
   <div class="sub ocLine" style="padding-left:30px;font-size:13px;font-weight:800;color:#16345c;"><span class="ocMc">${escapeHtml(mcName)}</span>${isB?'<span style="font-size:10.5px;color:var(--sub);margin-right:4px;">Batch No</span>':''}${escapeHtml(vLot)}${o.status==='done'?' <span style="color:#1b7a3a;">· 완료</span>':''}</div>${o.linkCode?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--sub);">→ 연결 ${escapeHtml(o.linkCode)}${o.linkName?` · ${escapeHtml(o.linkName)}`:''}</div>`:''}${o.printedAt?`<div class="sub" style="padding-left:30px;font-size:11.5px;color:var(--mes-green);font-family:var(--sans);font-weight:800;">✔ 출력 확정 ${escapeHtml(o.printedAt)}${o.printedBy?` · ${escapeHtml(o.printedBy)}`:''}${(o.printedDrums||[]).length?` · ${o.printedDrums.length}장`:''}</div>`:''}
   <div class="cardActions adminOnly" style="display:flex;gap:4px;align-items:center;margin:8px 0 0 30px;">
     <button type="button" class="editOrderBtn" data-edit="${o.id}" style="font-size:11px;color:var(--navy);background:#eef2f7;border:1px solid #ccd5e0;border-radius:4px;cursor:pointer;padding:2px 7px;font-weight:700;">수정</button>
@@ -4016,7 +4013,7 @@ $('orderBulkEdit')?.addEventListener('click',()=>{
   const m=document.createElement('div'); m.id='orderBulkEditModal'; m.className='ksaModal';
   const keep='<option value="">(변경 안 함)</option>';
   m.innerHTML=`<div class="card" style="max-width:520px;"><div style="display:flex;justify-content:space-between;align-items:center;"><h3>선택 수정 · ${list.length}건</h3><button class="x" data-close>✕</button></div>
-    <div class="sub">입력하거나 고른 항목만 바뀝니다. 비워 둔 항목은 그대로 둡니다.</div>
+    
     <div style="margin-top:10px;"><label>제품 (품목)</label><input type="search" id="obeProdQ" placeholder="품목코드 / 품목명 검색 (변경할 때만)" autocomplete="off" style="margin-bottom:6px;"><select id="obeProd"><option value="">(변경 안 함)</option></select></div>
     <div class="row2" style="gap:10px;margin-top:10px;"><div><label>생산일자</label><input type="date" id="obeDate"></div><div><label>주 / 야</label><select id="obeShift">${keep}<option>주간</option><option>야간</option></select></div></div>
     <div class="row2" style="gap:10px;margin-top:8px;"><div><label>설비명 (믹서)</label><select id="obeMachine">${keep}${['M1','M2','M3','M4','M5','M6'].map(x=>`<option>${x}</option>`).join('')}</select></div><div><label>진행 상태</label><select id="obeStatus">${keep}<option value="pending">대기 (미완료)</option><option value="in_progress">진행중</option><option value="done">완료</option></select></div></div>
@@ -4807,7 +4804,7 @@ function refreshActiveOrderPanel(){
   $('prodNameOut').textContent=`${p.shortName||p.name||p.scheduleName||''}${p.color?` ${p.color}`:''} (${o.shift})`;
   $('lotOut').textContent=info.lot;
   try{ const mem=lotMembers(o); if(mem.length>1) $('lotOut').innerHTML=`${escapeHtml(info.lot)}<div style="font-family:var(--sans);font-size:12px;font-weight:700;color:var(--mes-sub);margin-top:4px;">${mem.length}개 배치를 묶은 로트 · 이 배치 <b style="color:#111827;">${escapeHtml(batchNoOf(o))}</b></div>`; }catch(_){}
-  try{ const lb=$('lotBriefOut'); if(lb){ if(info.ruleId==='CUSTOM'){ if(o.bundleId){ const mem=(workOrders||[]).filter(x=>x.bundleId===o.bundleId); lb.innerHTML=`<div class="lbRow"><span class="lbName">한 로트로 묶음</span><span class="lbMean">${mem.length}개 배치 · 이 배치 드럼 No.${o.drumFrom||1} ~ ${o.drumTo||o.batchDrums}</span></div><div class="ruleApplied">${mem.slice().sort((a,b)=>(a.drumFrom||0)-(b.drumFrom||0)).map(x=>`<span><b>${escapeHtml(batchNoOf(x))}</b></span>`).join('')}</div>`; } else lb.innerHTML='<div class="lbRow"><span class="lbName">직접 지정한 LOT</span><span class="lbMean">작업지시 수정에서 입력한 값이 우선 적용됩니다</span></div>'; } else { const r=getLotRuleById(activeRuleId||getProductLotRuleId(p)); lb.innerHTML=lotRuleBriefHTML(r)+lotBreakdownHTML(r.pattern,o,1,p); } const lm=labelMasterOf(activeLabelCode); lb.innerHTML+=`<div class="ruleApplied"><span>라벨 <b>${escapeHtml(activeLabelCode||'-')}</b></span><span>제조일 <b>${escapeHtml(info.mfgRuleName||'생산일자 그대로')}</b>${lm&&lm.mfgRuleId?' <i>라벨</i>':''}${info.mfgActive&&info.mfg?` → ${escapeHtml(info.mfg)}`:''}</span><span>EXP <b>${escapeHtml(info.expRuleName||'-')}</b>${lm&&lm.expRuleId?' <i>라벨</i>':' <i>제품</i>'}${info.exp?` → ${escapeHtml(info.exp)}`:''}</span>${lm&&(lm.varKeys||[]).length?`<span>변수 <b>${lm.varKeys.length}개</b> <i>라벨</i></span>`:''}</div>`; lb.style.display='block'; } }catch(_){}
+  try{ const lb=$('lotBriefOut'); if(lb){ if(info.ruleId==='CUSTOM'){ if(o.bundleId){ const mem=(workOrders||[]).filter(x=>x.bundleId===o.bundleId); lb.innerHTML=`<div class="lbRow"><span class="lbName">한 로트로 묶음</span><span class="lbMean">${mem.length}개 배치 · 이 배치 드럼 No.${o.drumFrom||1} ~ ${o.drumTo||o.batchDrums}</span></div><div class="ruleApplied">${mem.slice().sort((a,b)=>(a.drumFrom||0)-(b.drumFrom||0)).map(x=>`<span><b>${escapeHtml(batchNoOf(x))}</b></span>`).join('')}</div>`; } else lb.innerHTML='<div class="lbRow"><span class="lbName">직접 지정한 LOT</span></div>'; } else { const r=getLotRuleById(activeRuleId||getProductLotRuleId(p)); lb.innerHTML=lotRuleBriefHTML(r)+lotBreakdownHTML(r.pattern,o,1,p); } const lm=labelMasterOf(activeLabelCode); lb.innerHTML+=`<div class="ruleApplied"><span>라벨 <b>${escapeHtml(activeLabelCode||'-')}</b></span><span>제조일 <b>${escapeHtml(info.mfgRuleName||'생산일자 그대로')}</b>${lm&&lm.mfgRuleId?' <i>라벨</i>':''}${info.mfgActive&&info.mfg?` → ${escapeHtml(info.mfg)}`:''}</span><span>EXP <b>${escapeHtml(info.expRuleName||'-')}</b>${lm&&lm.expRuleId?' <i>라벨</i>':' <i>제품</i>'}${info.exp?` → ${escapeHtml(info.exp)}`:''}</span>${lm&&(lm.varKeys||[]).length?`<span>변수 <b>${lm.varKeys.length}개</b> <i>라벨</i></span>`:''}</div>`; lb.style.display='block'; } }catch(_){}
   try{ const A=lotAlloc(o); if(A&&A.sameLot){ const lb=k=>{ try{ const t=availableLabelTypes(p).find(x=>x.key===k); return t?(t.label||k):k; }catch(e){ return k; } }; const f=1+(lotDrumOffset(o)||0), t=f+Math.round(Number(o.batchDrums)||1)-1;
       $('lotOut').insertAdjacentHTML('beforeend',`<div style="font-family:var(--sans);font-size:12px;font-weight:700;margin-top:6px;"><span class="stPill plan" style="padding:3px 8px;">판매 1~${A.S} · ${escapeHtml(lb(A.sales[0].labelCode))}</span> <span class="stPill part" style="padding:3px 8px;">내부용 ${A.S+1}~${A.total} · ${escapeHtml(lb(A.stockLabel))}</span><div style="color:var(--mes-sub);margin-top:4px;">이 배치 드럼 ${f}~${t}</div></div>`); } }catch(_){}
   $('dateExpOut').textContent=`${info.prodDateDisp} → ${info.exp}`;
@@ -5077,6 +5074,7 @@ async function showPrintSnapshot(e){
 
 $('genBatch').addEventListener('click',async()=>{
   const o=activeOrder();if(!o){flash('먼저 작업지시를 선택하세요',true);return;}
+  if(o.bsHold){flash('라벨 LOT 검토 필요 · 작업배정 LOT 관리에서 검토가 끝나야 출력할 수 있습니다',true);return;}   // v4.79
   const p=resolveOrderProduct(o),worker=$('workerName').value||'',labelCode=selectedLabelTypeBatch;if(!p){flash('현재 제품마스터에서 작업지시 품목을 찾지 못했습니다',true);return;}
   const ruleId=labelEffectiveLotRule(p,labelCode,selectedVariantBatch);
   if(productUsesManualInput3(p,ruleId) && !String(o.customLot||'').trim() && !validManualInput3(String(o.manualLotInput||''),ruleInputLen(ruleId))){
@@ -6145,6 +6143,7 @@ async function sendWithRetry(fallbackDevice,data,label){
       return true;
     }catch(e){
       lastErr=e;
+      if(/시간 초과/.test(String(e&&e.message||e))){ e.maybeSent=true; throw e; }   // v4.78 응답만 늦은 경우 재전송하면 중복 출력 → 재시도 안 함
       if(a<MAX){
         setZebraStatus(`${label} 전송 재시도 ${a}/${MAX-1} · ${e&&e.message||e}`,'warn');
         await delay(1200*a);
@@ -6155,7 +6154,8 @@ async function sendWithRetry(fallbackDevice,data,label){
   throw lastErr;
 }
 
-async function sendItemsAsZpl(items){
+async function sendItemsAsZpl(items,qty){
+  const PQ=Math.max(1,Math.min(999,Math.floor(+qty||1)));   // v4.78 같은 라벨 여러 장 = ^PQ 매수 · v4.80 설명 문구 삭제
   let device=ZEBRA_SELECTED_DEVICE;
   if(!device||typeof device.send!=='function') device=await discoverZebraPrinters(false);
   if(!device) throw new Error('Browser Print에서 Zebra 프린터를 찾지 못했습니다. 프린터 설정의 상태 메시지를 확인하세요.');
@@ -6214,6 +6214,7 @@ async function sendItemsAsZpl(items){
       }
     }catch(e){ failed=e; break; }
 
+    if(PQ>1) zpl=zpl.replace(/\^XZ$/,'^PQ'+PQ+'^XZ');
     const size=zpl.length;   // ZPL은 ASCII(Base64/HEX)라 문자 수 = 바이트 수
     if(size>1950000){
       failed=new Error(`단일 라벨 ZPL 데이터가 약 ${(size/1024/1024).toFixed(2)}MB입니다. 203dpi로 변경하거나 라벨 크기를 확인하세요.`);
@@ -6230,7 +6231,7 @@ async function sendItemsAsZpl(items){
 
   if(failed){
     const err=new Error(`${failed&&failed.message||failed} (전송 완료 ${sentLabels}/${queue.length}장)`);
-    err.sentLabels=sentLabels; err.sentItems=leadingSentItems(); err.total=queue.length;
+    err.sentLabels=sentLabels; err.sentItems=leadingSentItems(); err.total=queue.length; err.maybeSent=!!(failed&&failed.maybeSent);
     throw err;
   }
   setZebraStatus(`ZPL 전송 완료 · ${device.name||'Zebra'} · ${sentLabels}건 (Z64 압축)`,'ok');
@@ -6382,7 +6383,7 @@ async function handleZplFailure(e,items,opts){
   console.error(e);
   const n=(e&&typeof e.sentItems==='number')?e.sentItems:0;
   if(n>0) await safeRecordHistory(items.slice(0,n),opts);   // 실제 출력된 부분만 이력/중복방지에 남긴다
-  const hint=(e&&e.sentLabels>0)?` · 앞의 ${e.sentLabels}장은 이미 출력됨 → ${n+1}번째 라벨부터 출력 범위를 지정해 이어서 출력하세요`:'';
+  const hint=(e&&e.maybeSent)?' · 프린터 응답이 늦었습니다. 실제로 나온 장수를 확인한 뒤 모자란 만큼만 다시 출력하세요':(e&&e.sentLabels>0)?` · 앞의 ${e.sentLabels}장은 이미 출력됨 → ${n+1}번째 라벨부터 출력 범위를 지정해 이어서 출력하세요`:'';
   setZebraStatus(`ZPL 출력 실패 · ${e.message||e}${hint}`,'err');
   flash(`ZPL 출력 실패: ${e.message||e}${hint}`,true);
 }
@@ -6391,7 +6392,7 @@ async function smartPrint(items,opts){
   if(!items?.length){flash('먼저 라벨을 생성하세요',true);return;}
   if(_printBusy){ flash('이미 출력 중입니다. 완료 후 다시 시도하세요',true); return; }   // 더블클릭/동시 출력 방지
   _printBusy=true;
-  try{ await _smartPrintInner(items,opts||{}); }
+  try{ return await _smartPrintInner(items,opts||{}); }
   finally{ _printBusy=false; }
 }
 function lotPrintProblem(items){
@@ -6403,23 +6404,25 @@ function lotPrintProblem(items){
   return '';
 }
 async function _smartPrintInner(items,opts){
-  { const bad=lotPrintProblem(items); if(bad){ flash(bad,true); return; } }
-  if(NOROO.on){
+  const qty=Math.max(1,Math.floor(+opts.qty||1));
+  const pages=qty>1?items.flatMap(it=>Array.from({length:qty},(_,i)=>({...it,drumNo:i+1}))):items;   // 브라우저 인쇄용
+  if(!opts.free){ const bad=lotPrintProblem(items); if(bad){ flash(bad,true); return false; } }   // v4.78 계획 없이 출력은 입력값 그대로
+  if(NOROO.on&&!opts.free){
     const cur=[NOROO.stockDate,NOROO.serialPattern,NOROO.seqOffset].join('|');
     const stale=items.some(it=>{ const c=(it.parts&&it.parts[0]&&it.parts[0].ctx)||it.ctx||{}; return c._stockKey!==undefined && c._stockKey!==cur; });
-    if(stale){ flash('재고생성일/시리얼 설정이 라벨 생성 이후 바뀌었습니다. 라벨을 다시 생성한 뒤 출력하세요',true); return; }
+    if(stale){ flash('재고생성일/시리얼 설정이 라벨 생성 이후 바뀌었습니다. 라벨을 다시 생성한 뒤 출력하세요',true); return false; }
   }
-  if(!(await dupGuard(items,opts))) return;
+  if(!(await dupGuard(items,opts))) return false;
   const method=PRINTER_SETTINGS.method||'auto';
   if(method==='browser'){
-    await safeRecordHistory(items,opts); triggerPrint(items); return;
+    await safeRecordHistory(items,opts); return triggerPrint(pages);
   }
   if(method==='zebra'){
-    try{ await sendItemsAsZpl(items); }
-    catch(e){ await handleZplFailure(e,items,opts); return; }
+    try{ await sendItemsAsZpl(items,qty); }
+    catch(e){ await handleZplFailure(e,items,opts); return false; }
     await safeRecordHistory(items,opts);
     flash('Zebra ZPL 전송 완료 · Z64 압축 일괄 출력');
-    return;
+    return true;
   }
   // auto: Browser Print + 프린터가 실제로 잡히면 ZPL, 아니면 window.print fallback
   if(browserPrintSdkReady()){
@@ -6427,19 +6430,19 @@ async function _smartPrintInner(items,opts){
       if(!ZEBRA_SELECTED_DEVICE) await discoverZebraPrinters(true);
       if(ZEBRA_SELECTED_DEVICE){
         try{
-          await sendItemsAsZpl(items);
+          await sendItemsAsZpl(items,qty);
           await safeRecordHistory(items,opts);
           flash('Zebra ZPL 전송 완료 · Z64 압축 일괄 출력');
-          return;
+          return true;
         }catch(e){
-          // 일부라도 이미 출력됐다면 브라우저 인쇄로 폴백하면 전체가 중복 출력된다 → 폴백 금지
-          if(e&&e.sentLabels>0){ await handleZplFailure(e,items,opts); return; }
+          // 일부라도 이미 출력됐거나(응답만 늦은 경우 포함) 브라우저 인쇄로 폴백하면 중복 출력된다 → 폴백 금지
+          if(e&&(e.sentLabels>0||e.maybeSent)){ await handleZplFailure(e,items,opts); return false; }
           console.warn('Auto ZPL failed; browser print fallback:',e);
         }
       }
     }catch(e){ console.warn('Auto ZPL discovery failed; browser print fallback:',e); }
   }
-  await safeRecordHistory(items,opts); triggerPrint(items);
+  await safeRecordHistory(items,opts); return triggerPrint(pages);
 }
 $('printAllBtn')?.addEventListener('click',async()=>{
   if(!generated.length){flash('먼저 라벨을 생성하세요',true);return;}
@@ -6466,7 +6469,7 @@ function openPackManager(){
   const m=document.createElement('div'); m.id='packMgrModal'; m.className='ksaModal';
   const used=id=>(ALL_PRODUCTS||[]).filter(p=>p.packType===id).length;
   const draw=()=>{ m.innerHTML=`<div class="card" style="max-width:560px;"><div style="display:flex;justify-content:space-between;align-items:center;"><h3>포장재 관리</h3><button class="x" data-close>✕</button></div>
-    <div class="sub">‘수량 × 개당 중량’ 포장재는 프레스일지에서 「개당 kg × 개수」 줄로 입력하고, 파레트에는 개수로 담깁니다. <b>표시 단위</b>가 현품표 · 프레스일지 · 파레트에 찍힙니다 (비우면 이름).</div>
+    
     <table class="palDone" style="width:100%;border-collapse:collapse;margin:10px 0;font-size:13px;"><tr><th style="text-align:left;">이름</th><th>표시 단위</th><th>방식</th><th>개당 kg</th><th>사용 제품</th><th></th></tr>
     ${PACK_TYPES.map(t=>`<tr><td><input type="text" data-pkn="${escapeHtml(t.id)}" value="${escapeHtml(t.name)}" style="width:100%;"></td><td><input type="text" data-pku="${escapeHtml(t.id)}" value="${escapeHtml(t.unit||'')}" placeholder="${escapeHtml(t.name)}" style="width:70px;" title="현품표 · 프레스일지 · 파레트에 찍히는 단위 (비우면 이름)"></td><td><select data-pkm="${escapeHtml(t.id)}"><option value="drum"${t.mode==='drum'?' selected':''}>드럼별 중량</option><option value="count"${t.mode==='count'?' selected':''}>수량 × 개당 중량</option></select></td><td><input type="number" step="any" min="0" data-pkk="${escapeHtml(t.id)}" value="${t.kg??''}" placeholder="-" style="width:80px;"></td><td style="text-align:center;">${used(t.id)}</td><td>${used(t.id)?'':`<button type="button" class="btn btn-ghost auto" data-pkdel="${escapeHtml(t.id)}">삭제</button>`}</td></tr>`).join('')}</table>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><input type="text" id="pkNewName" placeholder="새 포장재 이름 (예: 톤백, 박스)" style="flex:1;min-width:160px;"><input type="text" id="pkNewUnit" placeholder="표시 단위 (예: 백)" style="width:110px;"><select id="pkNewMode"><option value="count">수량 × 개당 중량</option><option value="drum">드럼별 중량</option></select><input type="number" step="any" min="0" id="pkNewKg" placeholder="개당 kg" style="width:90px;"><button type="button" class="btn btn-ghost auto" id="pkAdd">＋ 추가</button></div>
@@ -7271,9 +7274,9 @@ function renderTableInspector(f,box){
   box.className='tableInspector';
   box.innerHTML=`<div class="row2"><div><label>행 수</label><input type="number" id="tblRows" min="1" max="12" value="${f.rows}"></div><div><label>열 수</label><input type="number" id="tblCols" min="1" max="8" value="${f.cols}"></div></div>
     <div class="row2"><label class="checkrow"><input type="checkbox" id="tblBorder" ${f.cellBorder!==false?'checked':''}> 셀 테두리</label><div><label>선 굵기(mm)</label><input type="number" id="tblBorderWidth" step="0.1" min="0.1" max="2" value="${f.borderWidth}"></div></div>
-    <div style="margin-top:8px"><label>셀 글자 맞춤</label><select id="tblCellFit"><option value="" ${!f.cellFit?'selected':''}>줄바꿈 (기본)</option><option value="shrink" ${f.cellFit==='shrink'?'selected':''}>한 줄 · 넘치면 글자 줄임</option><option value="fill" ${f.cellFit==='fill'?'selected':''}>한 줄 · 셀에 꽉 채움 (비율 유지)</option><option value="stretch" ${f.cellFit==='stretch'?'selected':''}>한 줄 · 비율 무시 꽉 채움 (글자 폭 조절)</option></select><div style="font-size:10px;color:#64748b;margin-top:2px">긴 문구가 아래 줄로 넘어가지 않고 셀 크기에 맞춰집니다. 셀마다 따로 정할 수도 있습니다.</div></div>
+    <div style="margin-top:8px"><label>셀 글자 맞춤</label><select id="tblCellFit"><option value="" ${!f.cellFit?'selected':''}>줄바꿈 (기본)</option><option value="shrink" ${f.cellFit==='shrink'?'selected':''}>한 줄 · 넘치면 글자 줄임</option><option value="fill" ${f.cellFit==='fill'?'selected':''}>한 줄 · 셀에 꽉 채움 (비율 유지)</option><option value="stretch" ${f.cellFit==='stretch'?'selected':''}>한 줄 · 비율 무시 꽉 채움 (글자 폭 조절)</option></select></div>
     <div style="margin-top:8px"><label>표 안쪽 배경</label><select id="tblBackground"><option value="white" ${f.tableBg!=='transparent'?'selected':''}>백색</option><option value="transparent" ${f.tableBg==='transparent'?'selected':''}>투명</option></select></div>
-    <div class="hint" style="margin-top:6px">미리보기 표 안의 <b>주황색 점선</b>을 드래그하면 열 너비와 행 높이를 바로 조절할 수 있습니다.</div>
+    
     <div id="tblGrid" style="margin-top:8px;display:grid;gap:7px;grid-template-columns:repeat(${f.cols},minmax(150px,1fr));overflow-x:auto"></div>`;
   const grid=box.querySelector('#tblGrid');
   for(let r=0;r<f.rows;r++) for(let c=0;c<f.cols;c++){
@@ -8130,10 +8133,10 @@ $('fpPrintBtn')?.addEventListener('click',async()=>{
   const copies=Math.max(1,Math.min(99,+$('fpCopies').value||1));
   const lm=fpLabelCode?labelMasterByCode(fpLabelCode):null;
   const part={key:fpKey,ctx:fpCtx,labelCode:fpLabelCode||'',labelName:lm?.labelName||fpLabelCode||'계획 없이 출력'};
-  const items=Array.from({length:copies},(_,i)=>({drumNo:i+1,ctx:fpCtx,parts:[part]}));
+  const items=[{drumNo:1,ctx:fpCtx,parts:[part]}];
   try{
-    await smartPrint(items,{noDup:true});
-    flash('계획 없이 출력을 인쇄했습니다');
+    const ok=await smartPrint(items,{noDup:true,free:true,qty:copies});
+    if(ok) flash(`계획 없이 출력 ${copies}장을 보냈습니다`);
   }catch(e){flash('인쇄 실패: '+(e?.message||e),true);}
 });
 function showFreePrint(){
@@ -8635,7 +8638,7 @@ function setupSeparatedLabelScreens(){
   masterScreen.id='labelMasterScreen';
   const hero=document.createElement('div');
   hero.className='labelMasterHero';
-  hero.innerHTML=`<div><h2>🏷 라벨 마스터</h2><p>모든 라벨을 코드별로 등록·검색·수정하고, 라벨별 기본 LOT 체계를 지정하며 연결 제품을 한 화면에서 관리합니다.<br>제품마스터에서는 사용할 라벨만 선택하면 해당 라벨의 LOT 체계가 자동 적용됩니다.</p></div><div class="labelMasterSearch"><label>라벨 검색</label><input type="search" id="labelMasterSearch" class="field" placeholder="라벨코드 / 라벨명 검색 (예: LBL002, 탑씰 무지)"></div>`;
+  hero.innerHTML=`<div><h2>🏷 라벨 마스터</h2></div><div class="labelMasterSearch"><label>라벨 검색</label><input type="search" id="labelMasterSearch" class="field" placeholder="라벨코드 / 라벨명 검색 (예: LBL002, 탑씰 무지)"></div>`;
   const masterGrid=document.createElement('div');
   masterGrid.className='labelMasterScreenGrid';
   masterPanel.classList.add('labelMasterFormPanel');
@@ -8647,7 +8650,7 @@ function setupSeparatedLabelScreens(){
   const linkPanel=document.createElement('div');
   linkPanel.className='panel labelMasterLinkPanel';
   linkPanel.id='labelMasterLinkPanel';
-  linkPanel.innerHTML=`<div id="labelMasterLinkEmpty" class="empty">왼쪽 등록 라벨 목록에서 라벨을 선택하세요.<br>선택한 라벨의 연결 제품을 여기서 확인하고 추가·해제할 수 있습니다.</div><div id="labelMasterLinkDetail" style="display:none;"><div class="detailTitle" id="labelMasterLinkTitle">—</div><div class="detailSub" id="labelMasterLinkSub">—</div><div class="labelLinkToolbar"><button type="button" class="miniBtn edit" id="labelMasterLinkEditInfo">정보 수정</button><button type="button" class="miniBtn" id="labelMasterLinkEditLayout">🎨 서식 편집</button><button type="button" class="miniBtn" id="labelMasterLinkPrint">🖨 바로 인쇄</button></div><div class="labelLinkSectionTitle"><span>현재 연결된 제품</span><span class="count" id="labelMasterLinkedCount">0개</span></div><div class="labelConnectedList" id="labelMasterConnectedProducts"></div><div class="labelLinkSectionTitle"><span>제품 추가 연결</span><span class="count" id="labelMasterProductSearchCount">0개</span></div><div class="labelLinkSearch"><input type="search" class="field" id="labelMasterProductSearch" placeholder="품목코드 / 품목명(ECOUNT 풀네임) 검색"><button type="button" class="btn btn-ghost auto" id="labelMasterProductClear">초기화</button></div><div class="labelProductSearchList" id="labelMasterProductSearchList"></div><button type="button" class="btn btn-ok" id="labelMasterConnectSelected" style="margin-top:9px;">선택 제품에 이 라벨 연결</button><div class="labelLinkHelp">웹에서 추가·해제한 연결은 수동 연결값으로 기억합니다. Excel 전체 동기화 시에도 수동 추가/해제 상태를 유지하도록 처리됩니다.</div></div>`;
+  linkPanel.innerHTML=`<div id="labelMasterLinkEmpty" class="empty">왼쪽 등록 라벨 목록에서 라벨을 선택하세요.<br>선택한 라벨의 연결 제품을 여기서 확인하고 추가·해제할 수 있습니다.</div><div id="labelMasterLinkDetail" style="display:none;"><div class="detailTitle" id="labelMasterLinkTitle">—</div><div class="detailSub" id="labelMasterLinkSub">—</div><div class="labelLinkToolbar"><button type="button" class="miniBtn edit" id="labelMasterLinkEditInfo">정보 수정</button><button type="button" class="miniBtn" id="labelMasterLinkEditLayout">🎨 서식 편집</button><button type="button" class="miniBtn" id="labelMasterLinkPrint">🖨 바로 인쇄</button></div><div class="labelLinkSectionTitle"><span>현재 연결된 제품</span><span class="count" id="labelMasterLinkedCount">0개</span></div><div class="labelConnectedList" id="labelMasterConnectedProducts"></div><div class="labelLinkSectionTitle"><span>제품 추가 연결</span><span class="count" id="labelMasterProductSearchCount">0개</span></div><div class="labelLinkSearch"><input type="search" class="field" id="labelMasterProductSearch" placeholder="품목코드 / 품목명(ECOUNT 풀네임) 검색"><button type="button" class="btn btn-ghost auto" id="labelMasterProductClear">초기화</button></div><div class="labelProductSearchList" id="labelMasterProductSearchList"></div><button type="button" class="btn btn-ok" id="labelMasterConnectSelected" style="margin-top:9px;">선택 제품에 이 라벨 연결</button></div>`;
   masterGrid.append(masterPanel,listPanel,linkPanel);
   const masterPreview=document.createElement('div');
   masterPreview.className='panel labelMasterPreviewPanel';
@@ -8662,7 +8665,7 @@ function setupSeparatedLabelScreens(){
   top.innerHTML='<div class="left"><button type="button" class="btn btn-ghost auto" id="backToLabelMaster">← 라벨 마스터</button><div class="editorTitle" id="labelEditorCurrentTitle">라벨 서식 편집</div></div><button type="button" class="btn btn-ok auto" id="labelEditorTopSave">☁ 저장</button>';
   const outputPreview=document.createElement('div');
   outputPreview.className='panel editorOutputPreviewPanel';
-  outputPreview.innerHTML=`<div class="editorOutputPreviewHead"><div><h2 style="margin:0;"><span class="n">▣</span> 실제 출력 미리보기</h2><div class="meta" id="editorOutputPreviewMeta">저장 전 실제 출력 형태를 확인할 수 있습니다.</div></div>${previewRotateControlsHtml()}<button type="button" class="btn btn-primary auto" id="editorDirectPrintBtn">🖨 현재 서식 바로 인쇄</button></div><div class="editorOutputPreviewViewport"><div class="editorOutputPreviewInner" id="editorOutputPreviewWrap"></div></div><div class="editorOutputPreviewNote">아래 편집 캔버스에서 항목을 이동·수정하면 이 미리보기도 즉시 갱신됩니다. <b>단축키: Ctrl+C 복사 · Ctrl+V 붙여넣기 · Ctrl+Z 이전</b> · 입력칸에서는 기본 단축키가 유지됩니다.</div>`;
+  outputPreview.innerHTML=`<div class="editorOutputPreviewHead"><div><h2 style="margin:0;"><span class="n">▣</span> 실제 출력 미리보기</h2><div class="meta" id="editorOutputPreviewMeta">저장 전 실제 출력 형태를 확인할 수 있습니다.</div></div>${previewRotateControlsHtml()}<button type="button" class="btn btn-primary auto" id="editorDirectPrintBtn">🖨 현재 서식 바로 인쇄</button></div><div class="editorOutputPreviewViewport"><div class="editorOutputPreviewInner" id="editorOutputPreviewWrap"></div></div>`;
   const workspace=document.createElement('div');
   workspace.className='labelEditorWorkspace';
   const setupCol=document.createElement('div');
@@ -11356,7 +11359,7 @@ $('plBody')?.addEventListener('click',e=>{
 function plRenderColsPanel(){
   const box=$('plColsPanel'); if(!box) return;
   const all=[...PL_COLS,...Object.keys(PL_COLDEFS).filter(c=>!PL_COLS.includes(c))];
-  box.innerHTML=`<div class="lockednote" style="margin:0 0 10px;">표시할 컬럼을 체크하고, <b>⠿</b>를 잡고 좌우로 끌어 순서를 바꾸세요(◀ ▶ 버튼도 사용 가능). 수기 입력칸 6개와 합계는 항상 오른쪽에 고정됩니다.</div>
+  box.innerHTML=`
     <div class="plColChips" id="plColChips">${all.map(c=>`<span class="plColChip${PL_COLS.includes(c)?'':' off'}" data-c="${c}"><span class="plGrip" title="끌어서 이동">⠿</span><label><input type="checkbox"${PL_COLS.includes(c)?' checked':''}> ${PL_COLDEFS[c].l}</label><button type="button" data-mv="-1">◀</button><button type="button" data-mv="1">▶</button></span>`).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:10px;"><button type="button" class="btn btn-primary auto" id="plColsSave">저장</button><button type="button" class="btn btn-ghost auto" id="plColsReset">기본값</button><button type="button" class="btn btn-ghost auto" id="plColsClose">닫기</button></div>`;
 }
@@ -12299,7 +12302,7 @@ async function palPreview(id){
   document.getElementById('palNew')?.addEventListener('click',()=>{
     document.getElementById('palNewModal')?.remove();
     const m=document.createElement('div'); m.id='palNewModal'; m.className='ksaModal';
-    m.innerHTML=`<div class="card" style="max-width:460px;"><div style="display:flex;justify-content:space-between;"><div><h3>파레트 생성</h3><div class="sub">번호는 P-생산일-일련번호로 자동 부여됩니다.</div></div><button class="x" data-close>✕</button></div>
+    m.innerHTML=`<div class="card" style="max-width:460px;"><div style="display:flex;justify-content:space-between;"><div><h3>파레트 생성</h3></div><button class="x" data-close>✕</button></div>
       <div class="row2"><div><label>생산일자</label><input type="date" id="pnD" value="${document.getElementById('palDate').value||todayISO()}"></div><div><label>근무조</label><select id="pnS"><option>주간</option><option>야간</option></select></div></div>
       <label>파레트 종류</label><select id="pnT">${palTypeOptions()}</select>
       <label>최대 적재 수량 (페일·박스·드럼)</label><input type="number" id="pnM" min="1" value="40">
@@ -12447,6 +12450,9 @@ async function bsSyncWorkOrders(silent){
         PC.set(ck,m); return m; };
       for(let k=0;k<N;k++){
         const key=`bso:${o.id}|${k+1}`; want.add(key);
+        { const llH=L&&Array.isArray(L.lots)?L.lots[k]:null, oh=byKey.get(key);   // v4.79 작업배정 「검토 필요」 라벨 LOT 보류: 라벨 작업지시를 만들거나 바꾸지 않고 출력 금지 표시
+          if(llH&&llH.hold){ if(oh&&!oh.bsHold){ oh.bsHold='라벨 LOT 검토 필요'; upd++; } continue; }
+          if(oh&&oh.bsHold){ delete oh.bsHold; upd++; } }
         const m=await pick(k); if(!m){ miss.push((SPL[k]?SPL[k].code+' '+SPL[k].name:(o.fcode||o.prod||'')+' '+(o.fname||o.prodName||''))); continue; }
         const p=m.p, variant=m.variant, labelCode=m.labelCode, ruleId=m.ruleId;
         const lot0=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim();
@@ -12580,7 +12586,7 @@ async function mxUpload(file){
       <td>${r.chg.length?`<label><input type="checkbox" data-mxchg="${i}"> ${r.chg.length}건 파일 값으로 교체</label>${list(r,r.chg,'c')}`:'-'}</td>
       <td>${r.same}</td><td>${r.onlyCur||'-'}<br><small>(그대로 둠)</small></td></tr>`).join('')}</table>
     ${skipped.length?`<div class="sub">이 앱에서 쓰지 않는 항목은 건너뜀: ${skipped.map(escapeHtml).join(', ')}</div>`:''}
-    <div class="mxNote">· <b>다른 것(교체)</b>은 체크한 경우에만 업로드 파일 값으로 바꿉니다. 체크하지 않으면 지금 값을 그대로 둡니다.<br>· 반영 전에 지금 마스터를 <b>자동으로 다운로드(백업)</b>합니다. 문제가 있으면 그 파일을 다시 업로드하면 됩니다.<br>· 반영 후 화면을 새로 불러옵니다. 다른 기기도 새로고침해 주세요.</div>
+    
     <div class="acts"><button type="button" id="mxCancel">취소</button><button type="button" id="mxApply">선택한 것 반영</button></div></div>`;
   document.body.appendChild(m);
   m.addEventListener('click',e=>{ if(e.target===m||e.target.id==='mxCancel') m.remove(); });
