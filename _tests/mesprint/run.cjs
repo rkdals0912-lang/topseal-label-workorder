@@ -1,4 +1,4 @@
-/* MES 주도 배치시트 출력 시제품 시험 — LOT_FEED_CONTRACT.md(Decision 175) 합성 예시 행 기준. 실제 MES 연결 없음.
+/* v254 · MES 주도 배치시트 출력 시제품 시험 — LOT_FEED_CONTRACT.md(Decision 175) 합성 예시 행 기준. 실제 MES 연결 없음.
    실행: 저장소 폴더에서 `python3 -m http.server 8766` 후 `node _tests/mesprint/run.cjs` (playwright 필요) */
 const {chromium}=require('playwright');const fs=require('fs');
 const BASE=process.env.BASE||'http://localhost:8766';
@@ -30,8 +30,17 @@ const STUB=()=>{document.getElementById('lgOv')?.remove();window.__BS_BASE={RAWM
     r=await BS_PRINT.render([E7v]);out.prev=r.errors.map(e=>e.code);
     r=await BS_PRINT.render([E5]);out.cancel=r.errors.map(e=>e.code);
     r=await BS_PRINT.render([EX]);out.unknown=r.errors.map(e=>e.code);
-    r=await BS_PRINT.render([E1a,E6u]);out.strict={ok:r.ok,sheets:r.sheets};
-    r=await BS_PRINT.render([E1a,E6u],{strict:false});out.loose={ok:r.ok,sheets:r.sheets,err:r.errors.length};
+    r=await BS_PRINT.render([E1a,E6u],{strict:true});out.strict={ok:r.ok,sheets:r.sheets};
+    r=await BS_PRINT.render([E1a,E6u]);out.loose={ok:r.ok,sheets:r.sheets,err:r.errors.length};
+    // v254: MES 순서 그대로
+    r=await BS_PRINT.render([E9,E1b,E1a]);const ix=['T26115016','T26115002','T26115001'].map(l=>r.html.indexOf('배치번호 '+l));out.order={ok:r.ok,ix,printed:r.printed.map(x=>x.basicLot)};
+    // v254: 같은 배정 · 슬롯에 다른 Batch No → CONFLICT
+    r=await BS_PRINT.render([E1a,{...E1a,basicLot:'T26115099'}]);out.conflict={codes:r.errors.map(e=>e.code),sheets:r.sheets};
+    // v254: 라벨 LOT 뒷면 · 검토 필요는 보류 표시
+    r=await BS_PRINT.render([B('MJOB-L',1,{basicLot:'TL001',labelLot:'KR261124-A'})]);out.label=r.html.includes('KR261124-A');
+    r=await BS_PRINT.render([{...E9,labelLot:'KR-HOLD-9'}]);out.hold={held:r.html.includes('검토 필요 (보류)'),raw:r.html.includes('KR-HOLD-9')};
+    // v254: 배정 일부만 발행 (1번만 발행, 2번 미발행) → 1번 출력, 배치 1/2
+    r=await BS_PRINT.render([B('MJOB-EXAMPLE-6',1,{basicLot:'T26115011',labelLot:'T26115011'})]);out.partial={ok:r.ok,sheets:r.sheets,of:r.html.includes('1 / 2')||r.html.includes('1/2')};
     r=await BS_PRINT.render([E2]);out.completed={ok:r.ok,warn:r.warnings.map(w=>w.code)};
     out.shift=BS_PRINT.plan([E1a]).items[0].o.shift;
     out.batchSize=BS_PRINT.plan([B('MJOB-BS',1,{basicLot:'TBS1',batchSize:700})]).warnings.map(w=>w.code);
@@ -39,7 +48,10 @@ const STUB=()=>{document.getElementById('lgOv')?.remove();window.__BS_BASE={RAWM
     // 기존 작업지시가 있으면 그 설정(대체 원재료 · 비율 · 특이사항)을 읽어 같은 배치시트 — 기존 출력과 동일한지
     const ex={id:tsOid('MJOB-EXAMPLE-1'),tsId:'MJOB-EXAMPLE-1',status:'open',date:'2026-11-24',shift:'주간',mixer:'M1',fam:'Bulk',prod:'B1',prodName:'Bulk A',type:'기본',ratio:1.5,batches:2,lotUnit:'batch',lots:['T26115001','T26115002'],note:'현장 특이사항 테스트',subs:[],rcBase:false,createdAt:'x'};
     DB.orders[ex.id]=ex;const legacy=psheetHtml(ex,1,2,'T26115001');
-    r=await BS_PRINT.render([E1a]);out.parity={same:r.html.includes(legacy),note:r.html.includes('현장 특이사항 테스트'),warn:r.warnings.map(w=>w.code)};
+    // v254: 레시피 설정(비율 · 특이사항)은 기존 작업지시, 생산일 · 근무조 · 믹서 · 라벨 LOT는 LOT 관리 값 → 기존 출력과 그 부분만 다름
+    const want=psheetHtml({...ex,shift:'미지정',mixer:'M1',date:'2026-11-24',label:{lots:[{lot:'T26115001'}]}},1,2,'T26115001');
+    r=await BS_PRINT.render([E1a]);out.parity={same:r.html.includes(want),note:r.html.includes('현장 특이사항 테스트'),warn:r.warnings.map(w=>w.code)};
+    r=await BS_PRINT.render([{...E1a,productionDate:'2026-11-30',shift:'NIGHT',mixerName:'M3'}]);out.auth={date:r.html.includes('2026-11-30'),night:r.html.includes('>야간<'),m3:r.html.includes('M3'),oldDate:r.html.includes('>2026-11-24<')};
     printSheets([ex]);out.legacy={inDoc:PV.doc.includes(legacy),ids:PV.ids};document.getElementById('pvOv')?.remove();
     r=await BS_PRINT.render([E1a],{useOrder:false});out.noOrder={same:r.html.includes(legacy),noNote:!r.html.includes('현장 특이사항 테스트')};
     delete DB.orders[ex.id];
@@ -56,13 +68,19 @@ const STUB=()=>{document.getElementById('lgOv')?.remove();window.__BS_BASE={RAWM
   check('이전 제품 · 무효(VOIDED) 거부',R.prev.includes('PREVIOUS_PRODUCT'));
   check('취소된 배정 거부',R.cancel.includes('CANCELLED'));
   check('레시피에 없는 제품 → 오류',R.unknown.includes('UNKNOWN_PRODUCT'));
-  check('기본(strict): 하나라도 오류면 출력 안 함',R.strict.ok===false&&R.strict.sheets===0);
-  check('strict:false → 정상 배치만 출력 + 오류 목록',R.loose.ok&&R.loose.sheets===1&&R.loose.err===1);
+  check('기본: 발행된 배치만 출력 + 뺀 배치 목록 (다시 고르지 않음)',R.loose.ok&&R.loose.sheets===1&&R.loose.err===1);
+  check('strict:true → 하나라도 오류면 출력 안 함',R.strict.ok===false&&R.strict.sheets===0);
+  check('MES가 보낸 순서 그대로 출력',R.order.ok&&R.order.ix.every((v,i,a)=>v>=0&&(i===0||v>a[i-1]))&&R.order.printed.join()==='T26115016,T26115002,T26115001',JSON.stringify(R.order));
+  check('같은 배정 · 슬롯에 다른 Batch No → CONFLICT',R.conflict.codes.includes('CONFLICT')&&R.conflict.sheets===1);
+  check('라벨 LOT = LOT 관리 labelLot (배치시트 뒷면)',R.label);
+  check('라벨 LOT 검토 필요 → 「검토 필요 (보류)」 표시',R.hold.held&&!R.hold.raw);
+  check('배정 일부만 발행돼도 발행된 배치 출력',R.partial.ok&&R.partial.sheets===1);
+  check('생산일 · 근무조 · 믹서 = LOT 관리 값 (기존 작업지시보다 우선)',R.auth.date&&R.auth.night&&R.auth.m3&&!R.auth.oldDate,JSON.stringify(R.auth));
   check('관리 마감 · 생산 시작 · 검토 필요 → 출력하되 경고',R.completed.ok&&R.completed.warn.includes('COMPLETED')&&R.completed.warn.includes('HAS_STARTED')&&R.multi.warn.includes('LABEL_LOT_REVIEW'));
   check('근무조 null → 미지정',R.shift==='미지정');
   check('MES batchSize와 배치시트 Batch Size 차이 → 경고',R.batchSize.includes('BATCH_SIZE_DIFFERS'));
   check('작업지시를 만들거나 바꾸지 않음 (DB 쓰기 0 · 자료 그대로)',R.noWrites.writes===0&&R.noWrites.same,JSON.stringify(R.noWrites));
-  check('기존 작업지시가 있으면 그 설정 사용 · 기존 배치시트와 같은 내용',R.parity.same&&R.parity.note&&R.parity.warn.includes('USES_WORK_ORDER'));
+  check('기존 작업지시가 있으면 레시피 설정(비율 · 특이사항) 사용 · 같은 배치시트 화면',R.parity.same&&R.parity.note&&R.parity.warn.includes('USES_WORK_ORDER'));
   check('기존 일괄 출력(printSheets)은 그대로 · 출력 표시 대상 유지',R.legacy.inDoc&&R.legacy.ids.length===1);
   check('useOrder:false → 레시피 기본값으로 출력',!R.noOrder.same&&R.noOrder.noNote);
   check('미리보기: 기존 창 · 출력 표시(markPrinted) 대상 없음',R.preview.ok&&R.preview.ov&&R.preview.ids===0&&/2장/.test(R.preview.title||''));
