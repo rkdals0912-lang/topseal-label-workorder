@@ -3545,6 +3545,8 @@ function renderLabelHtml(layoutKey,ctx,editable=false){
           }
           const cellFontKey=c.fontFamily||f.fontFamily||(c.mono?'system-mono':'system-sans');
           const cellBg=f.tableBg==='transparent'?'transparent':'#fff';
+          const fitM=(c.fit||f.cellFit||'');   // v4.77 '' 줄바꿈 · shrink 한 줄(넘치면 줄임) · fill 한 줄(셀에 꽉 채움) · stretch 한 줄(비율 무시 · 셀 가로·세로에 꽉)
+          if(fitM==='shrink'||fitM==='fill'||fitM==='stretch') return `<td class="${fontClass(cellFontKey)}" data-font="${escapeHtml(cellFontKey)}" data-cellfit="${fitM}" data-basesize="${c.size||f.size||9}" style="${tdBorder}background:${cellBg}!important;font-size:${c.size||f.size||9}pt;font-weight:${c.weight||400};font-family:${fontCss(cellFontKey,c.mono)} !important;text-align:${c.align||'left'};padding:1mm 1.5mm;vertical-align:middle;overflow:hidden;white-space:nowrap;"><span class="tcFit" style="display:inline-block;white-space:nowrap;line-height:1.1;">${escapeHtml(String(val).replace(/\s*\n\s*/g,' '))}</span></td>`;
           return `<td class="${fontClass(cellFontKey)}" data-font="${escapeHtml(cellFontKey)}" style="${tdBorder}background:${cellBg}!important;font-size:${c.size||f.size||9}pt;font-weight:${c.weight||400};font-family:${fontCss(cellFontKey,c.mono)} !important;text-align:${c.align||'left'};padding:1mm 1.5mm;vertical-align:middle;overflow:hidden;">${escapeHtml(String(val)).replace(/\n/g,'<br>')}</td>`;
         }).join('')+'</tr>';
       }).join('');
@@ -3628,6 +3630,22 @@ function fitTextToBox(el){
 function applyAutoFitFields(root){
   if(!root) return;
   root.querySelectorAll('[data-autofit="1"]').forEach(fitTextToBox);
+  root.querySelectorAll('td[data-cellfit]').forEach(fitTableCell);
+}
+// v4.77 표 셀 글자 맞춤: 한 줄로 두고 셀 크기에 맞춰 글자 크기 조절 (shrink = 넘칠 때만 줄임 · fill = 셀에 꽉 차게 키우기/줄이기)
+function fitTableCell(td){
+  const sp=td&&td.querySelector(':scope > .tcFit'); if(!sp) return;
+  const base=parseFloat(td.dataset.basesize)||9;
+  sp.style.fontSize=base+'pt'; sp.style.transform=''; sp.style.position='absolute'; sp.style.visibility='hidden';
+  const w=sp.offsetWidth, h=sp.offsetHeight; sp.style.position=''; sp.style.visibility='';
+  const cs=getComputedStyle(td), aw=td.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0), ah=td.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0);
+  if(!(w>0&&h>0&&aw>0&&ah>0)) return;
+  if(td.dataset.cellfit==='stretch'){   // 세로는 셀 높이에 맞추고 가로는 글자 폭을 늘이거나 좁혀 셀 너비에 꽉
+    sp.style.fontSize=Math.max(3,base*ah/h*0.95).toFixed(2)+'pt'; td.style.textAlign='left';
+    const w2=sp.offsetWidth; if(w2>0){ sp.style.transformOrigin='0 50%'; sp.style.transform=`scaleX(${(aw/w2).toFixed(4)})`; }
+    return; }
+  let k=Math.min(aw/w,ah/h)*0.97; if(td.dataset.cellfit==='shrink') k=Math.min(1,k);
+  sp.style.fontSize=Math.max(3,base*k).toFixed(2)+'pt';
 }
 
 function inferLabelVariant(labelName){
@@ -3847,6 +3865,7 @@ function filteredOrders(){
 }
 /* v4.76 작업지시 목록 표시 기준: Batch No(반제품 코드 · 반제품명 · Batch No) / 라벨 로트(제품 코드 · 제품명 · 라벨 LOT) */
 let ORDER_VIEW=(()=>{try{return localStorage.getItem('ksa-order-view')==='batch'?'batch':'label'}catch(e){return 'label'}})();
+function bsSemiName(code){ code=String(code||'').trim(); if(!code) return ''; const q=normalizeProductSearch(code), x=(ALL_PRODUCTS||[]).find(y=>normalizeProductSearch(y.code||'')===q); return x?String(x.name||x.shortName||x.scheduleName||'').trim():''; }   // v4.77 반제품 코드 → 품목명 (제품마스터)
 function syncOrderViewSeg(){document.querySelectorAll('#orderViewSeg [data-ov]').forEach(b=>{b.classList.toggle('on',b.dataset.ov===ORDER_VIEW);b.setAttribute('aria-pressed',b.dataset.ov===ORDER_VIEW)})}
 document.getElementById('orderViewSeg')?.addEventListener('click',e=>{const b=e.target.closest('[data-ov]');if(!b)return;ORDER_VIEW=b.dataset.ov;try{localStorage.setItem('ksa-order-view',ORDER_VIEW)}catch(_){}syncOrderViewSeg();renderOrderList()});
 function renderOrderList(){
@@ -3874,7 +3893,7 @@ function renderOrderList(){
       }catch(e){}
     }
     let lotOnly=lotDisplay; const mcName=String(o.machine||'').trim()||'설비 미지정';
-    const isB=ORDER_VIEW==='batch', vName=isB?(o.bsProdName||o.bsProd||pname):pname, vCode=isB?(o.bsProd||''):(String((p&&p.code)||o.productCode||'')), vLot=isB?(o.bsBatch||'-'):lotOnly;
+    const isB=ORDER_VIEW==='batch', vName=isB?(o.bsProdName||bsSemiName(o.bsProd)||pname):pname, vCode=isB?'':(String((p&&p.code)||o.productCode||'')), vLot=isB?(o.bsBatch||(/^T\d{8}$/i.test(String(o.bsLot||o.customLot||'').trim())?String(o.bsLot||o.customLot).trim():'-')):lotOnly;
     return `<div class="orderCard ${o.id===activeOrderId?'active':''}${orderSel.has(o.id)?' sel':''}" data-id="${o.id}">
   <label class="orderChk" style="position:absolute;top:0;left:0;bottom:0;width:38px;display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer;z-index:2;"><input type="checkbox" data-osel="${o.id}" style="width:20px;height:20px;margin:0;"${orderSel.has(o.id)?' checked':''}></label>
   <div class="top" style="padding-left:30px;padding-right:4px;"><span class="pname">${escapeHtml(vName)}${pcolor&&!isB?` ${escapeHtml(pcolor)}`:''}</span>${vCode?`<span class="pcode" style="margin-left:6px;font-size:11px;color:var(--sub);font-weight:700;">${escapeHtml(vCode)}</span>`:''}${orderNoLabel(o)?'<span style="margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;white-space:nowrap;">라벨 미연결</span>':''}</div>
@@ -7252,6 +7271,7 @@ function renderTableInspector(f,box){
   box.className='tableInspector';
   box.innerHTML=`<div class="row2"><div><label>행 수</label><input type="number" id="tblRows" min="1" max="12" value="${f.rows}"></div><div><label>열 수</label><input type="number" id="tblCols" min="1" max="8" value="${f.cols}"></div></div>
     <div class="row2"><label class="checkrow"><input type="checkbox" id="tblBorder" ${f.cellBorder!==false?'checked':''}> 셀 테두리</label><div><label>선 굵기(mm)</label><input type="number" id="tblBorderWidth" step="0.1" min="0.1" max="2" value="${f.borderWidth}"></div></div>
+    <div style="margin-top:8px"><label>셀 글자 맞춤</label><select id="tblCellFit"><option value="" ${!f.cellFit?'selected':''}>줄바꿈 (기본)</option><option value="shrink" ${f.cellFit==='shrink'?'selected':''}>한 줄 · 넘치면 글자 줄임</option><option value="fill" ${f.cellFit==='fill'?'selected':''}>한 줄 · 셀에 꽉 채움 (비율 유지)</option><option value="stretch" ${f.cellFit==='stretch'?'selected':''}>한 줄 · 비율 무시 꽉 채움 (글자 폭 조절)</option></select><div style="font-size:10px;color:#64748b;margin-top:2px">긴 문구가 아래 줄로 넘어가지 않고 셀 크기에 맞춰집니다. 셀마다 따로 정할 수도 있습니다.</div></div>
     <div style="margin-top:8px"><label>표 안쪽 배경</label><select id="tblBackground"><option value="white" ${f.tableBg!=='transparent'?'selected':''}>백색</option><option value="transparent" ${f.tableBg==='transparent'?'selected':''}>투명</option></select></div>
     <div class="hint" style="margin-top:6px">미리보기 표 안의 <b>주황색 점선</b>을 드래그하면 열 너비와 행 높이를 바로 조절할 수 있습니다.</div>
     <div id="tblGrid" style="margin-top:8px;display:grid;gap:7px;grid-template-columns:repeat(${f.cols},minmax(150px,1fr));overflow-x:auto"></div>`;
@@ -7260,11 +7280,12 @@ function renderTableInspector(f,box){
     const cell=(f.cells[r]&&f.cells[r][c])||{kind:'static',text:'',align:c===0?'left':'left',size:f.size||9,weight:400};
     if(!f.cells[r]) f.cells[r]=[]; f.cells[r][c]=cell;
     const wrap=document.createElement('div');wrap.className='tableCellEditor';
-    wrap.innerHTML=`<div class="cellHead">${r+1}행 ${c+1}열</div><select class="cellVar"><option value="">고정 텍스트</option>${editorVariableList(cell&&cell.bind).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input class="cellText" type="text" placeholder="셀 텍스트"><div class="tableCellMini"><select class="cellAlign"><option value="left">왼쪽</option><option value="center">가운데</option><option value="right">오른쪽</option></select><input class="cellSize" type="number" min="5" max="72" step=".5"><select class="cellWeight"><option value="400">보통</option><option value="600">중간</option><option value="700">굵게</option><option value="900">매우 굵게</option></select></div><div style="margin-top:5px"><label style="font-size:10px">셀 글꼴</label><select class="cellFont"></select><div class="cellFontState" style="font-size:9px;color:#64748b;margin-top:2px"></div></div>`;
+    wrap.innerHTML=`<div class="cellHead">${r+1}행 ${c+1}열</div><select class="cellVar"><option value="">고정 텍스트</option>${editorVariableList(cell&&cell.bind).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input class="cellText" type="text" placeholder="셀 텍스트"><div class="tableCellMini"><select class="cellAlign"><option value="left">왼쪽</option><option value="center">가운데</option><option value="right">오른쪽</option></select><input class="cellSize" type="number" min="5" max="72" step=".5"><select class="cellWeight"><option value="400">보통</option><option value="600">중간</option><option value="700">굵게</option><option value="900">매우 굵게</option></select></div><div style="margin-top:5px"><label style="font-size:10px">글자 맞춤</label><select class="cellFit"><option value="">표 설정 따름</option><option value="wrap">줄바꿈</option><option value="shrink">한 줄 · 넘치면 줄임</option><option value="fill">한 줄 · 꽉 채움</option><option value="stretch">한 줄 · 비율 무시 꽉 채움</option></select></div><div style="margin-top:5px"><label style="font-size:10px">셀 글꼴</label><select class="cellFont"></select><div class="cellFontState" style="font-size:9px;color:#64748b;margin-top:2px"></div></div>`;
     const sel=wrap.querySelector('.cellVar'),txt=wrap.querySelector('.cellText'),al=wrap.querySelector('.cellAlign'),sz=wrap.querySelector('.cellSize'),wt=wrap.querySelector('.cellWeight'),ft=wrap.querySelector('.cellFont'),fs=wrap.querySelector('.cellFontState');
     sel.value=cell.kind==='bind'?(cell.bind||''):'';txt.value=cell.kind==='static'?(cell.text||''):'';txt.style.display=cell.kind==='bind'?'none':'block';al.value=cell.align||'left';sz.value=cell.size||f.size||9;wt.value=String(cell.weight||400);fillFontSelect(ft,cell.fontFamily||f.fontFamily||(cell.mono?'system-mono':'system-sans'));if(fs){const fk=cell.fontFamily||f.fontFamily||(cell.mono?'system-mono':'system-sans');fs.textContent=`적용값: ${fontOption(fk).label}`;}
     sel.addEventListener('change',()=>{if(sel.value){cell.kind='bind';cell.bind=sel.value;delete cell.text;txt.style.display='none';}else{cell.kind='static';cell.text=txt.value;delete cell.bind;txt.style.display='block';}renderCanvasOnly();});
     txt.addEventListener('input',()=>{cell.kind='static';cell.text=txt.value;renderCanvasOnly();});
+    const cf=wrap.querySelector('.cellFit'); if(cf){ cf.value=cell.fit||''; cf.addEventListener('change',()=>{ pushEditorUndo('cell-fit'); if(cf.value) cell.fit=cf.value; else delete cell.fit; renderCanvasOnly(); renderEditorOutputPreview(); }); }
     al.addEventListener('change',()=>{cell.align=al.value;renderCanvasOnly();});sz.addEventListener('input',()=>{cell.size=+sz.value||9;renderCanvasOnly();});wt.addEventListener('change',()=>{cell.weight=+wt.value||400;renderCanvasOnly();});ft.addEventListener('change',async()=>{
       pushEditorUndo('cell-font');
       cell.fontFamily=LABEL_FONTS.some(x=>x.key===ft.value)?ft.value:'system-sans';
@@ -7288,6 +7309,7 @@ function renderTableInspector(f,box){
     renderCanvasOnly();
     renderEditorOutputPreview();
   });
+  box.querySelector('#tblCellFit')?.addEventListener('change',e=>{ pushEditorUndo('table-fit'); if(e.target.value) f.cellFit=e.target.value; else delete f.cellFit; renderCanvasOnly(); renderEditorOutputPreview(); });
   box.querySelector('#tblBorder').addEventListener('change',e=>{f.cellBorder=e.target.checked;renderCanvasOnly();});
   box.querySelector('#tblBorderWidth').addEventListener('input',e=>{f.borderWidth=Math.max(.1,+e.target.value||.3);renderCanvasOnly();});
   box.querySelector('#tblRows').addEventListener('change',e=>{resizeTableField(f,+e.target.value||1,f.cols);f.rowHeights=Array.from({length:f.rows},()=>100/f.rows);renderTableInspector(f,box);renderCanvasOnly();});
@@ -12326,9 +12348,9 @@ function bsLoadCfg(){
   return new Promise(res=>{ try{ const sc=document.createElement('script'); sc.src='./batch/config.js?ts='+Date.now(); sc.onload=()=>res(true); sc.onerror=()=>res(false); document.head.appendChild(sc); }catch(e){ res(false); } });
 }
 function bsDay(off){ const d=new Date(Date.now()+9*3600e3+off*864e5); return d.toISOString().slice(0,10); }
-async function bsBridgeOrders(){
+async function bsBridgeOrders(days){
   await bsLoadCfg();
-  const c=window.BS_CONFIG||{}, since=bsDay(-7);
+  const c=window.BS_CONFIG||{}, since=bsDay(-(days||7));
   if(c.url&&c.anonKey){
     const u=String(c.url).replace(/\/+$/,'')+'/rest/v1/docs?select=id,data&coll=eq.orders&data->>date=gte.'+since;
     const r=await fetch(u,{headers:{apikey:c.anonKey,Authorization:'Bearer '+c.anonKey,Accept:'application/json'}});
@@ -12499,6 +12521,11 @@ async function bsSyncWorkOrders(silent){
         const rm=new Set(gone.filter(x=>!used(x)).map(x=>x.id));
         if(rm.size){ const b2=workOrders.length; workOrders=workOrders.filter(x=>!rm.has(x.id)); del+=b2-workOrders.length; }
       } }catch(e){ console.warn('bso gone cleanup',e); } }
+    // v4.77 7일보다 오래된 작업지시도 Batch No · 반제품명 채우기 (정보 칸만 · 한 번만 시도)
+    try{ const need=(workOrders||[]).filter(x=>/^bso(-old)?:/.test(String(x.importKey||''))&&x.bsBatch==null&&!x.bsInfo);
+      if(need.length){ const older=await bsBridgeOrders(120), byId=new Map((older||[]).map(o=>[String(o.id),o]));
+        need.forEach(x=>{ x.bsInfo=1; upd++; const m=String(x.importKey).match(/^bso(?:-old)?:([^|]+)\|(\d+)/); const o=m&&byId.get(m[1]); if(!o) return;
+          const lots=Array.isArray(o.lots)?o.lots:[], k=(+m[2]||1)-1; x.bsBatch=String((o.lotUnit==='order'?lots[0]:lots[k])||lots[0]||'').trim(); x.bsProdName=String(o.prodName||''); if(!x.bsProd) x.bsProd=String(o.prod||''); }); } }catch(e){ console.warn('bso info',e); }
     if(add||upd||del){ await saveWorkOrders(); try{ LOTC=null; await plMoveRecs(plMoves); }catch(e){ console.warn('presslog move',e); } try{ renderOrderList(); }catch(e){} try{ if(document.body.classList.contains('view-presslog')) renderPressLogView(); }catch(e){} }
     if(!silent&&(add||upd||del)) flash(`배합 작업지시 반영 · 라벨 작업지시 신규 ${add} · 갱신 ${upd}${del?` · 삭제 ${del}`:''}`);
     if(miss.length&&!silent) flash(`제품마스터에 없는 품목 ${miss.length}건: ${[...new Set(miss)].slice(0,3).join(', ')}`,true);
