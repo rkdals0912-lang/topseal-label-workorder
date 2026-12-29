@@ -3644,8 +3644,11 @@ function tsDiff(o,w){const D=[];
   if(o.prod!==w.prod)D.push('제품 '+o.prod+'→'+w.prod);if((+o.batches||1)!==w.batches)D.push('배치 '+(o.batches||1)+'→'+w.batches);if((o.lots||[]).join(',')!==w.lots.join(','))D.push('Batch No');
   const L=tsLabel(w);if(L&&tsLabSig(o.label)!==tsLabSig(L))D.push('라벨 LOT');return D}
 /* 시작된 작업지시에도 검토 필요 라벨 LOT는 보류만 덧붙임 (안전 쪽 · 다른 내용은 바꾸지 않음) */
-function tsHoldOnly(o,g){const lb=o.label;if(!lb||!Array.isArray(lb.lots))return null;const rv=new Map(g.act.filter(r=>r.reviewRequired).map(r=>[String(r.basicLot||''),r]));let ch=false;
-  const lots=lb.lots.map((x,i)=>{const b=String((o.lots||[])[i]||'');if(rv.has(b)&&!x.hold){ch=true;return {...x,lot:'',hold:true,holdLot:x.lot}}return x});return ch?{...lb,lots}:null}
+function tsHoldOnly(o,g){const lb=o.label;if(!lb||!Array.isArray(lb.lots))return null;const by=new Map(g.act.map(r=>[String(r.basicLot||''),r]));let ch=false;
+  const lots=lb.lots.map((x,i)=>{const r=by.get(String((o.lots||[])[i]||''));if(!r)return x;
+    if(r.reviewRequired&&!x.hold){ch=true;return {...x,lot:'',hold:true,holdLot:x.lot}}
+    if(!r.reviewRequired&&x.hold){ch=true;const {hold,holdLot,...y}=x;return {...y,lot:String(r.labelLot||holdLot||'').trim()}}   // 검토 끝 → 보류 해제
+    return x});return ch?{...lb,lots}:null}
 async function tsApply(rows){const now=iso();let nNew=0,nUpd=0,nCan=0,nWarn=0,nSkip=0,nErr=0,nWait=0;const ALL=Object.values(DB.orders);const I=[];
   const note=(g,kind,msg)=>{const r=g.head||{};I.push({kind,aid:g.aid,date:r.productionDate||'',code:r.productCode||'',name:r.productName||'',msg})};
   const warnO=async(o,g,msg,extra)=>{const n={...o,tsId:g.aid,tsWarn:msg,...(extra||{})};if(o.tsWarn!==msg||(extra&&Object.keys(extra).some(k=>JSON.stringify(o[k])!==JSON.stringify(extra[k])))){await setOrder(n);nWarn++}};
@@ -3666,7 +3669,7 @@ async function tsApply(rows){const now=iso();let nNew=0,nUpd=0,nCan=0,nWarn=0,nS
     if(!g.act.length)continue;const w=tsWant(g);
     // 4) 생산 시작: 자동 생성 · 변경 금지 (검토 필요 라벨 LOT 보류만 덧붙임)
     if(started){if(!live){nSkip++;note(g,'warn',why+' · 새 작업지시를 만들지 않음 · 관리자 확인');continue}
-      const D=tsDiff(live,w).filter(x=>x!=='라벨 LOT'||!g.review);const hl=tsHoldOnly(live,g);const extra={tsReview:g.review||0,...(hl?{label:hl}:{})};
+      const hl=tsHoldOnly(live,g);const D=tsDiff(hl?{...live,label:hl}:live,w).filter(x=>x!=='라벨 LOT'||!g.review);const extra={tsReview:g.review||0,...(hl?{label:hl}:{})};
       if(D.length){const msg='작업배정 변경 ('+D.join(' · ')+') · '+why+' · 자동 반영 안 함 · 관리자 확인';note(g,'warn',msg);await warnO(live,g,msg,extra)}
       else if(hl||live.tsHold||(live.tsReview||0)!==(g.review||0)||live.tsWarn){await setOrder({...live,tsId:g.aid,tsWarn:'',tsHold:false,...extra});nUpd++}
       if(g.review)note(g,'warn','라벨 LOT 검토 필요 '+g.review+'건 · 해당 라벨 LOT 보류 (사용 · 출력 금지)');continue}
