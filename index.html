@@ -1045,6 +1045,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
 #homeView .homeCard.adminOnly{border-color:#2563eb!important;}#homeView .homeCard.adminOnly b{color:#1d4ed8;}
 #homeView .homeCard.permHidden{display:none!important;}
 </style>
+<style>/* v4.84 제품 탭 · 제품 관리 버튼 숨김 → 공정관리일지 「통합 품목」 */#masterSubNav button[data-ms="tabProductMaster"],#homeView [data-go="products"]{display:none!important}</style>
 </head>
 <body class="worker-mode">
 <style id="tsNavCss">#tsNav{position:relative;z-index:60;display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0f172a;color:#cbd5e1;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Pretendard","Malgun Gothic",sans-serif}#tsNav b{color:#fff;letter-spacing:.5px;margin-right:6px;font-size:12px}#tsNav a{color:#cbd5e1;text-decoration:none;padding:5px 12px;border-radius:999px;border:1px solid #334155;white-space:nowrap}#tsNav a.on{background:#2563eb;border-color:#2563eb;color:#fff}#tsNav a:not(.on):hover{background:#1e293b}@media print{#tsNav{display:none!important}}</style>
@@ -9841,7 +9842,6 @@ const HOME_MENUS=[
   {key:'history', label:'출력 이력',   desc:'품목 · 라벨 · LOT',  workerDefault:false},
   {key:'pallet',  label:'파레트 관리', desc:'파레트 · 현품표',    workerDefault:true},
   {key:'editor',  label:'라벨 마스터', desc:'라벨 서식 편집',     adminOnly:true},
-  {key:'products',label:'제품 관리',   desc:'품목 · 라벨 연결',   adminOnly:true},
   {key:'lot',     label:'LOT 규칙',    desc:'제품별 채번 규칙',   adminOnly:true},
   {key:'printer', label:'프린터 설정', desc:'Zebra · 브라우저 인쇄', adminOnly:true},
   {key:'perm',    label:'권한 마스터', desc:'버튼별 접속 권한',   adminOnly:true}
@@ -12724,6 +12724,9 @@ $('mesOutBtn')?.addEventListener('click',async()=>{const b=$('mesOutBtn'),m=$('m
     const out={app:'라벨 출력',ver:1,src:'github-supabase',at:new Date().toISOString(),rows:rows.filter(r=>r&&r.key).map(r=>({key:r.key,value:JSON.stringify(r.value_json)}))};
     const blob=new Blob([JSON.stringify(out)],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='라벨출력_MES이전_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
     if(m)m.textContent='받음 · '+out.rows.length+'개 항목'}catch(e){if(m)m.textContent='실패 · '+(e.message||e)}b.disabled=false});
+
+/* v4.84 ?go=products : 통합 품목의 「라벨 제품 엑셀 · 일괄 수정」에서 열기 (관리자 모드가 되면 이동) */
+if(/[?&]go=products\b/.test(location.search)){ let n=0; const t=setInterval(()=>{ if(++n>1200){ clearInterval(t); return; } if(isAdmin){ clearInterval(t); $('tabProductMaster').click(); } },500); setTimeout(()=>{ if(!isAdmin) flash('관리자 모드로 전환하면 제품 엑셀 · 일괄 수정이 열립니다'); },1500); }
 </script>
 </body>
 </html>
