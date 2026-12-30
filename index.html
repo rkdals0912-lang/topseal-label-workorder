@@ -1190,6 +1190,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   <div class="panel">
     <div class="toolbar">
       <h2 style="margin:0;">🔐 권한 마스터</h2>
+      <label class="btn btn-ghost auto" for="mesInFile" style="cursor:pointer">MES 이전 · GitHub 자료 가져오기</label><input id="mesInFile" type="file" accept=".json,application/json" hidden><span id="mesInMsg" style="font-size:13px;color:var(--muted)"></span>
       <button type="button" class="btn btn-ghost auto" id="permReset">기본값 복원</button>
       <button type="button" class="btn btn-primary auto" id="permSave">저장</button>
     </div>
@@ -2589,6 +2590,7 @@ async function supabaseGet(key){
 window.KSA_READ_FAILED_KEYS = window.KSA_READ_FAILED_KEYS || new Set();
 
 async function storeSet(key,value){
+  if(window.__mxLock&&!window.__mxWriting&&MX_KEYS.includes(key)) return;   // v4.82 마스터 업로드 뒤 새로고침 전까지 예전 화면 값이 덮어쓰지 못하게
   try{ _LM_CACHE=null; }catch(e){}
   // 읽기에 실패한 키를 덮어쓰면 서버의 실제 데이터가 사라질 수 있으므로 저장하지 않는다.
   if(window.KSA_DB_READY && window.KSA_READ_FAILED_KEYS.has(key)){
@@ -12473,35 +12475,44 @@ async function mxUpload(file){
     <table class="mxTbl"><tr><th>항목</th><th>새로 추가</th><th>다른 것 (교체)</th><th>같음</th><th>지금만 있음</th></tr>
     ${rows.map((r,i)=>`<tr><td><b>${escapeHtml(MX_NAME[r.k]||r.k)}</b></td>
       <td>${r.add.length?`<label><input type="checkbox" data-mxadd="${i}"${MX_DEF_OFF.has(r.k)?'':' checked'}> ${r.add.length}건 추가</label>${list(r,r.add,'a')}`:'-'}</td>
-      <td>${r.chg.length?`<label><input type="checkbox" data-mxchg="${i}"> ${r.chg.length}건 파일 값으로 교체</label>${list(r,r.chg,'c')}`:'-'}</td>
+      <td>${r.chg.length?`<label><input type="checkbox" data-mxchg="${i}" checked> ${r.chg.length}건 파일 값으로 교체</label>${list(r,r.chg,'c')}`:'-'}</td>
       <td>${r.same}</td><td>${r.onlyCur||'-'}<br><small>(그대로 둠)</small></td></tr>`).join('')}</table>
     ${skipped.length?`<div class="sub">이 앱에서 쓰지 않는 항목은 건너뜀: ${skipped.map(escapeHtml).join(', ')}</div>`:''}
     
     <div class="acts"><button type="button" id="mxCancel">취소</button><button type="button" id="mxApply">선택한 것 반영</button></div></div>`;
   document.body.appendChild(m);
-  m.addEventListener('click',e=>{ if(e.target===m||e.target.id==='mxCancel') m.remove(); });
+  m.addEventListener('click',e=>{ if((e.target===m&&!window.__mxLock)||e.target.id==='mxCancel') m.remove(); });
   m.querySelector('#mxApply').addEventListener('click',mxApply);
 }
+/* v4.82 업로드: 브라우저 확인창 없이 진행 · 항목마다 저장한 뒤 DB에서 다시 읽어 확인 · 결과를 창에 표시 */
+function mxCanon(v){ if(Array.isArray(v)) return v.map(mxCanon); if(v&&typeof v==='object'){ const o={}; Object.keys(v).sort().forEach(k=>{ if(v[k]!==undefined) o[k]=mxCanon(v[k]); }); return o; } return v; }
 async function mxApply(){
   const m=$('mxModal'), U=MX_UP; if(!m||!U) return;
   const pick=U.rows.map((r,i)=>({r,add:!!m.querySelector(`[data-mxadd="${i}"]`)?.checked,chg:!!m.querySelector(`[data-mxchg="${i}"]`)?.checked})).filter(x=>(x.add&&x.r.add.length)||(x.chg&&x.r.chg.length));
-  if(!pick.length){ flash('반영할 항목을 체크하세요',true); return; }
-  const n=pick.reduce((a,x)=>a+(x.add?x.r.add.length:0)+(x.chg?x.r.chg.length:0),0);
-  if(!confirm(`${pick.length}개 항목 · ${n}건을 반영합니다. 지금 마스터는 먼저 백업 파일로 내려받습니다. 계속할까요?`)) return;
-  if(!(await mxDownload('라벨마스터_백업'))){ if(!confirm('백업 다운로드에 실패했습니다. 그래도 반영할까요?')) return; }
-  const btn=m.querySelector('#mxApply'); btn.disabled=true; btn.textContent='반영 중…';
-  try{
-    for(const {r,add,chg} of pick){
-      const curV=U.cur[r.k], incV=U.inc[r.k];
-      let out;
-      if(r.isObj||(!Array.isArray(curV)&&curV&&typeof curV==='object')){ out={...(curV||{})}; r.B.forEach((x,id)=>{ if((add&&r.add.includes(id))||(chg&&r.chg.includes(id))) out[id]=x; }); }
-      else{ out=Array.isArray(curV)?curV.slice():[]; const idx=new Map(out.map((x,i)=>[mxId(r.k,x),i]));
-        r.B.forEach((x,id)=>{ if(chg&&r.chg.includes(id)&&idx.has(id)) out[idx.get(id)]=x; else if(add&&r.add.includes(id)&&!idx.has(id)){ out.push(x); idx.set(id,out.length-1); } }); }
-      await storeSet(r.k,JSON.stringify(out));
-    }
-    try{ auditAppend([{id:'A'+Date.now().toString(36),t:new Date().toISOString(),who:(typeof palWho==='function'?palWho():''),type:'마스터',src:U.file,reason:'마스터 업로드',from:'',to:pick.map(x=>`${MX_NAME[x.r.k]} ${x.add?'+'+x.r.add.length:''}${x.chg?' 교체'+x.r.chg.length:''}`).join(', ')}]); }catch(e){}
-    flash(`마스터 업로드 반영 · ${n}건 — 화면을 새로 불러옵니다`); setTimeout(()=>location.reload(),1200);
-  }catch(e){ btn.disabled=false; btn.textContent='선택한 것 반영'; flash('반영 실패: '+(e.message||e),true); }
+  if(!pick.length){ flash(U.rows.some(r=>r.add.length||r.chg.length)?'반영할 항목을 체크하세요':'지금 마스터와 파일 내용이 같습니다',true); return; }
+  const btn=m.querySelector('#mxApply'), cancel=m.querySelector('#mxCancel'); btn.disabled=true; if(cancel) cancel.disabled=true;
+  const res=[]; let bak=false; try{ bak=await mxDownload('라벨마스터_백업'); }catch(e){}
+  window.__mxLock=true;
+  for(const {r,add,chg} of pick){
+    const name=MX_NAME[r.k]||r.k; btn.textContent='저장 중 · '+name; let ok=false,why='';
+    try{
+      const raw=await storeGet(r.k), curV=raw!=null&&raw!==''?JSON.parse(raw):U.cur[r.k];
+      const use=id=>(add&&r.add.includes(id))||(chg&&r.chg.includes(id)); let out;
+      if(r.isObj||(!Array.isArray(curV)&&curV&&typeof curV==='object')){ out={...(curV||{})}; r.B.forEach((x,id)=>{ if(use(id)) out[id]=x; }); }
+      else{ out=Array.isArray(curV)?curV.slice():[]; const idx=new Map(out.map((x,i)=>[mxId(r.k,x),i])); r.B.forEach((x,id)=>{ if(!use(id)) return; if(idx.has(id)) out[idx.get(id)]=x; else{ out.push(x); idx.set(id,out.length-1); } }); }
+      const txt=JSON.stringify(out);
+      window.__mxWriting=true; try{ await storeSet(r.k,txt); } finally{ window.__mxWriting=false; }
+      if(!window.KSA_DB_READY) why='공유 DB에 연결되지 않아 이 기기에만 저장됨';
+      else{ const back=await supabaseGet(r.k); ok=back!=null&&JSON.stringify(mxCanon(JSON.parse(back)))===JSON.stringify(mxCanon(JSON.parse(txt))); if(!ok) why='저장 후 다시 읽으니 바뀌지 않음 (서버가 저장을 거부 · 크기 '+(new Blob([txt]).size/1048576).toFixed(1)+'MB)'; }
+    }catch(e){ why=String(e&&e.message||e); }
+    res.push({name,ok,why,n:(add?r.add.length:0)+(chg?r.chg.length:0)});
+  }
+  try{ await auditAppend([{id:'A'+Date.now().toString(36),t:new Date().toISOString(),who:(typeof palWho==='function'?palWho():''),type:'마스터',src:U.file,reason:'마스터 업로드',from:'',to:res.map(x=>`${x.name} ${x.n}건 ${x.ok?'저장':'실패'}`).join(', ')}]); }catch(e){}
+  const bad=res.filter(x=>!x.ok).length;
+  m.querySelector('.card').innerHTML=`<h3>${bad?'⚠ 저장되지 않은 항목 '+bad+'개':'✅ 저장 완료'}</h3><div class="sub">${escapeHtml(U.file)} · ${escapeHtml(location.host)} · 백업 ${bak?'받음':'못 받음'}</div>
+    <table class="mxTbl"><tr><th>항목</th><th>건수</th><th>결과</th></tr>${res.map(x=>`<tr><td><b>${escapeHtml(x.name)}</b></td><td>${x.n}</td><td>${x.ok?'저장 확인':`<b style="color:#b91c1c">실패</b> · ${escapeHtml(x.why)}`}</td></tr>`).join('')}</table>
+    <div class="acts"><button type="button" id="mxReload">새로고침</button></div>`;
+  m.querySelector('#mxReload').addEventListener('click',()=>location.reload());
 }
 function mxEnsureButtons(){
   const hero=document.querySelector('#labelMasterScreen .labelMasterHero'); if(!hero||hero.querySelector('.mxBtns')) return;
@@ -12590,6 +12601,13 @@ try{ $('jobCard')?.classList.toggle('noSel',!activeOrder()); }catch(e){}
 { let t=null; $('orderLotSearch')?.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>renderOrderList(),200); }); }
 window.KSA_BSO_SYNC=bsSyncWorkOrders;
 (async()=>{ try{ await window.KSA_DB_PROMISE; }catch(e){} setTimeout(()=>bsSyncWorkOrders(true),3000); setInterval(()=>{ if(!document.hidden) bsSyncWorkOrders(true); },60000); })();
+
+/* v4.81(MES) MES 이전: GitHub에서 받은 라벨출력_MES이전 JSON → 연결 저장소 (같은 키는 덮어씀) */
+$('mesInFile')?.addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const m=$('mesInMsg');
+  let j;try{j=JSON.parse(await f.text())}catch(_){flash('JSON 파일이 아닙니다',true);return}const rows=(j&&Array.isArray(j.rows))?j.rows.filter(r=>r&&r.key):null;if(!rows){flash('라벨출력_MES이전 파일이 아닙니다',true);return}
+  if(!window.KSA_DB_READY){flash('MES 저장소에 연결되지 않았습니다',true);return}let ok=0;const fail=[];
+  for(let i=0;i<rows.length;i++){const r=rows[i];try{await storeSet(r.key,typeof r.value==='string'?r.value:JSON.stringify(r.value));ok++}catch(err){fail.push(r.key)}if(m&&(i%5===0||i===rows.length-1))m.textContent='올리는 중 '+(i+1)+'/'+rows.length}
+  if(m)m.textContent=fail.length?ok+'개 완료 · 실패 '+fail.length+'개 ('+fail.slice(0,3).join(', ')+')':'완료 · '+ok+'개 · 새로고침하세요';flash(fail.length?'일부 실패 '+fail.length+'개':'라벨 자료 '+ok+'개를 가져왔습니다 · 새로고침하세요',!!fail.length)});
 </script>
 </body>
 </html>
