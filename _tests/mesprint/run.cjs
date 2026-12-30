@@ -1,178 +1,141 @@
-/* v258 · MES 주도 배치시트 출력 시제품 시험 — LOT_FEED_CONTRACT.md(Decision 175) 합성 예시 행 기준. 실제 MES 연결 없음.
-   실행: 저장소 폴더에서 `python3 -m http.server 8766` 후 `node _tests/mesprint/run.cjs` (playwright 필요) */
+/* TOPSEAL POP ↔ 배치시트 출력 사양 버전 5 시험 (합성 자료 · 실제 MES 연결 없음)
+   실행: `python3 _proto/mes-print/serve.py` 를 켜 두고 `node _tests/mesprint/run.cjs` (playwright 필요) */
 const {chromium}=require('playwright');const fs=require('fs');
-const BASE=process.env.BASE||'http://localhost:8766';
-const results=[];const check=(name,ok,detail)=>{results.push({name,ok:!!ok,detail:detail||''});console.log((ok?'PASS':'FAIL')+' · '+name+(detail?' · '+detail:''))};
-const FORM={"r1": 1, "c1": 1, "r2": 12, "c2": 4, "cw": [90, 170, 90, 90], "rh": [34, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24], "css": ["font-size:18px;font-weight:700;text-align:center;vertical-align:middle;", "font-size:12px;vertical-align:middle;", "font-size:12px;font-weight:700;background:#dde5f0;text-align:center;vertical-align:middle;"], "cells": [[1, 1, "배합 작업 지시서 (타사 양식 예시)", 0, 1, 4, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [2, 1, "BATCH SIZE", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [2, 2, "", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [2, 3, "Lot. No", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [2, 4, "", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [3, 1, "작업일", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [3, 2, "", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [3, 3, "설비 NO", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [3, 4, "", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [4, 1, "코드", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [4, 2, "원료명", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [4, 3, "표준량(kg)", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [4, 4, "실투입", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [5, 1, "R_A", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [5, 2, "원료A", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [5, 3, "", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [5, 4, "", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [6, 1, "R_B", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [6, 2, "원료B", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [6, 3, "", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [6, 4, "", 1, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [7, 1, "공정 조건", 0, 1, 4, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [8, 1, "RPM", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [8, 2, "250±20", 1, 1, 3, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [9, 1, "시간", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [9, 2, "30분", 1, 1, 3, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [10, 1, "확인", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [10, 2, "", 1, 1, 3, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [11, 1, "작업자", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [11, 2, "", 1, 1, 3, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [12, 1, "검사", 2, 1, 1, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"], [12, 2, "", 1, 1, 3, "1px solid #000|1px solid #000|1px solid #000|1px solid #000"]], "imgs": [], "brk": [6], "mk": {"B2": "TOT", "D2": "LOT", "B3": "DATE", "D3": "MIXER", "C5": "Q:계량1#1", "C6": "Q:믹서1#1"}};   /* 대표 엑셀 양식 레시피 (타사 양식: BATCH SIZE · Lot. No · 작업일 · 설비 NO · 표준량 자리표, 2쪽) */
-const STUB=(FORM)=>{document.getElementById('lgOv')?.remove();window.__BS_BASE={RAWM:{},LBLM0:{items:{},rules:[]}};
-  const R1=[{no:'계량1',name:'원료계량_투입',steps:['1. 계량한다.'],mats:[{key:'계량1#1'}]},{no:'믹서1',name:'원료투입',group:'혼합',steps:['1. 투입한다.'],cond:[['좌 RPM','250±20']],mats:[{key:'혼합1#1'}]}];
-  const T=(type,a,b,x)=>Object.assign({name:type,type,params:{unit:0,manual:0,method:'수동 보정'},bom:[{key:'계량1#1',code:'R_A',name:'원료A',bom:a,active:true,dig:1},{key:'혼합1#1',code:'R_B',name:'원료B',bom:b,active:true,dig:2}],routes:R1},x||{});
-  document.getElementById('DATA').textContent=JSON.stringify([
-    {label:'Bulk',aliases:[],products:[{code:'B1',name:'Bulk A',sg:1.0},{code:'B2',name:'Bulk B',sg:1.0}],pigments:[],types:[T('기본',400,100),T('개정B',450,100)]},
-    {label:'XL',aliases:[],products:[{code:'X1',name:'Excel Bulk',sg:1.0}],pigments:[],types:[T('엑셀양식',300,200,{formJ:JSON.stringify(FORM)})]}]);
-  const sc=document.createElement('script');sc.textContent=document.getElementById('APP').textContent;document.body.appendChild(sc)};
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1300,height:900}});
-  await ctx.route(/supabase|jsdelivr|cdnjs/,r=>r.abort());
-  const errs=[];const watch=pg=>pg.on('pageerror',e=>{if(!/channel/.test(e.message))errs.push(e.message.slice(0,200))});
-  let popup=null;
-  ctx.on('page',pg=>{watch(pg);pg.on('load',async()=>{try{if(/\/batch\/.*bsprint=1/.test(pg.url())){popup=pg;await pg.waitForTimeout(600);await pg.evaluate(STUB,FORM);await pg.waitForTimeout(800);await pg.evaluate(()=>{DB.mode='local'})}}catch(e){}})});   // 시험 환경엔 공유 저장소(Supabase)가 막혀 있어 이 PC 저장 모드로
-  const p=await ctx.newPage();await p.goto(BASE+'/batch/index.html');await p.waitForTimeout(1000);await p.evaluate(STUB,FORM);await p.waitForTimeout(1200);
-  const R=await p.evaluate(async()=>{DB.mode='local';const out={};
-    const B=(aid,slot,o)=>Object.assign({activeCount:2,assignmentId:aid,assignmentStatus:'READY',basicLot:null,batchCount:2,batchSize:500.0,hasStarted:false,labelLot:null,mixerCode:'MX1',mixerName:'Mixer 1',position:slot,previousProduct:false,productCode:'B1',productName:'Bulk A',productionDate:'2026-11-24',reviewRequired:false,shift:null,slotNumber:slot,status:'ISSUED',targets:[]},o||{});
-    const E1a=B('MJOB-EXAMPLE-1',1,{basicLot:'T26115001',labelLot:'T26115001'}),E1b=B('MJOB-EXAMPLE-1',2,{basicLot:'T26115002',labelLot:'T26115002'});
-    const E9=B('MJOB-EXAMPLE-9',1,{activeCount:1,batchCount:1,reviewRequired:true,basicLot:'T26115016',labelLot:'T26115016',targets:[{productCode:'F1',productName:'Finished One'}]});
-    const E6u=B('MJOB-EXAMPLE-6',2,{status:'UNISSUED'}),E7v=B('MJOB-EXAMPLE-7',1,{position:0,previousProduct:true,status:'VOIDED',basicLot:'T26115012'});
-    const E5=B('MJOB-EXAMPLE-5',1,{assignmentStatus:'CANCELLED',hasStarted:true,activeCount:1,basicLot:'T26115009'}),EX=B('MJOB-X',1,{productCode:'NOPE',productName:'없음',basicLot:'T999'});
-    const E2=B('MJOB-EXAMPLE-2',1,{assignmentStatus:'COMPLETED',hasStarted:true,basicLot:'T26115003'});
-    /* 작업자 확인을 흉내: 모든 배정의 레시피(지금 고른 버전) 확인 + Batch Size 차이 확인 + 믹서 · 제품 확인 + 제외 확인 */
-    const V=(rows,o)=>{o=o||{};const P=BS_PRINT.plan(rows,o);const rv={recipe:{},batchSize:{},mixer:{},product:{},partial:true};P.groups.forEach(g=>{rv.recipe[g.assignmentId]={type:(o.types||{})[g.assignmentId]||g.type,ok:true};if(g.batchSizeAckKey)rv.batchSize[g.assignmentId]=g.batchSizeAckKey});P.reviews.forEach(x=>{if(/^MIXER_/.test(x.code))rv.mixer[x.key]=true;if(x.code==='PRODUCT_NAME_MATCH')rv.product[x.key]=true});return {...o,review:rv}};
-    const RV=async(rows,o)=>{let op=V(rows,o);let r=await BS_PRINT.render(rows,op);if(r.stage==='review-required'){op=V(rows,{...op});r=await BS_PRINT.render(rows,op)}return r};   // 버전을 바꾸면 Batch Size 확인을 다시 받음
-    let writes=0;const wrap=n=>{const f=window[n];window[n]=async(...a)=>{writes++;return f(...a)}};['setOrder','setKind','put','delDoc','markPrinted'].forEach(n=>{if(typeof window[n]==='function')wrap(n)});
-    const snap=()=>JSON.stringify([DB.orders,DB.batches,DB.settings]);const before=snap();
-    const pg=h=>(h.match(/class="pg/g)||[]).length;const codes=r=>(r.review||[]).map(x=>x.code);
-    let r=await BS_PRINT.render([E1a]);out.unverified={ok:r.ok,stage:r.stage,html:!!r.html,codes:codes(r),src:r.recipes[0].source};
-    r=await RV([E1a]);out.one={ok:r.ok,stage:r.stage,sheets:r.sheets,pages:pg(r.html),lot:r.html.includes('T26115001'),other:r.html.includes('T26115002'),rendered:r.rendered,phys:r.physicalPrintConfirmed};
-    r=await RV([E1a,E1b,E9]);out.multi={ok:r.ok,sheets:r.sheets,pages:pg(r.html),lots:['T26115001','T26115002','T26115016'].every(l=>r.html.includes(l)),warn:r.warnings.map(w=>w.code)};
-    r=await RV([E1b]);out.second={ok:r.ok,lot2:r.html.includes('T26115002'),lot1:r.html.includes('T26115001')};
-    r=await RV([E1a,E1a]);out.dup={sheets:r.sheets,warn:r.warnings.map(w=>w.code),state:r.selection.map(x=>x.state)};
-    out.unissued=(await BS_PRINT.render([E6u])).errors.map(e=>e.code);out.prev=(await BS_PRINT.render([E7v])).errors.map(e=>e.code);
-    out.cancel=(await BS_PRINT.render([E5])).errors.map(e=>e.code);out.unknown=(await BS_PRINT.render([EX])).errors.map(e=>e.code);
-    /* 선택 전체 검사: 출력 불가가 섞이면 제외 확인 전에는 문서 없음 */
-    r=await BS_PRINT.validate([E1a,E6u,EX]);out.whole={ok:r.ok,stage:r.stage,codes:codes(r),sel:r.selection.map(x=>x.state+':'+x.errors.concat(x.review.map(v=>v.code)).join('+'))};
-    const opX=V([E1a,E6u]);r=await BS_PRINT.render([E1a,E6u],{...opX,review:{...opX.review,partial:false}});out.noAck={ok:r.ok,html:!!r.html,codes:codes(r)};
-    r=await RV([E1a,E6u]);out.loose={ok:r.ok,sheets:r.sheets,err:r.errors.length};
-    r=await RV([E1a,E6u],{strict:true});out.strict={ok:r.ok,stage:r.stage,sheets:r.sheets};
-    r=await RV([E9,E1b,E1a]);const ix=['T26115016','T26115002','T26115001'].map(l=>r.html.indexOf('배치번호 '+l));out.order={ok:r.ok,ix,rendered:r.rendered.map(x=>x.basicLot),sel:r.selection.map(x=>x.basicLot)};
-    r=await RV([E1a,{...E1a,basicLot:'T26115099'}]);out.conflict={codes:r.errors.map(e=>e.code),sheets:r.sheets};
-    r=await RV([B('MJOB-L',1,{basicLot:'TL001',labelLot:'KR261124-A'})]);out.label=r.html.includes('KR261124-A');
-    r=await RV([{...E9,labelLot:'KR-HOLD-9'}]);out.hold={held:r.html.includes('검토 필요 (보류)'),raw:r.html.includes('KR-HOLD-9')};
-    r=await RV([B('MJOB-EXAMPLE-6',1,{basicLot:'T26115011',labelLot:'T26115011'})]);out.partial={ok:r.ok,sheets:r.sheets};
-    r=await RV([E2]);out.completed={ok:r.ok,warn:r.warnings.map(w=>w.code)};
-    out.shift=BS_PRINT.plan([E1a]).items[0].o.shift;
-    /* v258 Batch Size: MES 값은 예상값 → 차이가 있어도 확인 요구 · 경고 없음, 레시피 값으로 출력, MES 값은 참고로만 */
-    const EB=B('MJOB-BS',1,{basicLot:'TBS1',batchSize:700});
-    r=await BS_PRINT.render([EB],{review:{recipe:{'MJOB-BS':{type:'기본',ok:true}}}});out.bs={ok:r.ok,codes:codes(r),warn:r.warnings.map(w=>w.code),has500:(r.html||'').includes('>500 kg<'),has700:(r.html||'').includes('700 kg'),mes:r.selection[0].batchSize.mes,bs:r.selection[0].batchSize.bs,grp:r.recipes[0].mesBatchSize};
-    r=await BS_PRINT.render([B('MJOB-BS0',1,{basicLot:'TBS0',batchSize:null})],{review:{recipe:{'MJOB-BS0':{type:'기본',ok:true}}}});out.bs0={ok:r.ok,warn:r.warnings.map(w=>w.code)};
-    r=await BS_PRINT.render([B('MJOB-BS2',1,{basicLot:'TBS2',batchSize:500})],{review:{recipe:{'MJOB-BS2':{type:'개정B',ok:true}}}});out.ver={ok:r.ok,type:r.recipes[0].type,bs:r.recipes[0].batchSize,codes:codes(r),has550:(r.html||'').includes('>550 kg<')};
-    /* 믹서 · 제품 연결 */
-    r=await BS_PRINT.render([B('MJOB-M',1,{basicLot:'TM1',mixerName:'Mixer 9',mixerCode:'MX9'})],V([B('MJOB-M',1,{basicLot:'TM1'})]));out.mx1=codes(r);
-    const EM=B('MJOB-M',1,{basicLot:'TM1',mixerName:'Mixer 9',mixerCode:'MX9'});r=await RV([EM]);out.mx2={ok:r.ok,bs:r.selection[0].mixer.bs};
-    const EMc=B('MJOB-M2',1,{basicLot:'TM2',mixerName:'Mixer 1',mixerCode:'MX3'});out.mx3=codes(await BS_PRINT.render([EMc],V([B('MJOB-M2',1,{basicLot:'TM2'})])));
-    r=await RV([B('MJOB-M3',1,{basicLot:'TM3',mixerName:'',mixerCode:''})]);out.mx4={ok:r.ok,warn:r.warnings.map(w=>w.code)};
-    out.mxMap=['Mixer 1','MX2','M3','mixer 4','MX5'].map(planMixer);
-    const EP=B('MJOB-P',1,{basicLot:'TP1',productCode:'OLD-B2',productName:'Bulk B'});out.pn1=codes(await BS_PRINT.render([EP],{review:{recipe:{'MJOB-P':{type:'기본',ok:true}}}}));
-    r=await RV([EP]);out.pn2={ok:r.ok,bs:r.selection[0].product.bs&&r.selection[0].product.bs.code};
-    r=await RV([B('MJOB-P2',1,{basicLot:'TP2',productName:'Bulk A (new name)'})]);out.pn3=r.warnings.map(w=>w.code);
-    const M=BS_PRINT.mappings();out.map={mixers:M.mixers.join(),x1:JSON.stringify(M.products.find(x=>x.code==='X1'))};
-    /* 대표 엑셀 양식 레시피 */
-    const EXL=B('MJOB-XL',1,{basicLot:'TXL01',labelLot:'KRXL01',productCode:'X1',productName:'Excel Bulk',mixerName:'Mixer 2',mixerCode:'MX2',productionDate:'2026-12-01',activeCount:1,batchCount:1});
-    r=await RV([EXL]);const tx=(r.html||'').replace(/<script[\s\S]*?<\/script>/g,'').replace(/<[^>]+>/g,'');out.xl={ok:r.ok,form:r.recipes[0].excelForm,ext:(r.html||'').includes('타사 양식 원본'),lot:(r.html||'').includes('>TXL01<'),date:(r.html||'').includes('>2026-12-01<'),mixer:tx.includes('설비 NOM2'),tot:tx.includes('BATCH SIZE500'),q:tx.includes('원료A300')&&tx.includes('원료B200'),pages:pg(r.html||''),title:(r.html||'').includes('타사 양식 예시')};
-    r=await RV([EXL,E1a]);out.xlMix={ok:r.ok,sheets:r.sheets,ext:r.html.includes('타사 양식 원본'),std:r.html.includes('배치번호 T26115001')};
-    out.noWrites={writes,same:snap()===before,orders:Object.keys(DB.orders).length};
-    /* 확정된 작업지시가 있으면 레시피 확인 없이 그 설정 사용 · 같은 배치시트 */
-    const ex={id:tsOid('MJOB-EXAMPLE-1'),tsId:'MJOB-EXAMPLE-1',status:'open',date:'2026-11-24',shift:'주간',mixer:'M1',fam:'Bulk',prod:'B1',prodName:'Bulk A',type:'기본',ratio:1.5,batches:2,lotUnit:'batch',lots:['T26115001','T26115002'],note:'현장 특이사항 테스트',subs:[],rcBase:false,createdAt:'x'};
-    DB.orders[ex.id]=ex;const legacy=psheetHtml(ex,1,2,'T26115001');
-    const want=psheetHtml({...ex,shift:'미지정',mixer:'M1',date:'2026-11-24',label:{lots:[{lot:'T26115001'}]}},1,2,'T26115001');
-    r=await BS_PRINT.render([{...E1a,batchSize:750}]);out.parity={ok:r.ok,same:(r.html||'').includes(want),note:(r.html||'').includes('현장 특이사항 테스트'),warn:r.warnings.map(w=>w.code),src:r.recipes[0].source,codes:codes(r)};
-    r=await BS_PRINT.render([{...E1a,productionDate:'2026-11-30',shift:'NIGHT',mixerName:'M3',mixerCode:'',batchSize:750}]);out.auth={date:r.html.includes('2026-11-30'),night:r.html.includes('>야간<'),m3:r.html.includes('M3'),oldDate:r.html.includes('>2026-11-24<')};
-    printSheets([ex]);out.legacy={inDoc:PV.doc.includes(legacy),ids:PV.ids,badge:!!document.getElementById('pvMesSt')};document.getElementById('pvOv')?.remove();PV=null;
-    r=await BS_PRINT.render([E1a],{useOrder:false});out.noOrder={ok:r.ok,codes:codes(r)};
-    r=await RV([E1a],{useOrder:false});out.noOrder2={same:r.html.includes(legacy),noNote:!r.html.includes('현장 특이사항 테스트')};
-    ex.status='draft';r=await BS_PRINT.render([{...E1a,batchSize:750}]);out.draft={ok:r.ok,codes:codes(r),warn:r.warnings.map(w=>w.code),src:r.recipes[0].source};ex.status='open';
-    /* 작업자 화면: 확인할 것이 있으면 확인 화면 → 체크 → 미리보기 (인쇄 전) → 인쇄 창 열림/닫힘 */
-    const stages=[];r=await BS_PRINT.preview([E1b,E9,E6u],{onStage:x=>stages.push(x.stage)});
-    out.rv={stage:r.stage,ov:!!document.getElementById('bspOv'),pv:!!document.getElementById('pvOv'),go:document.querySelector('[data-bspgo]').disabled,rows:document.querySelector('#bspOv table').tBodies[0].rows.length,txt:document.getElementById('bspOv').innerText.slice(0,80)};
-    const ck=sel=>{const x=document.querySelector(sel);x.click()};
-    for(let i=0;i<9;i++){const x=document.querySelector('[data-bspv]:not(:checked),[data-bspb]:not(:checked)');if(!x)break;x.click()}const goAfter1=document.querySelector('[data-bspgo]').disabled;
-    ck('[data-bspx]');const goAfter2=document.querySelector('[data-bspgo]').disabled;
-    document.querySelector('[data-bspgo]').click();await new Promise(z=>setTimeout(z,50));
-    out.rv2={goAfter1,goAfter2,ov:!!document.getElementById('bspOv'),pv:!!document.getElementById('pvOv'),badge:(document.getElementById('pvMesSt')||{}).textContent,title:document.querySelector('#pvOv .pvbar b')?.textContent,ids:PV&&PV.ids.length};
-    const fr=document.getElementById('pvFrame');await new Promise(z=>setTimeout(z,300));try{fr.contentWindow.print=()=>{}}catch(e){}
-    await pvAct('print');out.rv3={stages:stages.slice(),badge:(document.getElementById('pvMesSt')||{}).textContent};await pvAct('close');out.rv3.after=stages.slice();
-    /* 레시피 확인 후 버전 바꾸면 다시 확인 */
-    const st2=[];await BS_PRINT.preview([E9],{onStage:x=>st2.push(x.stage)});ck('[data-bspv="MJOB-EXAMPLE-9"]');const sel=document.querySelector('[data-bspt="MJOB-EXAMPLE-9"]');sel.value='개정B';sel.dispatchEvent(new Event('change',{bubbles:true}));
-    out.reselect={go:document.querySelector('[data-bspgo]').disabled,checked:document.querySelector('[data-bspv="MJOB-EXAMPLE-9"]').checked};
-    document.querySelector('[data-bspcancel]').click();out.cancel2={stages:st2,ov:!!document.getElementById('bspOv')};
-    /* 확인할 것 없음(확정 작업지시) → 바로 미리보기 */
-    const st3=[];r=await BS_PRINT.preview([{...E1a,batchSize:750},{...E1b,batchSize:750}],{onStage:x=>st3.push(x.stage)});out.direct={stage:r.stage,ov:!!document.getElementById('bspOv'),pv:!!document.getElementById('pvOv'),title:document.querySelector('#pvOv .pvbar b')?.textContent};await pvAct('close');
-    delete DB.orders[ex.id];
-    /* v258 인쇄 직전 LOT 재확인 (제안) */
-    const RVrun=async(fn)=>{const st=[];await BS_PRINT.preview([{...E1a,batchSize:750},{...E1b,batchSize:750}],{onStage:x=>st.push(x.stage+(x.revalidation&&!x.revalidation.ok?':'+x.revalidation.invalid.map(i=>i.code).join('+'):'')),revalidate:fn,review:{recipe:{'MJOB-EXAMPLE-1':{type:'기본',ok:true}}}});
-      const f=document.getElementById('pvFrame');await new Promise(z=>setTimeout(z,200));try{f.contentWindow.print=()=>{}}catch(e){}await pvAct('print');const badge=(document.getElementById('pvMesSt')||{}).textContent;await pvAct('close');return {st,badge}};
-    const same=b=>b.map(x=>({...x,valid:true,status:'ISSUED'}));
-    out.rvOk=await RVrun(async b=>same(b));
-    out.rvLabel=await RVrun(async b=>same(b).map((x,i)=>i===1?{...x,labelLot:'KR-NEW'}:x));
-    out.rvVoid=await RVrun(async b=>same(b).map((x,i)=>i===0?{...x,valid:false,status:'VOIDED',reason:'재발행됨'}:x));
-    out.rvMiss=await RVrun(async b=>same(b).slice(0,1));
-    out.rvErr=await RVrun(async b=>{throw new Error('REVALIDATE_TIMEOUT')});
-    out.writes2={writes,same:snap()===before};
-    out.origin={self:bspOrigins().has(location.origin),evil:bspOrigins().has('https://evil.example')};
-    return out});
-  console.log(JSON.stringify(R,null,1));
-  check('확정 레시피 없음 → 레시피 확인 전에는 문서를 만들지 않음 (RECIPE_VERIFY)',R.unverified.ok===false&&R.unverified.stage==='review-required'&&!R.unverified.html&&R.unverified.codes.includes('RECIPE_VERIFY')&&R.unverified.src==='recipe-default',JSON.stringify(R.unverified));
-  check('레시피 확인 후 배치 1개 → 배치시트 1장(앞 · 뒤 2쪽) · 인쇄 확인 아님',R.one.ok&&R.one.stage==='rendered'&&R.one.sheets===1&&R.one.pages===2&&R.one.lot&&!R.one.other&&R.one.phys===false);
-  check('여러 배치 · 여러 배정 선택 → 장수 일치 (3장 6쪽)',R.multi.ok&&R.multi.sheets===3&&R.multi.pages===6&&R.multi.lots);
-  check('한 배정의 일부 배치만 (2번만) 출력',R.second.ok&&R.second.lot2&&!R.second.lot1);
-  check('같은 배치 두 번 선택 → 한 장만 · 중복 표시',R.dup.sheets===1&&R.dup.warn.includes('DUPLICATE')&&R.dup.state[1]==='duplicate');
-  check('미발행 · 이전 제품 · 취소 · 레시피에 없는 제품 → 출력 불가',R.unissued.includes('NOT_ISSUED')&&R.prev.includes('PREVIOUS_PRODUCT')&&R.cancel.includes('CANCELLED')&&R.unknown.includes('UNKNOWN_PRODUCT'));
-  check('미리보기 전에 선택 전체 검사 · 배치마다 상태와 이유',R.whole.ok===false&&R.whole.stage==='review-required'&&R.whole.sel.length===3&&/^review:RECIPE_VERIFY/.test(R.whole.sel[0])&&/^error:NOT_ISSUED/.test(R.whole.sel[1])&&/^error:UNKNOWN_PRODUCT/.test(R.whole.sel[2])&&R.whole.codes.includes('EXCLUDE_CONFIRM'),JSON.stringify(R.whole));
-  check('출력 불가가 섞이면 「제외하고 진행」 확인 전에는 문서 없음',R.noAck.ok===false&&!R.noAck.html&&R.noAck.codes.join()==='EXCLUDE_CONFIRM',JSON.stringify(R.noAck));
-  check('제외 확인 후 발행된 배치만 출력 + 뺀 배치 목록 (다시 고르지 않음)',R.loose.ok&&R.loose.sheets===1&&R.loose.err===1);
-  check('strict:true → 하나라도 출력 불가면 전체 중단',R.strict.ok===false&&R.strict.stage==='rejected'&&R.strict.sheets===0);
-  check('MES가 보낸 순서 그대로 (검사 목록 · 출력)',R.order.ok&&R.order.ix.every((v,i,a)=>v>=0&&(i===0||v>a[i-1]))&&R.order.rendered.join()==='T26115016,T26115002,T26115001'&&R.order.sel.join()==='T26115016,T26115002,T26115001',JSON.stringify(R.order));
-  check('같은 배정 · 슬롯에 다른 Batch No → CONFLICT',R.conflict.codes.includes('CONFLICT')&&R.conflict.sheets===1);
-  check('라벨 LOT = LOT 관리 labelLot (뒷면) · 검토 필요 → 「검토 필요 (보류)」',R.label&&R.hold.held&&!R.hold.raw);
-  check('배정 일부만 발행돼도 발행된 배치 출력',R.partial.ok&&R.partial.sheets===1);
-  check('관리 마감 · 생산 시작 · 라벨 검토 → 출력하되 경고',R.completed.ok&&R.completed.warn.includes('COMPLETED')&&R.completed.warn.includes('HAS_STARTED')&&R.multi.warn.includes('LABEL_LOT_REVIEW'));
-  check('근무조 null → 미지정',R.shift==='미지정');
-  check('MES Batch Size(예상값)가 달라도 확인 · 경고 없이 출력 · 레시피 Batch Size 500 kg 인쇄 · MES 값은 참고로만',R.bs.ok&&!R.bs.codes.length&&!R.bs.warn.some(w=>/BATCH_SIZE/.test(w))&&R.bs.has500&&!R.bs.has700&&R.bs.mes===700&&R.bs.bs===500&&R.bs.grp===700,JSON.stringify(R.bs));
-  check('MES Batch Size 없음 → 경고 없음',R.bs0.ok&&!R.bs0.warn.some(w=>/BATCH_SIZE/.test(w)),JSON.stringify(R.bs0));
-  check('작업자가 고른 레시피 버전의 Batch Size로 출력 (개정B · 550 kg, MES 500과 달라도 확인 요구 없음)',R.ver.ok&&R.ver.type==='개정B'&&R.ver.bs===550&&!R.ver.codes.length&&R.ver.has550,JSON.stringify(R.ver));
-  check('믹서 연결: Mixer 1 · MX2 · M3 · mixer 4 · MX5 → M1~M5',R.mxMap.join()==='M1,M2,M3,M4,M5',R.mxMap.join());
-  check('연결 안 되는 믹서 → 확인 필요 · 확인하면 믹서 칸 빈칸',R.mx1.includes('MIXER_UNMAPPED')&&R.mx2.ok&&R.mx2.bs==='',JSON.stringify([R.mx1,R.mx2]));
-  check('믹서 이름 · 코드 불일치 → 확인 필요 · 믹서 정보 없음 → 경고',R.mx3.includes('MIXER_CONFLICT')&&R.mx4.ok&&R.mx4.warn.includes('MIXER_MISSING'));
-  check('제품 코드 없이 이름으로만 연결 → 확인 필요 · 이름만 다르면 경고',R.pn1.includes('PRODUCT_NAME_MATCH')&&R.pn2.ok&&R.pn2.bs==='B2'&&R.pn3.includes('PRODUCT_NAME_DIFFERS'),JSON.stringify([R.pn1,R.pn2,R.pn3]));
-  check('연결 확인 목록 (제품 · 레시피 버전 · 엑셀 양식 · 믹서)',R.map.mixers==='M1,M2,M3,M4,M5'&&/"excelForm":true/.test(R.map.x1),R.map.x1);
-  check('대표 엑셀 양식 레시피: 같은 경로로 출력 (LOT · 생산일 · 믹서 · Batch Size · 표준량 자리표, 2쪽)',R.xl.ok&&R.xl.form&&R.xl.ext&&R.xl.lot&&R.xl.date&&R.xl.mixer&&R.xl.tot&&R.xl.q&&R.xl.title&&R.xl.pages===2,JSON.stringify(R.xl));
-  check('엑셀 양식 · 기본 양식 배치를 섞어 선택 → 각자 양식대로 MES 순서',R.xlMix.ok&&R.xlMix.sheets===2&&R.xlMix.ext&&R.xlMix.std);
-  check('작업지시를 만들거나 바꾸지 않음 (DB 쓰기 0 · 자료 그대로)',R.noWrites.writes===0&&R.noWrites.same,JSON.stringify(R.noWrites));
-  check('확정된 작업지시 → 레시피 확인 없이 그 설정(비율 · 특이사항) · 같은 배치시트 화면',R.parity.ok&&R.parity.same&&R.parity.note&&R.parity.warn.includes('USES_WORK_ORDER')&&R.parity.src==='confirmed-work-order',JSON.stringify(R.parity));
-  check('생산일 · 근무조 · 믹서 = LOT 관리 값 (작업지시보다 우선)',R.auth.date&&R.auth.night&&R.auth.m3&&!R.auth.oldDate,JSON.stringify(R.auth));
-  check('임시 저장(확정 전) 작업지시 → 레시피 확인 필요',R.draft.ok===false&&R.draft.codes.includes('RECIPE_VERIFY')&&R.draft.warn.includes('USES_DRAFT_WORK_ORDER')&&R.draft.src==='draft-work-order',JSON.stringify(R.draft));
-  check('기존 일괄 출력(printSheets)은 그대로 (MES 표시 없음 · 출력 표시 대상 유지)',R.legacy.inDoc&&R.legacy.ids.length===1&&!R.legacy.badge);
-  check('useOrder:false → 작업지시 무시, 레시피 확인 필요 · 확인 후 레시피 기본값',R.noOrder.ok===false&&R.noOrder.codes.includes('RECIPE_VERIFY')&&!R.noOrder2.same&&R.noOrder2.noNote);
-  check('작업자 화면: 확인할 것 있으면 「출력 확인」 화면 (미리보기 아직 없음 · 버튼 잠김 · 선택 3개 모두 표시)',R.rv.stage==='review-required'&&R.rv.ov&&!R.rv.pv&&R.rv.go===true&&R.rv.rows===3,JSON.stringify(R.rv));
-  check('레시피 확인 + 제외 확인 → 미리보기 생성 (인쇄 전 표시 · 출력 표시 대상 없음)',R.rv2.goAfter1===true&&R.rv2.goAfter2===false&&!R.rv2.ov&&R.rv2.pv&&/아직 인쇄되지 않음/.test(R.rv2.badge||'')&&/2장/.test(R.rv2.title||'')&&R.rv2.ids===0,JSON.stringify(R.rv2));
-  check('미리보기 생성 · 인쇄 창 열림/닫힘 · 닫기를 따로 알림 (실제 인쇄 확인 아님)',R.rv3.stages.join()==='preview-generated,print-dialog-opened,print-dialog-closed'&&/실제 인쇄 여부는 확인할 수 없음/.test(R.rv3.badge||'')&&R.rv3.after.slice(-1)[0]==='preview-closed',JSON.stringify(R.rv3));
-  check('레시피 확인 후 버전을 바꾸면 확인 해제 · 취소 → cancelled',R.reselect.go===true&&R.reselect.checked===false&&R.cancel2.stages.join()==='cancelled'&&!R.cancel2.ov,JSON.stringify([R.reselect,R.cancel2]));
-  check('확인할 것 없으면 바로 미리보기 (다시 고르지 않음)',R.direct.stage==='preview-generated'&&!R.direct.ov&&R.direct.pv&&/2장/.test(R.direct.title||''),JSON.stringify(R.direct));
-  check('작업자 화면 · 인쇄 창까지 DB 쓰기 0',R.writes2.writes===0&&R.writes2.same,JSON.stringify(R.writes2));
-  check('인쇄 직전 LOT 재확인: 모두 유효 → 재확인 완료 후 인쇄 창',R.rvOk.st.join()==='lot-revalidated,print-dialog-opened,print-dialog-closed,preview-closed',JSON.stringify(R.rvOk));
-  check('인쇄 직전 LOT 재확인: 라벨 LOT 변경 · 무효 · 답 없음 · 실패 → 인쇄 중지 (인쇄 창 안 엶)',[R.rvLabel,R.rvVoid,R.rvMiss,R.rvErr].every(x=>x.st[0].startsWith('print-blocked')&&!x.st.includes('print-dialog-opened')&&/인쇄 중지/.test(x.badge||''))&&/LABEL_LOT_CHANGED/.test(R.rvLabel.st[0])&&/VOIDED/.test(R.rvVoid.st[0])&&/NO_ANSWER/.test(R.rvMiss.st[0])&&/REVALIDATE_TIMEOUT/.test(R.rvErr.st[0]),JSON.stringify([R.rvLabel.st,R.rvVoid.st,R.rvMiss.st,R.rvErr.st]));
-  check('postMessage 허용 주소: 자기 주소만 기본 허용',R.origin.self&&!R.origin.evil);
-  /* LOT 관리 흉내 화면 → 새 창 → 확인 화면 → 작업자 확인 → 미리보기 생성 알림 */
-  const h=await ctx.newPage();await h.goto(BASE+'/_proto/mes-print/index.html');await h.waitForTimeout(500);
-  const logOf=async()=>{try{return JSON.parse(await h.evaluate(()=>JSON.stringify(window.__results||[])))}catch(e){return []}};
-  await h.click('#go');let L=[];for(let i=0;i<40;i++){await h.waitForTimeout(500);L=await logOf();if(L.some(x=>x.stage==='review-required'))break}
-  const first=L.find(x=>x.stage==='review-required')||{};
-  check('LOT 관리 → 공정관리일지 창: 선택 2개 검사 결과 먼저 받음 (확인 필요 · 문서 없음)',first.ok===false&&(first.selection||[]).length===2&&(first.review||[]).some(x=>x.code==='RECIPE_VERIFY')&&!first.html,JSON.stringify(first).slice(0,200));
-  let shot2='';if(popup){await popup.waitForTimeout(300);await popup.screenshot({path:process.env.SHOT2||'/tmp/mesprint-review.png'});
-    await popup.evaluate(()=>{for(let i=0;i<9;i++){const x=document.querySelector('[data-bspv]:not(:checked)');if(!x)break;x.click()}});await popup.waitForTimeout(100);await popup.click('[data-bspgo]');}
-  for(let i=0;i<20;i++){await h.waitForTimeout(300);L=await logOf();if(L.some(x=>x.stage==='preview-generated'))break}
-  const gen=L.find(x=>x.stage==='preview-generated')||{};
-  check('작업자 확인 후 → LOT 관리 쪽에 미리보기 생성 알림 (2장 · MES 순서 · 인쇄 확인 아님)',gen.ok===true&&gen.sheets===2&&(gen.rendered||[]).map(x=>x.basicLot).join()==='T26115001,T26115002'&&gen.physicalPrintConfirmed===false,JSON.stringify(gen).slice(0,200));
-  if(popup){await popup.waitForTimeout(500);await popup.screenshot({path:process.env.SHOT3||'/tmp/mesprint-preview.png'});
-    await popup.evaluate(()=>{try{document.getElementById('pvFrame').contentWindow.print=()=>{}}catch(e){}});await popup.click('[data-pv="print"]');}
-  for(let i=0;i<20;i++){await h.waitForTimeout(300);L=await logOf();if(L.some(x=>x.stage==='print-dialog-closed'||x.stage==='print-blocked'))break}
-  check('LOT 관리 쪽 인쇄 직전 재확인 왕복 → 재확인 완료 · 인쇄 창 열림/닫힘 알림',['lot-revalidated','print-dialog-opened','print-dialog-closed'].every(s=>L.some(x=>x.stage===s))&&(await h.evaluate(()=>window.__revalidated||0))>=1,L.map(x=>x.stage).join());
-  await h.evaluate(()=>{document.getElementById('rvBad').checked=true});
-  if(popup){await popup.click('[data-pv="print"]');}
-  for(let i=0;i<20;i++){await h.waitForTimeout(300);L=await logOf();if(L.some(x=>x.stage==='print-blocked'))break}
-  check('LOT 관리에서 그 사이 LOT가 바뀌면 → 인쇄 중지 알림',L.some(x=>x.stage==='print-blocked'),L.map(x=>x.stage).join());
-  await h.click('#html');for(let i=0;i<20;i++){await h.waitForTimeout(300);L=await logOf();if(L.filter(x=>x.mode==='html').length)break}
-  const hm=L.filter(x=>x.mode==='html').slice(-1)[0]||{};
-  check('HTML 모드는 작업자 확인을 대신할 수 없음 (확인 필요 → 문서 없음)',hm.ok===false&&hm.stage==='review-required'&&!hm.html,JSON.stringify(hm).slice(0,160));
-  check('화면 오류 없음',!errs.length,errs.join(' | '));
-  await h.screenshot({path:process.env.SHOT||'/tmp/mesprint-harness.png',fullPage:true});
-  fs.writeFileSync(process.env.OUT||'/tmp/mesprint-results.json',JSON.stringify(results,null,1));
-  console.log(`${results.filter(x=>x.ok).length}/${results.length} 통과`);await b.close();process.exit(results.every(x=>x.ok)?0:1)})();
+const BS='http://localhost:8766',MES='http://localhost:8768';const SHOT=process.env.SHOTS||'';
+const results=[];const check=(name,ok,d)=>{const t=d===undefined?'':JSON.stringify(d);results.push({name,ok:!!ok});console.log((ok?'PASS':'FAIL')+' · '+name+(ok||!t?'':' · '+t.slice(0,900)))};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1320,height:950}});
+  /* 'channel' 오류: 시험 서버가 공유 저장소 연결을 빼서 나는 것 (실제 파일에는 없음) */
+  const errs=[],ext=[];ctx.on('page',p=>p.on('pageerror',e=>/reading 'channel'/.test(e.message)||errs.push(e.message.slice(0,200))));ctx.on('request',r=>{if(!/^(http:\/\/localhost|data:|blob:|about:|https:\/\/fonts\.)/.test(r.url()))ext.push(r.url())});
+  /* ── 1. 배치시트 안쪽 ── */
+  const p=await ctx.newPage();await p.goto(BS+'/batch/index.html');await p.waitForFunction(()=>window.__SYN);
+  const R=await p.evaluate(async()=>{const out={};const PP=[{productCode:'F1',productName:'Finished One'}];
+    const B=(aid,o)=>Object.assign({assignmentId:aid,slotNumber:1,status:'ISSUED',basicLot:'T'+aid,labelLot:'L'+aid,productionDate:'2026-11-24',shift:null,mixerCode:'M1',mixerName:'Mixer 1',productCode:'B1',productName:'Bulk A',position:1,activeCount:2,pressProducts:[]},o||{});
+    const C=(aid,o)=>B(aid,{productCode:'B3',productName:'Bulk C',activeCount:1,...o}),X=(aid,o)=>B(aid,{productCode:'X1',productName:'Excel Bulk',activeCount:1,...o});
+    const V=(rows,types)=>{const P=BS_PRINT.plan(rows);const v={recipe:{},mixer:{},partial:true};P.groups.forEach(g=>v.recipe[g.assignmentId]={type:(types||{})[g.assignmentId]||g.type,ok:true});P.reviews.forEach(x=>{if(/^MIXER_/.test(x.code))v.mixer[x.key]=true});return v};
+    const RV=(rows,types)=>BS_PRINT.render(rows,{review:V(rows,types)});const txt=h=>h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g,'').replace(/<[^>]+>/g,'');
+    const cut=h=>{const i=h.indexOf('class="pg p2');return [h.slice(h.indexOf('<body'),i),h.slice(i)]},cnt=(h,t)=>h.split(t).length-1,codes=r=>r.review.map(x=>x.code),err=async r=>(await BS_PRINT.render([r],{review:V([r])})).errors.map(e=>e.code+':'+(e.fields||[]).join('+')).join();
+    let writes=0;['setOrder','setKind','put','delDoc','markPrinted','saveMaster'].forEach(n=>{const f=window[n];if(typeof f==='function')window[n]=(...a)=>{writes++;return f(...a)}});const snap=()=>JSON.stringify([DB.orders,DB.batches,DB.settings,DB.master]);const before=snap();
+    let r=await BS_PRINT.render([B('a')]);out.unver={ok:r.ok,html:!!r.html,codes:codes(r)};
+    r=await RV([B('a'),B('a',{slotNumber:2,position:2,basicLot:'Ta2'}),X('x'),C('c')]);out.multi={ok:r.ok,n:r.sheets,order:r.rendered.map(x=>x.basicLot).join(),dom:['Ta','Ta2','Tx','Tc'].map(l=>r.html.indexOf(l+'<'))};
+    r=await RV([B('a',{slotNumber:2,position:2,basicLot:'Ta2'})]);out.second=r.ok&&r.html.includes('2 / 2');
+    r=await RV([B('a'),B('a')]);out.dup=[r.sheets,r.selection[1].state];r=await RV([B('a'),B('a',{basicLot:'other'})]);out.conflict=[r.sheets,r.errors.map(e=>e.code).join()];
+    r=await RV([B('a',{}),B('a',{slotNumber:2,position:2,basicLot:'Z',productCode:'B2'})]);out.mixed=r.errors.map(e=>e.code).join();
+    /* 행 검사 */
+    out.bad={};const bads={basicLot:[null,'',' '],labelLot:[null,'',undefined,'x'.repeat(101)],productionDate:[null,'','2026-13-40','11/24'],shift:[undefined,'','day','EVENING'],productCode:['',null],productName:[null],position:[0,3,'1',null,undefined],activeCount:[0,null,1.5],pressProducts:[undefined,null,'x',[{}],[{productCode:'',productName:''}]]};
+    for(const k in bads)for(const v of bads[k]){const e=await err(B('b',{[k]:v}));if(!e.startsWith('INVALID_ROW:')||!e.includes(k))out.bad[k+'='+JSON.stringify(v)]=e}
+    out.mixNone=await err(B('b',{mixerCode:'',mixerName:''}));out.idBad=[await err(B('',{})),await err(B('b',{slotNumber:'1'}))];out.unissued=await err(B('b',{status:'UNISSUED',basicLot:null,labelLot:null}));out.unknown=await err(B('b',{productCode:'OLD',productName:'Bulk B'}));
+    /* 라벨 LOT 그대로 */
+    r=await RV([B('l',{labelLot:'KR{A}-7 <b>'}),X('lx',{labelLot:'KR{A}-7 <b>'})]);out.label=[cnt(r.html,'KR{A}-7 &lt;b&gt;'),r.html.includes('KR{A}-7 <b>')];
+    /* 믹서 */
+    const mx=async(c,n)=>{const x=B('m',{mixerCode:c,mixerName:n});const q=await BS_PRINT.render([x],{review:{recipe:{m:{type:'기본',ok:true}}}});const z=await RV([x]);return codes(q).join()+'>'+(z.html.match(/<i>믹서<\/i><b>([^<]*)/)||[])[1]};
+    out.mix=[await mx('M2','Mixer 2'),await mx('MX3',''),await mx('M10','Mixer 10'),await mx('M1','Mixer 3'),await mx('M12','M12'),await mx('A동 <1>','')];
+    /* 프레스 완제품 */
+    const many=[{productCode:'F2',productName:'Sealant 20kg, white / grey'},{productCode:'F3',productName:'Sealant <Drum> & Lid'},{productCode:'F4',productName:'긴 이름 '.repeat(40)+'끝'},{productCode:'',productName:'이름만'},{productCode:'F5',productName:''}];
+    r=await RV([C('p',{pressProducts:PP})]);{const [f,k]=cut(r.html);out.pf={h1:f.includes('<h1>Bulk C</h1>'),front:f.includes('Finished One'),n:cnt(r.html,'Finished One'),inPress:/압송_충진[\s\S]*?class="pfg"[\s\S]*?Finished One[\s\S]*?여과망을 확인/.test(k)}}
+    r=await RV([C('p',{pressProducts:many})]);out.pfMany=many.every(x=>[x.productName,x.productCode].every(t=>!t||r.html.includes(esc(t))))&&cnt(r.html,'<p><b>')===5;
+    r=await RV([C('p',{targets:PP})]);out.pfNone=[r.ok,/class="pfg|Finished One|프레스 완제품/.test(r.html),r.warnings.length];
+    r=await RV([C('p',{productCode:'F9',productName:'Finished Nine',pressProducts:[{productCode:'F9',productName:'Finished Nine'}]})]);{const [f,k]=cut(r.html);out.pfSelf=f.includes('<h1>Finished Nine</h1>')&&/class="pfg"[\s\S]*Finished Nine/.test(k)}
+    r=await RV([B('p',{pressProducts:PP})]);{const [f,k]=cut(r.html);out.pfAlone=!f.includes('Finished One')&&/class="pfg alone"[\s\S]*Finished One[\s\S]*포장 · 취출 기록/.test(k)}
+    r=await RV([X('p',{pressProducts:many,shift:'NIGHT',mixerCode:'M2',mixerName:'Mixer 2'})]);{const q=r.html.split('<div class="pg">').slice(1);const st=q.map(x=>(x.match(/<div class="side">([\s\S]*?)<\/div>/)||[])[1]||'');out.xl={pages:q.length,strips:st.every(t=>['배치번호 Tp','라벨 LOT Lp','야간','2026-11-24','믹서 M2'].every(k=>t.includes(k))&&!t.includes('· LOT ')),press:[q[0].includes('class="pfg'),cnt(q[q.length-1],'<p><b>')],q:/원료A300/.test(txt(r.html))&&/원료B200/.test(txt(r.html)),cells:/>M2<[\s\S]*/.test(q[0])&&q[0].includes('>2026-11-24<')}}
+    /* 레시피 버전 · 작업지시 */
+    r=await RV([B('v')],{v:'개정B'});out.ver=r.html.includes('>550 kg<');
+    const ex={id:tsOid('w'),tsId:'w',status:'open',date:'2020-01-01',shift:'야간',mixer:'M5',fam:'Bulk',prod:'B1',prodName:'Bulk A',type:'기본',ratio:1.5,batches:2,lotUnit:'batch',lots:['Tw'],note:'현장 메모',fcode:'F_X',fname:'작업지시 판매제품',subs:[],rcBase:false,createdAt:'x'};
+    DB.orders[ex.id]=ex;DB.batches.tb={id:'tb',orderId:ex.id,seq:1,state:'done',mixer:'M4',vessel:'V7'};
+    r=await BS_PRINT.render([B('w')]);out.wo={ok:r.ok,ratio:r.html.includes('>750 kg<'),memo:r.html.includes('현장 메모'),sale:r.html.includes('작업지시 판매제품'),mixer:(r.html.match(/<i>믹서<\/i><b>([^<]*)/)||[])[1],date:r.html.includes('2020-01-01'),
+      same:r.html.includes(psheetHtml({...ex,fcode:'',fname:'',date:'2026-11-24',shift:'미지정',mixer:'M1',mesMixer:'M1',label:{lots:[{lot:'Lw'}]}},1,2,'Tw'))};
+    ex.status='draft';out.draft=codes(await BS_PRINT.render([B('w')]));ex.status='open';
+    /* 기존 출력: 파일 받기 · 판매 제품 · 출력 표시 그대로 */
+    printSheets([ex]);const sv=document.querySelector('#pvOv [data-pv="save"]');out.legacy=[!!sv&&!sv.disabled,PV.doc.includes('작업지시 판매제품'),PV.ids.length,!document.getElementById('pvMesSt')];document.getElementById('pvOv').remove();PV=null;delete DB.orders[ex.id];delete DB.batches.tb;
+    /* 재확인 답 판정 */
+    const rd=[{assignmentId:'a',slotNumber:1,basicLot:'T',labelLot:'L'},{assignmentId:'a',slotNumber:2,basicLot:'T2',labelLot:'L2'}],ok=rd.map(x=>({...x,valid:true,status:'OK',reason:''}));const j=f=>{const q=bspRevalidate(rd,f(ok.map(x=>({...x}))));return q.ok+':'+q.invalid.map(x=>x.code).join('+')};
+    out.judge=[j(a=>a),j(a=>a.reverse()),j(a=>a.slice(1)),j(a=>{delete a[0].labelLot;return a}),j(a=>{a[0].labelLot='';return a}),j(a=>{a[0].basicLot=null;return a}),j(a=>{a[1].labelLot='X';return a}),j(a=>{a[0].status='CHANGED';return a}),j(a=>{a[0].valid='true';return a}),j(()=>null),j(()=>[])];
+    out.noFn=await (async()=>{const st=[];await BS_PRINT.preview([B('n')],{onStage:x=>st.push(x.stage),review:{recipe:{n:{type:'기본',ok:true}}}});await pvAct('print');await pvAct('save');await pvAct('close');return st.join()})();
+    out.writes=[writes,snap()===before];out.origins=BSP_MES_ORIGINS.join();return out});
+  const J=[];
+  check('레시피 확인 전에는 문서 없음 (RECIPE_VERIFY)',!R.unver.ok&&!R.unver.html&&R.unver.codes.join()==='RECIPE_VERIFY',R.unver);
+  check('여러 배정 · 표준/엑셀 섞어도 MES 순서 그대로 · 2번 배치만도 가능',R.multi.ok&&R.multi.n===4&&R.multi.order==='Ta,Ta2,Tx,Tc'&&R.multi.dom.every((v,i,a)=>v>0&&(!i||v>a[i-1]))&&R.second,R.multi);
+  check('중복 한 장 · CONFLICT · MIXED_PRODUCT',R.dup.join()==='1,duplicate'&&R.conflict.join()==='1,CONFLICT'&&R.mixed==='MIXED_PRODUCT',[R.dup,R.conflict,R.mixed]);
+  check('빠졌거나 형식이 틀린 값 34가지 → INVALID_ROW + 필드 이름 (날짜 · 순번 대신 채우지 않음)',!Object.keys(R.bad).length&&R.mixNone==='INVALID_ROW:mixer'&&R.idBad.every(x=>x.startsWith('INVALID_ROW')),[R.bad,R.mixNone,R.idBad]);
+  check('미발행 → NOT_ISSUED · 제품은 코드로만 (이름만 같으면 UNKNOWN_PRODUCT)',R.unissued.startsWith('NOT_ISSUED')&&R.unknown.startsWith('UNKNOWN_PRODUCT'),[R.unissued,R.unknown]);
+  check('라벨 LOT 받은 그대로 ({ 포함 · 표준 뒷면 1 + 엑셀 2쪽) · HTML로 해석 안 함',R.label.join()==='3,false',R.label);
+  check('믹서: 정확히 맞으면 M1~M5 · M10은 M1이 아님 · 안 맞으면 확인 후 MES 글자',R.mix.join('|')==='>M2|>M3|MIXER_UNMAPPED>Mixer 10 / M10|MIXER_CONFLICT>Mixer 3 / M1|MIXER_UNMAPPED>M12|MIXER_UNMAPPED>A동 &lt;1&gt;',R.mix);
+  check('프레스 완제품: 앞면은 배합 품목만 · 프레스 칸 안에 한 번',R.pf.h1&&!R.pf.front&&R.pf.n===1&&R.pf.inPress,R.pf);
+  check('여러 개 · 쉼표/슬래시/긴 이름 → 하나도 빠지거나 잘리지 않음',R.pfMany);
+  check('빈 목록 → 칸 숨김 · 경고 없음 · targets로 대신하지 않음',R.pfNone.join()==='true,false,0',R.pfNone);
+  check('생산 품목 자체가 완제품이면 앞면 제목과 프레스 칸 양쪽 · 프레스 공정 없는 레시피는 취출 기록 위',R.pfSelf&&R.pfAlone);
+  check('엑셀 양식: 모든 쪽 옆줄에 배치번호 · 라벨 LOT · 근무조 · 날짜 · 믹서, 완제품은 마지막 쪽에 모두, 표준량 그대로',R.xl.pages===2&&R.xl.strips&&R.xl.press.join()==='false,5'&&R.xl.q&&R.xl.cells,R.xl);
+  check('레시피 버전에 맞는 Batch Size',R.ver);
+  check('확정 작업지시: 레시피 설정만 사용 · 판매 제품/기록된 믹서/날짜는 안 씀 · 그 밖은 기존 시트와 동일',R.wo.ok&&R.wo.ratio&&R.wo.memo&&!R.wo.sale&&R.wo.mixer==='M1'&&!R.wo.date&&R.wo.same&&R.draft.join()==='RECIPE_VERIFY',[R.wo,R.draft]);
+  check('MES가 아닌 기존 출력: 파일 받기 · 판매 제품 · 출력 표시 그대로',R.legacy.join()==='true,true,1,true',R.legacy);
+  check('재확인 답 판정: 전부 유효할 때만 (순서 무관) · 빠짐/빈 값/다른 값/모순 → 막음',R.judge.join('|')==='true:|true:|false:NO_ANSWER|false:LABEL_LOT_CHANGED|false:LABEL_LOT_CHANGED|false:BATCH_NO_CHANGED|false:LABEL_LOT_CHANGED|false:NO_ANSWER|false:OK|false:NO_ANSWER+NO_ANSWER|false:NO_ANSWER+NO_ANSWER',R.judge);
+  check('재확인 통로가 없으면 인쇄 못 함 · 파일 받기 막힘',R.noFn==='print-blocked,preview-closed',R.noFn);
+  check('DB 쓰기 0 · 자료 그대로',R.writes.join()==='0,true',R.writes);
+  /* 저장소 파일에는 허용 주소가 비어 있음 */
+  check('저장소의 배치시트 파일: 허용 MES 주소 비어 있음 → 지금은 어떤 요청도 안 받음',/const BSP_MES_ORIGINS=\[\];/.test(fs.readFileSync(__dirname+'/../../batch/index.html','utf8')));
+  /* ── 2. 가짜 LOT 관리 ↔ 배치시트 (서로 다른 주소) ── */
+  const h=await ctx.newPage();await h.goto(MES+'/');const L=()=>h.evaluate(()=>window.__log),stages=async()=>(await L()).filter(x=>x.type==='bs-print-result').map(x=>x.stage),msg=()=>h.textContent('#msg');
+  const pick=ids=>h.evaluate(ids=>{document.querySelectorAll('#rows input').forEach(x=>{x.checked=ids.includes(keyOf(DATA[+x.dataset.i]).replace('MJOB-EXAMPLE-',''))});cnt();window.__log=[]},ids);
+  const until=async(f,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(await f())return true;await wait(100)}return false};
+  const open=async(ids,btn='#go')=>{if(ids)await pick(ids);const [w]=await Promise.all([ctx.waitForEvent('page'),h.click(btn)]);return w};
+  const confirm=async w=>{await w.waitForSelector('#bspOv');await w.evaluate(()=>{for(let i=0;i<30;i++){const x=document.querySelector('#bspOv input[type=checkbox]:not(:checked)');if(!x)break;x.click()}});await w.click('[data-bspgo]');await w.waitForSelector('#pvOv');await wait(500);
+    await w.evaluate(()=>{window.__prints=0;document.getElementById('pvFrame').contentWindow.print=()=>{window.__prints++}})};
+  const prints=w=>w.evaluate(()=>window.__prints),st=w=>w.textContent('#pvMesSt');
+  let w=await open(['1#2','2#1','3#1','5#1']);await w.waitForSelector('#bspOv');if(SHOT)await w.screenshot({path:SHOT+'/1_review.png'});
+  let l=await L();const keys=x=>Object.keys(x).sort().join();const sent=l.find(x=>x.type==='bs-print');
+  check('순서: ready(버전만) → bs-print(사양 필드만 · options 없음) → review-required',l[0].type==='bs-print-ready'&&keys(l[0])==='dir,type,version'&&keys(sent)==='dir,requestId,rows,type,version'&&sent.rows.every(r=>keys(r)==='activeCount,assignmentId,basicLot,labelLot,mixerCode,mixerName,position,pressProducts,productCode,productName,productionDate,shift,slotNumber,status')&&l[2].stage==='review-required',l);
+  await confirm(w);await until(async()=>(await stages()).includes('preview-generated'));l=await L();const gen=l.find(x=>x.stage==='preview-generated');
+  check('미리보기 알림: rendered = 화면 순서 · 네 필드만 · 모든 메시지 버전 5 · 시트 문서는 보내지 않음',gen.rendered.map(x=>x.basicLot).join()==='T26115002,T26115003,T26115005,T26115009'&&keys(gen.rendered[0])==='assignmentId,basicLot,labelLot,slotNumber'&&l.every(x=>x.version===5)&&!JSON.stringify(l).includes('<html'),gen);
+  if(SHOT)await w.screenshot({path:SHOT+'/2_preview.png'});
+  const clip=await w.evaluate(()=>{const d=document.getElementById('pvFrame').contentDocument;return [...d.querySelectorAll('.pfg')].map(x=>{const pg=x.closest('.pg').getBoundingClientRect(),r=x.getBoundingClientRect();return r.bottom<=pg.bottom+1&&r.right<=pg.right+1&&[...x.querySelectorAll('p')].every(q=>q.scrollWidth<=q.clientWidth+1)})});
+  check('실제 화면에서 프레스 완제품이 쪽 밖으로 잘리지 않음 (긴 이름 포함 · 3장)',clip.length===3&&clip.every(Boolean),clip);
+  check('파일로 받기 버튼 막힘',await w.evaluate(()=>[...document.querySelectorAll('#pvOv .pvbar button')].some(x=>/HTML 파일/.test(x.textContent)&&x.disabled&&!x.dataset.pv)));
+  await h.selectOption('#fault','slow');await w.evaluate(()=>{const x=document.querySelector('[data-pv="print"]');x.click();x.click()});await wait(300);const dis=await w.isDisabled('[data-pv="print"]');await until(async()=>(await stages()).includes('print-dialog-closed'));
+  check('인쇄 두 번 눌러도 재확인 1번 · 인쇄 창 1번 · 기다리는 동안 버튼 잠김',dis&&await prints(w)===1&&(await L()).filter(x=>x.type==='bs-print-revalidate').length===1&&(await stages()).slice(-3).join()==='lot-revalidated,print-dialog-opened,print-dialog-closed',await stages());
+  await h.selectOption('#fault','');await w.click('[data-pv="print"]');await until(async()=>await prints(w)===2);const rid=(await L()).filter(x=>x.type==='bs-print-revalidate').map(x=>x.revalidateId);check('다시 누르면 새 revalidateId로 다시 확인',await prints(w)===2&&new Set(rid).size===2);
+  await w.click('[data-pv="close"]');await until(async()=>(await stages()).includes('preview-closed'));await w.close();
+  /* 변경 하나씩 */
+  w=await open(['3#1','5#1']);await confirm(w);const blk={};
+  for(const c of ['labelLot','productionDate','shift','mixer','position','pressName','_product','void','_target','_review','_closed','_cancelled','pressOrder']){await h.click('#reset');await h.evaluate(()=>{window.__log=[]});await h.selectOption('#chg',c);await h.click('#apply');const n=await prints(w);await w.click('[data-pv="print"]');await until(async()=>(await stages()).some(s=>/print-blocked|print-dialog-closed/.test(s)));const q=(await L()).find(x=>x.stage==='print-blocked');blk[c]=(q?q.revalidation.invalid.map(x=>x.basicLot+' '+x.code+(x.fields?':'+x.fields.join('+'):'')).join('|'):'printed')+' '+((await prints(w))-n);if(c==='pressName'&&SHOT)await w.screenshot({path:SHOT+'/3_blocked.png'})}
+  const T='T26115005 ',exp={labelLot:T+'CHANGED:labelLot 0',productionDate:T+'CHANGED:productionDate 0',shift:T+'CHANGED:shift 0',mixer:T+'CHANGED:mixerCode+mixerName 0',position:T+'CHANGED:activeCount 0',pressName:T+'CHANGED:pressProducts 0',_product:T+'PRODUCT_CHANGED 0',void:T+'VOIDED 0',_target:T+'TARGET_UNAVAILABLE 0',_review:T+'REVIEW_REQUIRED 0',_closed:T+'JOB_CLOSED 0',_cancelled:T+'JOB_CANCELLED 0',pressOrder:'printed 1'};
+  check('미리보기 뒤 MES 변경 12가지 → 각각 제 코드 · 필드 이름으로 막힘 / 완제품 순서만 바뀌면 인쇄',JSON.stringify(blk)===JSON.stringify(exp),blk);
+  await h.click('#reset');
+  /* 답 이상 */
+  const flt={};for(const f of ['nolabel','part','SESSION_EXPIRED','UNAVAILABLE']){await h.evaluate(()=>{window.__log=[]});await h.selectOption('#fault',f);const n=await prints(w);await w.click('[data-pv="print"]');await until(async()=>(await stages()).includes('print-blocked'));const q=(await L()).find(x=>x.stage==='print-blocked');flt[f]=q.revalidation.invalid.map(x=>x.code).join('+')+' '+((await prints(w))-n)}
+  check('라벨 LOT 없는 valid · 일부만 답 · 로그인 만료 · 자료 못 읽음 → 막힘',JSON.stringify(flt)===JSON.stringify({nolabel:'LABEL_LOT_CHANGED+LABEL_LOT_CHANGED 0',part:'NO_ANSWER 0',SESSION_EXPIRED:'SESSION_EXPIRED+SESSION_EXPIRED 0',UNAVAILABLE:'UNAVAILABLE+UNAVAILABLE 0'}),flt);
+  const tmo={};for(const f of ['late','ver','rid']){await h.evaluate(()=>{window.__log=[]});await h.selectOption('#fault',f);const n=await prints(w),t=Date.now();await w.click('[data-pv="print"]');await until(async()=>(await stages()).includes('print-blocked'),26000);const sec=(Date.now()-t)/1000;if(f==='late')await wait(2500);const q=(await L()).find(x=>x.stage==='print-blocked');tmo[f]=[q&&q.revalidation.invalid[0].code,sec>19.5&&sec<22,(await prints(w))-n]}
+  check('20초 안에 맞는 답 없음 (늦은 답 · 버전 4 답 · 다른 requestId) → REVALIDATE_TIMEOUT · 늦은 답이 와도 인쇄 안 함',Object.values(tmo).every(x=>x.join()==='REVALIDATE_TIMEOUT,true,0'),tmo);
+  /* 확인 중 닫기 */
+  await h.selectOption('#fault','slow');await h.evaluate(()=>{window.__log=[]});const n0=await prints(w);await w.click('[data-pv="print"]');await w.click('[data-pv="close"]');await wait(3800);check('확인 중 미리보기를 닫으면 답을 버림 (인쇄 없음)',await prints(w)===n0&&(await stages()).join()==='preview-closed',await stages());await w.close();await h.selectOption('#fault','');
+  /* 제외된 배치 변경 */
+  w=await open(['1#1','10#1']);await confirm(w);l=await L();const er=l.find(x=>x.stage==='preview-generated').errors;await h.evaluate(()=>{DATA.find(r=>r.assignmentId==='MJOB-EXAMPLE-10').labelLot='ZZ'});await w.click('[data-pv="print"]');await until(async()=>(await stages()).includes('print-dialog-closed'));
+  check('배치시트가 뺀 배치는 errors로 알림 · 그 배치가 바뀌어도 나머지는 인쇄',er.length===1&&er[0].code==='UNKNOWN_PRODUCT'&&er[0].basicLot==='T26115018'&&await prints(w)===1,er);
+  /* 두 번째 bs-print · 남의 창 · 자기 자신 */
+  const inj=async(pg,body)=>pg.evaluate(body);const before=(await L()).length;
+  await w.evaluate(()=>{window.postMessage({type:'bs-print',version:5,requestId:'self',rows:[]},'*')});
+  await h.evaluate(()=>{const W=[...WINS.keys()].pop();W.postMessage({type:'bs-print',version:5,requestId:'second',rows:[]},BATCH_SHEET_ORIGIN)});await wait(500);
+  check('창 하나에 요청 하나 · 자기 창 메시지 무시 (답도 없음)',(await L()).length===before);
+  /* MES 탭 닫힘 */
+  const h2=await ctx.newPage();await h2.goto(MES+'/');const [w2]=await Promise.all([ctx.waitForEvent('page'),h2.click('#go')]);await confirm(w2);await h2.close();await w2.click('[data-pv="print"]');await wait(800);check('MES 탭이 닫혔으면 인쇄 안 함',await prints(w2)===0&&/인쇄 중지/.test(await st(w2)),await st(w2));await w2.close();await w.close();
+  /* MES 쪽 거절 */
+  await pick(['1#1','8#1','9#1']);const n1=ctx.pages().length;await h.click('#go');await wait(400);const t1=await msg();const none=!(await L()).length&&ctx.pages().length===n1;const lbl=await h.textContent('#rest');w=await open(null,'#rest');await w.waitForSelector('#bspOv');l=await L();
+  check('MES 거절: 이유 표시 · 아무것도 안 보냄 → 「나머지 1개 출력」을 눌러야 나머지만 보냄',none&&/REVIEW_REQUIRED/.test(t1)&&/JOB_CLOSED/.test(t1)&&/나머지 1개 출력/.test(lbl)&&l.find(x=>x.type==='bs-print').rows.length===1,[t1,lbl]);await w.click('[data-bspcancel]');await until(async()=>(await stages()).includes('cancelled'));check('확인 화면 취소 → cancelled',(await stages()).includes('cancelled'));await w.close();
+  /* 여는 동안 바뀜 (최신 자료로 다시 검사) */
+  w=await open(['1#1','1#2']);await h.evaluate(()=>{DATA[0]._review=1});await until(async()=>w.isClosed());check('창이 열리는 동안 바뀐 배치 → 창을 닫고 보내지 않음',w.isClosed()&&!(await L()).some(x=>x.type==='bs-print')&&/REVIEW_REQUIRED/.test(await msg()));await h.click('#reset');
+  /* 가짜 버전 · 주소 */
+  const fake=async(html,o)=>{const c=await b.newContext();await c.route(BS+'/batch/**',r=>r.fulfill({contentType:'text/html',body:html}));const q=await c.newPage();await q.goto(MES+'/');await Promise.all([c.waitForEvent('page'),q.click('#go')]);await wait(700);const r=await q.evaluate(()=>({log:window.__log,msg:document.getElementById('msg').textContent}));await c.close();return r};
+  const v4=await fake('<script>opener.postMessage({type:"bs-print-ready",version:4},"*")</script>'),v0=await fake('<script>opener.postMessage({type:"bs-print-ready"},"*")</script>');
+  check('배치시트가 버전 4 · 버전 없음을 알리면 MES는 아무것도 안 보냄',[v4,v0].every(x=>!x.log.some(m=>m.type==='bs-print')&&/버전이 다릅니다/.test(x.msg)),[v4,v0]);
+  const opener=async(origin,m,q='')=>{const c=await b.newContext();const o=await c.newPage();await o.route(origin+'/opener',r=>r.fulfill({contentType:'text/html',body:'<script>window.got=[];addEventListener("message",e=>got.push(e.data));function go(u){window.W=open(u)}</script>'}));await o.goto(origin+'/opener');const [x]=await Promise.all([c.waitForEvent('page'),o.evaluate(u=>{go(u)},BS+'/batch/?bsprint=1'+q)]);
+    if(!q)await x.waitForFunction(()=>window.__SYN);await wait(q?300:500);await o.evaluate(([m,t])=>W.postMessage(m,t),[m,BS]);await wait(500);const got=await o.evaluate(()=>got);const ov=await x.evaluate(()=>!!document.getElementById('bspOv'));await c.close();return {got,ov}};
+  const row={assignmentId:'z',slotNumber:1,status:'ISSUED',basicLot:'T1',labelLot:'L1',productionDate:'2026-11-24',shift:null,mixerCode:'M1',mixerName:'Mixer 1',productCode:'B1',productName:'Bulk A',position:1,activeCount:1,pressProducts:[]};const M={type:'bs-print',version:5,requestId:'q',rows:[row]};
+  const okk=await opener(MES,M),bad4=await opener(MES,{...M,version:4}),badN=await opener(MES,{type:'bs-print',requestId:'q',rows:[row]}),evil=await opener('http://127.0.0.1:8768',M),selfO=await opener(BS,M),early=await opener(MES,M,'&slow=4000'),norid=await opener(MES,{...M,requestId:undefined});
+  const res=x=>x.got.filter(m=>m.type==='bs-print-result').map(m=>m.stage+':'+m.errors.map(e=>e.code).join()+':'+m.version).join();
+  check('허용 주소 · 버전 5 → 받음 / 버전 4 · 버전 없음 → rejected VERSION_MISMATCH',res(okk)==='review-required::5'&&okk.ov&&res(bad4)==='rejected:VERSION_MISMATCH:5'&&res(badN)==='rejected:VERSION_MISMATCH:5'&&!bad4.ov,[res(okk),res(bad4),res(badN)]);
+  check('목록에 없는 주소 · 배치시트 자신의 주소 · requestId 없음 → 답 없이 무시',[evil,selfO,norid].every(x=>res(x)===''&&!x.ov),[evil,selfO].map(res));
+  check('준비 전 요청 → NOT_READY',res(early)==='rejected:NOT_READY:5',early.got);
+  const opt=await opener(MES,{...M,options:{mode:'html',revalidate:false,review:{recipe:{z:{type:'기본',ok:true}}}}});check('options(html · 재확인 끄기 · 작업자 확인 대신)는 무시',res(opt)==='review-required::5'&&!opt.got.some(m=>m.html),res(opt));
+  /* 로그인이 60초 넘게 걸려도 준비 신호가 옴 */
+  const sl=await (async()=>{const c=await b.newContext();const o=await c.newPage();await o.route(MES+'/opener',r=>r.fulfill({contentType:'text/html',body:'<script>window.got=[];addEventListener("message",e=>got.push(e.data));function go(u){window.W=open(u)}</script>'}));await o.goto(MES+'/opener');await o.evaluate(u=>{go(u)},BS+'/batch/?bsprint=1&slow=64000');const t=Date.now();let g=[];while(Date.now()-t<75000&&!g.length){await wait(500);g=await o.evaluate(()=>got)}const sec=(Date.now()-t)/1000;await c.close();return [g[0]&&g[0].type,sec>62]})();check('자료 준비가 60초를 넘어도 ready를 보냄 (64초)',sl.join()==='bs-print-ready,true',sl);
+  check('바깥 인터넷 요청 0 (공유 저장소 · 실제 MES 연결 없음)',!ext.length,ext.slice(0,3));check('화면 오류 없음',!errs.length,errs);
+  console.log(`${results.filter(x=>x.ok).length}/${results.length} 통과`);await b.close();process.exit(results.every(x=>x.ok)?0:1)})().catch(e=>{console.error(e);process.exit(2)});
