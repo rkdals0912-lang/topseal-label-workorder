@@ -12570,7 +12570,7 @@ async function mxUpload(file){
   if(!file) return; if(!isAdmin){ flash('관리자 모드에서만 업로드할 수 있습니다',true); return; }
   let J; try{ J=JSON.parse(await file.text()); }catch(e){ flash('JSON 파일이 아닙니다',true); return; }
   const inc=J&&J.data&&typeof J.data==='object'?J.data:null; if(!inc){ flash('마스터 파일 형식이 아닙니다 (data 없음)',true); return; }
-  let cur; try{ cur=await mxReadAll(); }catch(e){ flash(e.message,true); return; }
+  let cur={}; try{ for(const k of MX_KEYS){ const raw=await mxDbGet(k); if(raw!=null&&raw!=='') cur[k]=JSON.parse(raw); } }catch(e){ flash('지금 마스터를 읽지 못했습니다 · 새로고침 후 다시 시도하세요 ('+(e.message||e)+')',true); return; }
   const rows=[];
   Object.keys(inc).forEach(k=>{ if(!MX_KEYS.includes(k)) return;
     const A=mxItems(k,cur[k]), B=mxItems(k,inc[k]), add=[], chg=[]; let same=0;
@@ -12595,33 +12595,39 @@ async function mxUpload(file){
   m.querySelector('#mxApply').addEventListener('click',mxApply);
 }
 /* v4.82 업로드: 브라우저 확인창 없이 진행 · 항목마다 저장한 뒤 DB에서 다시 읽어 확인 · 결과를 창에 표시 */
+/* v4.83 업로드 중에는 파일 다운로드를 하지 않음 (iPhone Safari에서 다운로드가 시작되면 통신이 끊김) · 통신 실패는 3번까지 다시 시도 */
+async function mxRetry(f){ let er; for(let a=0;a<4;a++){ try{ return await f(); }catch(e){ er=e; await new Promise(r=>setTimeout(r,800*(a+1))); } } throw er; }
+async function mxDbGet(k){ return window.KSA_DB_READY?mxRetry(()=>supabaseGet(k)):storeGet(k); }
+async function mxDbSet(k,txt){ if(!window.KSA_DB_READY) return storeSet(k,txt);
+  const ok=await mxRetry(()=>supabaseSet(k,txt)); if(ok){ try{ window.KSA_READ_FAILED_KEYS.delete(k); }catch(e){} try{ localStorage.setItem(k,txt); }catch(e){} } return ok; }
 function mxCanon(v){ if(Array.isArray(v)) return v.map(mxCanon); if(v&&typeof v==='object'){ const o={}; Object.keys(v).sort().forEach(k=>{ if(v[k]!==undefined) o[k]=mxCanon(v[k]); }); return o; } return v; }
 async function mxApply(){
   const m=$('mxModal'), U=MX_UP; if(!m||!U) return;
   const pick=U.rows.map((r,i)=>({r,add:!!m.querySelector(`[data-mxadd="${i}"]`)?.checked,chg:!!m.querySelector(`[data-mxchg="${i}"]`)?.checked})).filter(x=>(x.add&&x.r.add.length)||(x.chg&&x.r.chg.length));
   if(!pick.length){ flash(U.rows.some(r=>r.add.length||r.chg.length)?'반영할 항목을 체크하세요':'지금 마스터와 파일 내용이 같습니다',true); return; }
   const btn=m.querySelector('#mxApply'), cancel=m.querySelector('#mxCancel'); btn.disabled=true; if(cancel) cancel.disabled=true;
-  const res=[]; let bak=false; try{ bak=await mxDownload('라벨마스터_백업'); }catch(e){}
+  const res=[];
   window.__mxLock=true;
   for(const {r,add,chg} of pick){
     const name=MX_NAME[r.k]||r.k; btn.textContent='저장 중 · '+name; let ok=false,why='';
     try{
-      const raw=await storeGet(r.k), curV=raw!=null&&raw!==''?JSON.parse(raw):U.cur[r.k];
+      const raw=await mxDbGet(r.k), curV=raw!=null&&raw!==''?JSON.parse(raw):U.cur[r.k];
       const use=id=>(add&&r.add.includes(id))||(chg&&r.chg.includes(id)); let out;
       if(r.isObj||(!Array.isArray(curV)&&curV&&typeof curV==='object')){ out={...(curV||{})}; r.B.forEach((x,id)=>{ if(use(id)) out[id]=x; }); }
       else{ out=Array.isArray(curV)?curV.slice():[]; const idx=new Map(out.map((x,i)=>[mxId(r.k,x),i])); r.B.forEach((x,id)=>{ if(!use(id)) return; if(idx.has(id)) out[idx.get(id)]=x; else{ out.push(x); idx.set(id,out.length-1); } }); }
       const txt=JSON.stringify(out);
-      window.__mxWriting=true; try{ await storeSet(r.k,txt); } finally{ window.__mxWriting=false; }
+      window.__mxWriting=true; try{ await mxDbSet(r.k,txt); } finally{ window.__mxWriting=false; }
       if(!window.KSA_DB_READY) why='공유 DB에 연결되지 않아 이 기기에만 저장됨';
-      else{ const back=await supabaseGet(r.k); ok=back!=null&&JSON.stringify(mxCanon(JSON.parse(back)))===JSON.stringify(mxCanon(JSON.parse(txt))); if(!ok) why='저장 후 다시 읽으니 바뀌지 않음 (서버가 저장을 거부 · 크기 '+(new Blob([txt]).size/1048576).toFixed(1)+'MB)'; }
+      else{ const back=await mxDbGet(r.k); ok=back!=null&&JSON.stringify(mxCanon(JSON.parse(back)))===JSON.stringify(mxCanon(JSON.parse(txt))); if(!ok) why='저장 후 다시 읽으니 바뀌지 않음 (서버가 저장을 거부 · 크기 '+(new Blob([txt]).size/1048576).toFixed(1)+'MB)'; }
     }catch(e){ why=String(e&&e.message||e); }
     res.push({name,ok,why,n:(add?r.add.length:0)+(chg?r.chg.length:0)});
   }
   try{ await auditAppend([{id:'A'+Date.now().toString(36),t:new Date().toISOString(),who:(typeof palWho==='function'?palWho():''),type:'마스터',src:U.file,reason:'마스터 업로드',from:'',to:res.map(x=>`${x.name} ${x.n}건 ${x.ok?'저장':'실패'}`).join(', ')}]); }catch(e){}
   const bad=res.filter(x=>!x.ok).length;
-  m.querySelector('.card').innerHTML=`<h3>${bad?'⚠ 저장되지 않은 항목 '+bad+'개':'✅ 저장 완료'}</h3><div class="sub">${escapeHtml(U.file)} · ${escapeHtml(location.host)} · 백업 ${bak?'받음':'못 받음'}</div>
+  m.querySelector('.card').innerHTML=`<h3>${bad?'⚠ 저장되지 않은 항목 '+bad+'개':'✅ 저장 완료'}</h3><div class="sub">${escapeHtml(U.file)} · ${escapeHtml(location.host)}</div>
     <table class="mxTbl"><tr><th>항목</th><th>건수</th><th>결과</th></tr>${res.map(x=>`<tr><td><b>${escapeHtml(x.name)}</b></td><td>${x.n}</td><td>${x.ok?'저장 확인':`<b style="color:#b91c1c">실패</b> · ${escapeHtml(x.why)}`}</td></tr>`).join('')}</table>
-    <div class="acts"><button type="button" id="mxReload">새로고침</button></div>`;
+    <div class="acts"><button type="button" id="mxBak">업로드 전 백업 받기</button><button type="button" id="mxReload">새로고침</button></div>`;
+  m.querySelector('#mxBak').addEventListener('click',()=>mxDownloadObj({app:'KSA 라벨 출력 시스템',version:'v4.45',exportedAt:new Date().toISOString(),source:'backup-before-upload',keys:Object.keys(U.cur),data:U.cur},`라벨마스터_백업_${todayISO().replace(/-/g,'')}.json`));
   m.querySelector('#mxReload').addEventListener('click',()=>location.reload());
 }
 function mxEnsureButtons(){
