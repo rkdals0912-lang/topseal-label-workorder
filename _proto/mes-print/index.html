@@ -1,62 +1,77 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>MES LOT 관리 → 배치시트 출력 (시제품)</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><title>LOT 관리 (가짜) → 배치시트 출력 · 사양 v5</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-body{font:14px/1.5 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;margin:0;background:#f4f6f9;color:#1f2937}
-header{background:#1e3a5f;color:#fff;padding:12px 20px}header b{font-size:17px}header span{opacity:.8;margin-left:8px;font-size:12px}
-main{padding:16px 20px;max-width:1200px}
-.note{background:#fff7d6;border:1px solid #f1d27a;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-th,td{padding:7px 9px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:13px}th{background:#eef2f7;font-weight:700}
-tr.off td{color:#9ca3af}td.st{font-weight:700}.ISSUED{color:#047857}.UNISSUED{color:#b45309}.VOIDED,.RETIRED{color:#b91c1c}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
-button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #1e3a5f;background:#fff;color:#1e3a5f;font-weight:700;cursor:pointer}button.p{background:#1e3a5f;color:#fff}
-input[type=text]{font:inherit;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px}
-pre{background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:8px;white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto}
-.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:5px;background:#e5e7eb;margin-left:4px}
+body{font:14px/1.5 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;margin:0;background:#f4f6f9;color:#1f2937}
+header{background:#1e3a5f;color:#fff;padding:12px 20px}header b{font-size:17px}header span{opacity:.85;margin-left:8px;font-size:12px}
+main{padding:14px 20px;max-width:1320px}table{width:100%;border-collapse:collapse;background:#fff}
+th,td{padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:13px;vertical-align:top}th{background:#eef2f7}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}button,select{font:inherit;padding:6px 11px;border-radius:7px;border:1px solid #1e3a5f;background:#fff;color:#1e3a5f;font-weight:700}
+button{cursor:pointer}button.p{background:#1e3a5f;color:#fff}.tag{font-size:11px;padding:1px 6px;border-radius:5px;background:#fee2e2;color:#991b1b;margin-right:3px}
+#msg{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;min-height:22px;white-space:pre-wrap}#msg.bad{border-color:#dc2626;background:#fef2f2}
+pre{background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:8px;white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto}
 </style></head><body>
-<header><b>TOPSEAL POP · LOT 관리</b><span>시제품 v258 — 배치시트 출력 요청 흉내 (실제 MES 아님 · 합성 자료: LOT_FEED_CONTRACT.md 예시)</span></header>
-<main>
-<div class="note">발행된 배치를 골라 「배치시트 출력」을 누르면 공정관리일지 창이 열립니다. 선택 전체를 먼저 검사하고, 확인할 것(레시피 확인 · Batch Size 차이 · 믹서/제품 연결 · 제외할 배치)이 있으면 「출력 확인」 화면을, 없으면 바로 미리보기를 엽니다. 작업지시는 저장하지 않습니다. 아래 기록에는 단계별 알림(검사 → 미리보기 생성 → 인쇄 창 열림/닫힘)이 쌓입니다 — 실제 인쇄 여부는 알 수 없습니다. 예시 제품 코드(B1/B2)는 실제 레시피에 없으니, 확인할 때는 아래 칸에 실제 반제품 코드로 바꿔 넣으세요.</div>
-<div class="bar"><label>B1 → <input type="text" id="mapB1" placeholder="실제 반제품 코드 (예: B_O250B_001)" size="28"></label><label>B2 → <input type="text" id="mapB2" placeholder="실제 반제품 코드" size="22"></label>
-<label>공정관리일지 주소 <input type="text" id="bsUrl" size="34"></label></div>
-<table><thead><tr><th></th><th>배정</th><th>생산일</th><th>설비</th><th>근무조</th><th>제품</th><th>배치</th><th>Batch No</th><th>라벨 LOT</th><th>상태</th><th>비고</th></tr></thead><tbody id="rows"></tbody></table>
-<div class="bar"><button class="p" id="go">배치시트 출력 (미리보기)</button><button id="val">검사만</button><label><input type="checkbox" id="rvOn" checked> 인쇄 직전 LOT 재확인</label><label><input type="checkbox" id="rvBad"> (시험) 재확인 때 첫 배치를 무효로</label><button id="html">HTML만 받기</button><button id="all">발행된 배치 모두 선택</button><button id="none">선택 해제</button><span id="cnt"></span></div>
-<pre id="log">결과가 여기에 나옵니다.</pre>
-</main>
+<header><b>TOPSEAL POP · LOT 관리</b><span>가짜 화면 · 합성 자료 · 실제 MES 아님 (사양 버전 5 공동 시험용)</span></header>
+<main><table><thead><tr><th></th><th>배정</th><th>생산일</th><th>근무조</th><th>설비</th><th>배합 품목</th><th>프레스 완제품</th><th>배치</th><th>Batch No</th><th>라벨 LOT</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="bar"><button class="p" id="go"></button><button id="rest" hidden></button><button id="cancel" hidden>기다리기 취소</button></div><div id="msg">발행된 배치를 고르고 「배치시트 출력」을 누르세요.</div>
+<div class="bar"><b>시험: 미리보기를 연 뒤 첫 선택 배치 바꾸기</b><select id="chg"></select><button id="apply">바꾸기</button><button id="reset">처음 자료로</button>
+<b style="margin-left:14px">재확인 답</b><select id="fault"><option value="">정상</option><option value="none">답 안 함</option><option value="late">늦게 답 (21초)</option><option value="slow">3초 뒤 답</option><option value="nolabel">valid인데 라벨 LOT 없음</option><option value="ver">버전 4로 답</option><option value="rid">다른 requestId</option><option value="part">일부 배치만 답</option><option value="SESSION_EXPIRED">로그인 만료</option><option value="UNAVAILABLE">자료 못 읽음</option></select></div>
+<pre id="log"></pre></main>
 <script>
-/* LOT_FEED_CONTRACT.md 예시 응답(합성)에서 고른 행 */
-const B=(aid,slot,o)=>Object.assign({activeCount:2,assignmentId:aid,assignmentStatus:'READY',basicLot:null,batchCount:2,batchSize:500.0,hasStarted:false,labelLot:null,mixerCode:'MX1',mixerName:'Mixer 1',position:slot,previousProduct:false,productCode:'B1',productName:'Bulk A',productionDate:'2026-11-24',reviewRequired:false,shift:null,slotNumber:slot,status:'ISSUED',targets:[]},o||{});
-const ROWS=[
-  B('MJOB-EXAMPLE-1',1,{basicLot:'T26115001',labelLot:'T26115001'}),B('MJOB-EXAMPLE-1',2,{basicLot:'T26115002',labelLot:'T26115002'}),
-  B('MJOB-EXAMPLE-2',1,{assignmentStatus:'COMPLETED',hasStarted:true,basicLot:'T26115003',labelLot:'T26115003'}),B('MJOB-EXAMPLE-2',2,{assignmentStatus:'COMPLETED',hasStarted:true,basicLot:'T26115004',labelLot:'T26115004'}),
-  B('MJOB-EXAMPLE-5',1,{assignmentStatus:'CANCELLED',hasStarted:true,activeCount:1,basicLot:'T26115009',labelLot:'T26115009'}),
-  B('MJOB-EXAMPLE-6',1,{basicLot:'T26115011',labelLot:'T26115011'}),B('MJOB-EXAMPLE-6',2,{status:'UNISSUED'}),
-  B('MJOB-EXAMPLE-7',1,{position:0,previousProduct:true,status:'VOIDED',basicLot:'T26115012',labelLot:'T26115012'}),B('MJOB-EXAMPLE-7',3,{position:1,productCode:'B2',productName:'Bulk B',status:'UNISSUED',slotNumber:3}),
-  B('MJOB-EXAMPLE-9',1,{activeCount:1,batchCount:1,reviewRequired:true,basicLot:'T26115016',labelLot:'T26115016',targets:[{productCode:'F1',productName:'Finished One'}]})];
-const $=id=>document.getElementById(id);
-$('bsUrl').value=new URL('../../batch/?bsprint=1',location.href).href;
-const SH={DAY:'주간',NIGHT:'야간'};
-function draw(){$('rows').innerHTML=ROWS.map((r,i)=>{const ok=r.status==='ISSUED'&&r.basicLot&&!r.previousProduct;const tags=[r.assignmentStatus!=='READY'?r.assignmentStatus:'',r.hasStarted?'생산 시작':'',r.reviewRequired?'검토 필요':'',r.previousProduct?'이전 제품':''].filter(Boolean).map(t=>`<span class="tag">${t}</span>`).join('');
-  return `<tr class="${ok?'':'off'}"><td><input type="checkbox" data-i="${i}" ${ok&&i<2?'checked':''}></td><td>${r.assignmentId.replace('MJOB-','')}</td><td>${r.productionDate}</td><td>${r.mixerName}</td><td>${SH[r.shift]||'미지정'}</td><td>${r.productCode} ${r.productName}</td><td>${r.position||'-'}/${r.activeCount}</td><td>${r.basicLot||'-'}</td><td>${r.labelLot||'-'}</td><td class="st ${r.status}">${r.status}</td><td>${tags}</td></tr>`}).join('');cnt()}
-function cnt(){$('cnt').textContent=sel().length+'개 선택'}
-function sel(){const m={B1:$('mapB1').value.trim(),B2:$('mapB2').value.trim()};return [...document.querySelectorAll('#rows input:checked')].map(x=>{const r={...ROWS[+x.dataset.i]};if(m[r.productCode])r.productCode=m[r.productCode];return r})}
-document.addEventListener('change',e=>{if(e.target.matches('#rows input'))cnt()});
-$('all').onclick=()=>{document.querySelectorAll('#rows input').forEach(x=>{const r=ROWS[+x.dataset.i];x.checked=r.status==='ISSUED'&&!!r.basicLot&&!r.previousProduct});cnt()};
-$('none').onclick=()=>{document.querySelectorAll('#rows input').forEach(x=>x.checked=false);cnt()};
-let W=null,wReady=false,pending=null,rid=0;const MODE={};window.__results=[];   // 다른 주소의 창 객체에는 속성을 붙일 수 없어 따로 기억
-function send(mode){const rows=sel();if(!rows.length){log('배치를 고르세요');return}pending={type:'bs-print',requestId:'r'+(++rid),rows,options:{mode,revalidate:$('rvOn').checked}};MODE[pending.requestId]=mode;
-  const url=$('bsUrl').value;const target=new URL(url,location.href).origin;
-  if(W&&!W.closed&&wReady){W.postMessage(pending,target);pending=null;log('요청 보냄 · '+rows.length+'개 배치');return}
-  wReady=false;W=window.open(url,'bsprint');log('공정관리일지 여는 중… (준비되면 자동으로 보냄)')}
-window.addEventListener('message',e=>{const m=e.data||{};
-  /* v258 인쇄 직전 LOT 재확인 요청 → 지금 LOT 관리 상태로 답 (시제품: ROWS 기준) */
-  if(m.type==='bs-print-revalidate'&&W&&e.source===W){window.__revalidated=(window.__revalidated||0)+1;const bad=$('rvBad').checked;
-    const results=(m.batches||[]).map((b,i)=>{const r=ROWS.find(x=>x.assignmentId===b.assignmentId&&+x.slotNumber===+b.slotNumber)||{};const ok=r.status==='ISSUED'&&!r.previousProduct&&!(bad&&i===0);
-      return {assignmentId:b.assignmentId,slotNumber:b.slotNumber,basicLot:r.basicLot||null,labelLot:r.reviewRequired?null:(r.labelLot||null),valid:ok,status:bad&&i===0?'VOIDED':r.status,reason:bad&&i===0?'시험: LOT 관리에서 재발행됨':''}});
-    W.postMessage({type:'bs-print-revalidate-result',requestId:m.requestId,revalidateId:m.revalidateId,results},e.origin);return}if(m.type==='bs-print-ready'&&W&&e.source===W){wReady=true;if(pending){W.postMessage(pending,e.origin);log('요청 보냄 · '+pending.rows.length+'개 배치');pending=null}}
-  if(m.type==='bs-print-result'){const show={...m,mode:MODE[m.requestId]};window.__results.push(show);if(show.html){const blob=new Blob([show.html],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='배치시트_'+(show.sheets||0)+'장.html';a.click();show.html='('+show.html.length+'자 HTML · 파일로 받음)'}
-    const brief=window.__results.map(x=>`${x.requestId} ${x.mode} → ${x.stage}${x.sheets?' · '+x.sheets+'장':''}${(x.review||[]).length?' · 확인 필요: '+x.review.map(v=>v.code).join(', '):''}${(x.errors||[]).length?' · 출력 불가: '+x.errors.map(v=>v.ref+' '+v.code).join(', '):''}`).join('\n');log(brief+'\n\n마지막 응답:\n'+JSON.stringify(show,null,2))}});
-function log(t){$('log').textContent=t}
-$('go').onclick=()=>send('preview');$('val').onclick=()=>send('validate');$('html').onclick=()=>send('html');draw();
+const V=5,BATCH_SHEET_ORIGIN='http://localhost:8766',BATCH_URL=BATCH_SHEET_ORIGIN+'/batch/?bsprint=1';
+const $=id=>document.getElementById(id),el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+/* ── 합성 자료 ── */
+const P=(c,n)=>({productCode:c,productName:n});
+const J=(aid,slot,lot,o)=>Object.assign({assignmentId:'MJOB-EXAMPLE-'+aid,slotNumber:slot,status:'ISSUED',basicLot:lot,labelLot:lot,productionDate:'2026-11-24',shift:null,mixerCode:'M1',mixerName:'Mixer 1',productCode:'B1',productName:'Bulk A',position:slot,activeCount:2,pressProducts:[]},o||{});
+const START=()=>[J(1,1,'T26115001'),J(1,2,'T26115002'),
+  J(2,1,'T26115003',{productCode:'B3',productName:'Bulk C',shift:'DAY',labelLot:'KR261124-01',activeCount:1,pressProducts:[P('F1','Finished One')]}),
+  J(3,1,'T26115005',{productCode:'B3',productName:'Bulk C',shift:'NIGHT',mixerCode:'M2',mixerName:'Mixer 2',activeCount:1,labelLot:'KR{A}-7',pressProducts:[P('F2','Sealant 20kg, white / grey'),P('F3','Sealant 200kg <Drum> & Lid'),P('F4','아주 긴 이름의 완제품 '.repeat(8)+'끝')]}),
+  J(4,1,'T26115007',{productCode:'F9',productName:'Finished Nine',activeCount:1,pressProducts:[P('F9','Finished Nine')]}),
+  J(5,1,'T26115009',{productCode:'X1',productName:'Excel Bulk',shift:'DAY',activeCount:1,labelLot:'KR261124-05',pressProducts:[P('F5','Finished Five'),P('F6','Finished Six')]}),
+  J(6,1,'T26115011'),J(6,2,null,{status:'UNISSUED',labelLot:null}),
+  J(7,1,'T26115013',{mixerCode:'M10',mixerName:'Mixer 10',activeCount:1}),J(8,1,'T26115015',{_review:1,activeCount:1}),J(9,1,'T26115016',{_closed:1,activeCount:1}),J(10,1,'T26115018',{productCode:'NOPE',productName:'레시피 없는 제품',activeCount:1})];
+let DATA=START();const keyOf=r=>r.assignmentId+'#'+r.slotNumber,F=['status','basicLot','labelLot','productionDate','shift','mixerCode','mixerName','productCode','productName','position','activeCount'];
+/* ── MES 검사 (사양 6절 순서) ── */
+const REASON={NOT_ISSUED:'발행되지 않음',VOIDED:'무효 · 회수된 LOT',LOT_INVALID:'Batch No 또는 라벨 LOT 없음',PRODUCT_CHANGED:'배정의 제품이 바뀜',TARGET_UNAVAILABLE:'연결 제품을 확인할 수 없음',REVIEW_REQUIRED:'확인 필요 (라벨 LOT 검토 대기)',JOB_CLOSED:'마감된 배정',JOB_CANCELLED:'취소된 배정',NOT_IN_REQUEST:'이 요청에 없던 배치',SESSION_EXPIRED:'로그인이 만료됨',UNAVAILABLE:'MES 자료를 읽지 못함'};
+const FNAME={labelLot:'라벨 LOT',basicLot:'Batch No',productionDate:'생산일',shift:'근무조',mixerCode:'믹서',mixerName:'믹서',position:'배치 순번',activeCount:'배치 수',pressProducts:'프레스 완제품',productName:'제품명',productCode:'제품 코드'};
+function refuse(r){return !r||r.status==='UNISSUED'?'NOT_ISSUED':r.status!=='ISSUED'?'VOIDED':!(r.basicLot||'').trim()||!(r.labelLot||'').trim()?'LOT_INVALID':r._product?'PRODUCT_CHANGED':r._target?'TARGET_UNAVAILABLE':r._review?'REVIEW_REQUIRED':r._closed?'JOB_CLOSED':r._cancelled?'JOB_CANCELLED':null}
+const wire=r=>{const o={assignmentId:r.assignmentId,slotNumber:r.slotNumber};F.forEach(k=>o[k]=r[k]);o.pressProducts=r.pressProducts.map(x=>({...x}));return o};
+const press=a=>JSON.stringify(a.map(x=>[x.productCode,x.productName]).sort((x,y)=>JSON.stringify(x)<JSON.stringify(y)?-1:1));
+const diff=(a,b)=>[...F.filter(k=>a[k]!==b[k]),...(press(a.pressProducts)!==press(b.pressProducts)?['pressProducts']:[])];
+/* ── 창마다 하나의 요청 ── */
+const WINS=new Map();let WAIT=null;window.__log=[];
+const note=(dir,m)=>{window.__log.push({dir,...m});$('log').textContent=window.__log.map(x=>x.dir+' '+JSON.stringify(x,(k,v)=>k==='dir'?undefined:v)).join('\n');$('log').scrollTop=1e9};
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
+const sel=()=>[...document.querySelectorAll('#rows input:checked')].map(x=>DATA[+x.dataset.i]);
+function checkAll(rows){const no=[],ok=[];rows.forEach(r=>{const now=DATA.find(x=>keyOf(x)===keyOf(r));const c=refuse(now);c?no.push([r,c]):ok.push(now)});return {no,ok}}
+function showRefused(c){say('출력할 수 없는 배치가 있어 아무것도 보내지 않았습니다.\n'+c.no.map(([r,k])=>`· ${r.basicLot||keyOf(r)} — ${REASON[k]} (${k})`).join('\n'),true);const b=$('rest');b.hidden=!c.ok.length;b.textContent=`나머지 ${c.ok.length}개 출력`;b.onclick=()=>start(c.ok)}
+function idle(){clearTimeout(WAIT&&WAIT.t);WAIT=null;$('cancel').hidden=true}
+function start(rows){$('rest').hidden=true;if(!rows.length)return say('배치를 고르세요',true);const c=checkAll(rows);if(c.no.length)return showRefused(c);
+  const w=window.open(BATCH_URL,'_blank');if(!w)return say('팝업이 막혔습니다. 이 사이트의 팝업을 허용하세요.',true);
+  WINS.set(w,{rows,requestId:null});WAIT={w};$('cancel').hidden=false;say('배치시트가 준비되기를 기다리는 중… (로그인이 필요하면 새 창에서 하세요)')}
+const post=(w,m)=>{note('→',m);w.postMessage(m,BATCH_SHEET_ORIGIN)};
+window.addEventListener('message',e=>{const m=e.data,S=WINS.get(e.source);if(!m||!S||e.origin!==BATCH_SHEET_ORIGIN)return;
+  if(m.type==='bs-print-ready'){if(S.requestId||!WAIT||WAIT.w!==e.source)return;note('←',m);
+    if(m.version!==V){idle();WINS.delete(e.source);return say(`배치시트 버전이 다릅니다 (필요 ${V}, 받은 값 ${m.version??'없음'}). 아무것도 보내지 않았습니다.`,true)}
+    const c=checkAll(S.rows);if(c.no.length){idle();WINS.delete(e.source);e.source.close();return showRefused(c)}
+    S.requestId=crypto.randomUUID();S.sent=c.ok.map(wire);post(e.source,{type:'bs-print',version:V,requestId:S.requestId,rows:S.sent});const w=e.source;
+    idle();S.t=setTimeout(()=>say('배치시트에서 30초 동안 답이 없습니다.',true),30000);return say('보냄 · 배치시트 답을 기다리는 중…')}
+  if(!S.requestId||m.version!==V||m.requestId!==S.requestId)return;note('←',m);
+  if(m.type==='bs-print-result'){clearTimeout(S.t);const T={'review-required':'작업자 확인 중','preview-generated':'미리보기 생성 (인쇄 전)','lot-revalidated':'재확인 완료','print-blocked':'인쇄 중지','print-dialog-opened':'인쇄 창 열림','print-dialog-closed':'인쇄 창 닫힘 (실제 인쇄 여부는 알 수 없음)','preview-closed':'미리보기 닫힘',cancelled:'작업자가 취소',rejected:'요청 거절','nothing-to-print':'출력할 배치 없음'}[m.stage]||m.stage;
+    const er=[...(m.errors||[]),...((m.revalidation||{}).invalid||[])];return say(T+(er.length?'\n'+er.map(x=>`· ${x.basicLot||'-'} ${x.code}${x.fields?' ('+x.fields.map(k=>FNAME[k]||k).join(', ')+')':''}`).join('\n'):''),['rejected','print-blocked','nothing-to-print'].includes(m.stage))}
+  if(m.type==='bs-print-revalidate'){const f=$('fault').value,w=e.source;if(f==='none')return;
+    let results=(m.batches||[]).map(b=>{const sent=S.sent.find(x=>keyOf(x)===keyOf(b)),now=DATA.find(x=>keyOf(x)===keyOf(b));const out=(valid,status,reason,fields)=>({assignmentId:b.assignmentId,slotNumber:b.slotNumber,basicLot:now&&now.basicLot||null,labelLot:now&&now.labelLot||null,valid,status,reason,...(fields?{fields}:{})});
+      if(f==='SESSION_EXPIRED'||f==='UNAVAILABLE')return {...out(false,f,REASON[f]),basicLot:null,labelLot:null};if(!sent)return out(false,'NOT_IN_REQUEST',REASON.NOT_IN_REQUEST);const c=refuse(now);if(c)return out(false,c,REASON[c]);
+      const d=diff(sent,wire(now));return d.length?out(false,'CHANGED','보낸 뒤 바뀜: '+[...new Set(d.map(k=>FNAME[k]||k))].join(', '),d):out(true,'OK','')});
+    if(f==='nolabel')results=results.map(({labelLot,...x})=>x);if(f==='part')results=results.slice(1);
+    const ans={type:'bs-print-revalidate-result',version:f==='ver'?4:V,requestId:f==='rid'?'other':m.requestId,revalidateId:m.revalidateId,results};
+    setTimeout(()=>post(w,ans),f==='late'?21000:f==='slow'?3000:0)}});
+/* ── 화면 ── */
+const CH={labelLot:['라벨 LOT',r=>r.labelLot='KR-NEW'],productionDate:['생산일',r=>r.productionDate='2026-11-25'],shift:['근무조',r=>r.shift=r.shift==='NIGHT'?'DAY':'NIGHT'],mixer:['믹서',r=>{r.mixerCode='M3';r.mixerName='Mixer 3'}],position:['배치 수',r=>r.activeCount++],pressName:['프레스 완제품 이름',r=>r.pressProducts=r.pressProducts.length?r.pressProducts.map((x,i)=>i?x:{...x,productName:x.productName+' (new)'}):[P('F1','Finished One')]],pressOrder:['프레스 완제품 순서만',r=>r.pressProducts.reverse()],_product:['배정 제품 변경',r=>r._product=1],void:['LOT 무효',r=>r.status='VOIDED'],_target:['연결 제품 확인 불가',r=>r._target=1],_review:['확인 필요',r=>r._review=1],_closed:['배정 마감',r=>r._closed=1],_cancelled:['배정 취소',r=>r._cancelled=1]};
+for(const k in CH){const o=el('option',CH[k][0]);o.value=k;$('chg').append(o)}
+function draw(keep){const on=new Set(keep||[]);$('rows').replaceChildren(...DATA.map((r,i)=>{const tr=el('tr'),td=el('td'),c=el('input');c.type='checkbox';c.dataset.i=i;c.disabled=r.status==='UNISSUED';c.checked=on.has(keyOf(r));td.append(c);tr.append(td);
+  [r.assignmentId.replace('MJOB-',''),r.productionDate,{DAY:'주간',NIGHT:'야간'}[r.shift]||'미지정',r.mixerName,r.productCode+' '+r.productName,r.pressProducts.map(x=>x.productCode+' '+x.productName).join('\n')||'-',r.position+'/'+r.activeCount,r.basicLot||'-',r.labelLot||'-'].forEach(x=>{const d=el('td',x);d.style.whiteSpace='pre-line';tr.append(d)});
+  const st=el('td');const c2=refuse(r);if(c2){const s=el('span',REASON[c2]);s.className='tag';st.append(s)}else st.textContent='발행';tr.append(st);return tr}));cnt()}
+const cnt=()=>$('go').textContent=`배치시트 출력 (${sel().length})`;
+$('rows').onchange=cnt;$('go').onclick=()=>start(sel());$('cancel').onclick=()=>{const w=WAIT&&WAIT.w;idle();if(w){WINS.delete(w);w.close()}say('취소했습니다.')};
+$('apply').onclick=()=>{const s=sel();if(!s.length)return;const k=s.map(keyOf);CH[$('chg').value][1](s[0]);draw(k)};$('reset').onclick=()=>{const k=sel().map(keyOf);DATA=START();draw(k)};draw(['MJOB-EXAMPLE-2#1','MJOB-EXAMPLE-3#1']);
 </script></body></html>
