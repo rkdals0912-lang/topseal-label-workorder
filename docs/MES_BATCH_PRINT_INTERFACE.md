@@ -1,100 +1,104 @@
 # MES-led batch sheet printing: prototype interface (draft)
 
-Branch `proto/mes-batch-print` · Batch Sheet (공정관리일지) **v256 prototype** = the v254 printing prototype brought up to main **v255** (작업배정 연동 screen removed, automatic sync off; Decision 175 suspended) · updated 2026-12-30
-Status: **local prototype only.** Not merged, not deployed, no connection to any MES API. The final connection mechanism will be agreed with the MES developer. Synthetic data: examples from `LOT_FEED_CONTRACT.md` (Decision 175).
+Branch `proto/mes-batch-print` · Batch Sheet (공정관리일지) **v257 prototype** on main v255 · updated 2026-12-30
+Status: **local prototype only.** Not merged, not deployed, no connection to any MES API. Kept separate from production. The final data contract and connection mechanism will be agreed with the MES developer. Synthetic data: examples from `LOT_FEED_CONTRACT.md` (Decision 175).
 
 ## 1. Workflow
-TOPSEAL POP **LOT 관리** → the user selects issued batches → **배치시트 출력** → the Batch Sheet print function opens with exactly those batches. The user does not select batches again. The existing recipe check and print preview remain.
+TOPSEAL POP **LOT 관리** → the user selects issued batches → **배치시트 출력** → the Batch Sheet window opens with exactly those batches.
 
-## 2. What the prototype does
+1. The Batch Sheet checks the **whole selection** first.
+2. If anything needs a decision, it shows the **출력 확인** (print check) screen: every selected batch in MES order, with its status (출력 가능 / 확인 필요 / 출력 불가) and the reason.
+3. When every check is resolved, the operator clicks **미리보기 만들기** and the existing preview opens.
+4. If nothing needs a decision, the preview opens directly.
 
-| Requirement | Prototype behaviour |
-|---|---|
-| 1. One or several batches from TOPSEAL POP | `rows[]` = the lot-feed rows of the selected batches, unchanged |
-| 2. Batch identity | `assignmentId` + `slotNumber` + issued Batch No (`basicLot`). The same assignment and slot sent twice with the same Batch No prints once; with a different Batch No it is rejected as `CONFLICT` |
-| 3. Exactly the selected batches, in MES order | One row = one sheet (front + back). The output keeps the order of `rows[]`; nothing is sorted or grouped |
-| 4. Partial issue | Each issued row prints on its own. Unissued slots of the same assignment are not needed. "k / N" uses `position` / `activeCount` |
-| 5. Layout, recipe master data, calculations | The MES path calls the existing `psheetHtml` / `orderCtx` / `ctxFor` and the same print CSS and page-fit script. No layout or calculation code changed |
-| 6. No second selection | `mode: "preview"` opens the existing preview window (print, save HTML, highlights) with the selected batches already in it. Rows that cannot print are listed in the preview header; the valid rows still print |
-| 7. LOT 관리 is authoritative | Batch No, Label LOT, production date, shift, mixer and product come from the row. An existing Batch Sheet work order never overrides them |
-| 8. Printing without permanent work orders | Yes, see section 3 |
+The operator never selects batches again. The checks are confirmations, not a second selection.
 
-## 3. Printing without creating a work order (requirement 8)
-`BS_PRINT` builds a **temporary order object in memory** for each selected row and passes it to `psheetHtml`. Nothing is written: no work order is created, `printedAt` is not set and no batch is added. The tests wrap every write function and count **0 writes**.
+## 2. Requirements (2026-12-30 request) and prototype behaviour
 
-- **No work order exists:** recipe defaults are used (ratio 1, no substitutions, no notes). The recipe version is the one recent orders of that product use, otherwise the first version.
-- **A work order exists** (`ts-<assignmentId>` from the LOT feed, or an order holding the same Batch No, same product): only its **recipe settings** are read (version, ratio, substitutions, revision basis, notes, linked finished product) and its **recorded actuals** for reprints. Production date, shift, mixer, Batch No and Label LOT still come from LOT 관리.
-- `options.useOrder: false` ignores work orders entirely.
+| # | Requirement | Prototype behaviour |
+|---|---|---|
+| 1 | Preserve recipe master, layout and calculations | The MES path calls the existing `psheetHtml` / `extSheetHtml` / `orderCtx` / `ctxFor` with the same print CSS and page-fit script. No layout or calculation code changed. Test: the sheet from a confirmed work order is identical to the existing one |
+| 2 | Recipe verification when confirmed settings are unavailable | **Confirmed** = an existing work order for the same assignment or Batch No that is confirmed (not draft, not cancelled) and has the same product. If there is none, or only a draft, the operator must check the recipe: pick the recipe version (only active versions), see source, ratio, materials and Batch Size, and tick 「레시피를 확인함」. Changing the version clears the tick. `RECIPE_VERIFY` blocks the preview until done. The check is held in memory for this print only; nothing is saved |
+| 3 | No silent use of recipe Batch Size | If MES `batchSize` differs from the recipe Batch Size by more than 0.5%, the check screen shows both values and the difference. `BATCH_SIZE_REVIEW` blocks the preview until the operator ticks 「차이를 확인함 · 배치시트 레시피 값으로 출력」. The tick is tied to the recipe version and both values, so changing the version asks again. The sheet still prints the recipe value (no scaling) |
+| 4 | Validate the complete selection before the preview | `validate` / `render` / `preview` check all rows before any document is made. Each row gets a state and reasons. Rows that cannot print (`NOT_ISSUED`, `CANCELLED`, `PREVIOUS_PRODUCT`, `UNKNOWN_PRODUCT`, `MIXED_PRODUCT`, `CONFLICT`, `INVALID_ROW`) are listed in red. If any exist, the operator must tick 「출력할 수 없는 N건을 빼고 진행」 (`EXCLUDE_CONFIRM`). With `strict: true` the request stops instead. The preview header repeats the excluded rows |
+| 5 | Preview ≠ physical printing; no print history | Stages are reported separately: `review-required` → `preview-generated` → `print-dialog-opened` → `print-dialog-closed`, plus `html-saved`, `preview-closed`, `cancelled`. `physicalPrintConfirmed` is always `false`: a browser cannot report whether paper was printed. The preview shows 「미리보기만 만듦 · 아직 인쇄되지 않음」, then 「인쇄 창을 열었음 · 실제 인쇄 여부는 확인할 수 없음」. Nothing is recorded (0 writes, `markPrinted` not called) |
+| 6 | Product and mixer mappings; Excel-form recipes | Product: by `productCode`. If the code is unknown but the name matches, `PRODUCT_NAME_MATCH` must be confirmed; a different name with a matching code is a warning. Mixer: `mixerName` and `mixerCode` both mapped to M1–M5 (e.g. Mixer 1, MX2, M3); unmapped → `MIXER_UNMAPPED`, name/code disagree → `MIXER_CONFLICT`, both confirmed as 「믹서 칸 비워서 출력」; missing → warning. `BS_PRINT.mappings()` lists all products, active recipe versions (with Excel-form flag) and mixers for checking against MES. Excel-form recipes go through the same path (tested with a representative form, see 6) |
+| 7 | MES order, no reselection | Check list, output and `rendered[]` keep the order of `rows[]`. Duplicates print once (`DUPLICATE`). Nothing is sorted or grouped |
 
-Consequence: printing itself does not need work orders. Work orders are still the only place for per-job choices that MES does not send (substitute materials, ratio other than 1, notes, recipe version). See dependencies 3 and 4.
+Earlier behaviour kept: batch identity = `assignmentId` + `slotNumber` + Batch No; partial issue prints the issued batches; LOT 관리 is authoritative for Batch No, Label LOT, production date, shift (`null` → 미지정), mixer and product; Label LOT on the back page with 「검토 필요 (보류)」 for `reviewRequired`; a confirmed work order supplies only recipe settings (version, ratio, substitutions, notes) and recorded actuals.
 
-## 4. Interface
+## 3. Interface
 
-### 4.1 Window messaging (proposed)
-1. On the user's click on **배치시트 출력**, MES opens `https://<batch-sheet-site>/batch/?bsprint=1`. It must be the click itself, or pop-up blockers stop the window.
-2. When recipe data has loaded, the Batch Sheet window posts `{type:"bs-print-ready", version:2}` to `window.opener`.
-3. MES posts the request to that window:
+### 3.1 Window messaging (proposed)
+1. On the user's click on **배치시트 출력**, MES opens `https://<batch-sheet-site>/batch/?bsprint=1` (must be the click itself, or pop-up blockers stop it).
+2. When recipe data has loaded, the window posts `{type:"bs-print-ready", version:3}` to `window.opener`.
+3. MES posts:
 ```json
 {"type":"bs-print","requestId":"r1",
  "rows":[ /* lot-feed rows of the selected batches, in display order */ ],
  "options":{"mode":"preview","strict":false,"useOrder":true}}
 ```
-4. The Batch Sheet window replies to the sender's origin:
-```json
-{"type":"bs-print-result","requestId":"r1","ok":true,"sheets":2,
- "errors":[{"ref":"MJOB-EXAMPLE-6#2","index":1,"assignmentId":"MJOB-EXAMPLE-6","slotNumber":2,"basicLot":null,"code":"NOT_ISSUED","message":"..."}],
- "warnings":[{"ref":"MJOB-EXAMPLE-9#1 T26123016","code":"LABEL_LOT_REVIEW","message":"..."}],
- "printed":[{"assignmentId":"MJOB-EXAMPLE-6","slotNumber":1,"basicLot":"T26123011","labelLot":"KR261230-01"},
-            {"assignmentId":"MJOB-EXAMPLE-9","slotNumber":1,"basicLot":"T26123016","labelLot":null}],
- "html":"<!doctype html>… (only when mode = html)"}
-```
-- `mode: "preview"`: opens the existing preview window; the user prints there.
-- `mode: "html"`: returns the finished document, so MES can print or archive it itself.
-- `strict: false` (default): valid rows print, the others are returned in `errors`. `strict: true`: any error stops the whole request.
-- `printed[]` lists exactly what was rendered, in order, so MES can record the print against its own batches.
-- **Origins:** accepted only from allowed origins (the site itself plus `localStorage['bs.print.origins']` in the prototype; fixed configuration in production). No MES key is used: the rows come from MES itself.
+4. The window replies to the sender's origin, **several times per request**, each `{type:"bs-print-result", requestId, stage, ...}`:
 
-### 4.2 In-page API
-`BS_PRINT.render(rows, opts)` → result as above · `BS_PRINT.preview(rows, opts)` · `BS_PRINT.plan(rows, opts)` (validation only) · `BS_PRINT.ready()` · `BS_PRINT.version` = 2
+| stage | meaning |
+|---|---|
+| `review-required` | selection checked; the operator must resolve `review[]` on the check screen. No document yet |
+| `preview-generated` | preview made from `rendered[]` (not printed) |
+| `print-dialog-opened` / `print-dialog-closed` | the operator opened / closed the browser print dialog. Not proof of printing |
+| `html-saved` · `preview-closed` · `cancelled` | operator actions |
+| `validated` | (`mode:"validate"`) everything is ready; no document |
+| `rendered` | (`mode:"html"`) document returned in `html` |
+| `rejected` · `nothing-to-print` | strict stop, origin refused, not ready, or no printable row |
 
-### 4.3 Input row (lot-feed row; extra fields ignored)
+Common fields: `ok`, `sheets`, `selection[]` (every input row in order: `state` ok / review / error / duplicate, `errors`, `review`, `warnings`, product MES → Batch Sheet, mixer MES → Batch Sheet, batch size MES / recipe), `recipes[]` (per assignment: product, family, version, available versions, source `confirmed-work-order` / `draft-work-order` / `recipe-default`, verified, Excel-form, Batch Size, MES Batch Size), `errors[]`, `warnings[]`, `review[]` (open checks), `rendered[]`, `physicalPrintConfirmed:false`.
 
-| Field | Required | Use on the sheet |
+- `mode:"preview"` (default): operator flow above.
+- `mode:"validate"`: check only, so MES can show problems on its own screen before opening the print.
+- `mode:"html"`: returns the document only when nothing needs operator confirmation. MES **cannot** send confirmations (`options.review` is ignored over messaging); they are made by the operator in the Batch Sheet window.
+- **Origins:** only allowed origins (the site itself plus `localStorage['bs.print.origins']` in the prototype; fixed configuration in production). No MES key: the rows come from MES itself.
+
+### 3.2 In-page API
+`BS_PRINT.validate(rows,opts)` · `render(rows,opts)` · `preview(rows,{...opts,onStage})` · `plan(rows,opts)` · `mappings()` · `ready()` · `version` = 3
+
+### 3.3 Input row (lot-feed row; extra fields ignored)
+
+| Field | Required | Use |
 |---|---|---|
 | `assignmentId`, `slotNumber` | yes | Identity |
 | `status`, `basicLot` | yes | Must be `ISSUED`; `basicLot` = 배치번호 |
-| `productCode` (+ `productName`) | yes | Recipe product (must match a Batch Sheet product code) |
+| `productCode` (+ `productName`) | yes | Recipe product (code must match; name-only match needs confirmation) |
 | `productionDate` | yes | 제조일자 |
+| `batchSize` | recommended | Compared with the recipe Batch Size (unitless in the contract; prototype assumes kg) |
+| `mixerName` / `mixerCode` | recommended | 믹서 M1–M5 |
 | `shift` | recommended | 주간 / 야간; `null` → 미지정 |
-| `mixerName` / `mixerCode` | recommended | 믹서 (M1–M6); unknown → blank |
-| `labelLot` | recommended | 라벨 LOT (back page); `reviewRequired: true` → 「검토 필요 (보류)」, blank → `-` |
+| `labelLot`, `reviewRequired` | recommended | 라벨 LOT (back page) or 「검토 필요 (보류)」 |
 | `position`, `activeCount` | recommended | "k / N" |
-| `targets` | optional | Linked finished product (판매 제품) |
-| `assignmentStatus`, `previousProduct`, `hasStarted`, `reviewRequired`, `batchSize` | optional | Checks below |
+| `targets` | optional | Linked finished product |
+| `assignmentStatus`, `previousProduct`, `hasStarted` | optional | Checks |
 
-### 4.4 Errors (row not printed)
-`INVALID_ROW` (no assignmentId/slotNumber) · `CONFLICT` (same assignment and slot, different Batch No) · `CANCELLED` · `PREVIOUS_PRODUCT` · `NOT_ISSUED` (status not `ISSUED` or no `basicLot`) · `UNKNOWN_PRODUCT` · `MIXED_PRODUCT` (one assignment, different products) · request level: `NOT_READY`, `ORIGIN_NOT_ALLOWED`, `NOTHING_TO_PRINT`
+### 3.4 Codes
+- **Cannot print:** `INVALID_ROW` · `CONFLICT` · `CANCELLED` · `PREVIOUS_PRODUCT` · `NOT_ISSUED` · `UNKNOWN_PRODUCT` · `MIXED_PRODUCT`
+- **Needs operator confirmation (blocks the preview):** `RECIPE_VERIFY` · `BATCH_SIZE_REVIEW` · `PRODUCT_NAME_MATCH` · `MIXER_UNMAPPED` · `MIXER_CONFLICT` · `EXCLUDE_CONFIRM`
+- **Warnings (printed anyway):** `USES_WORK_ORDER` · `USES_DRAFT_WORK_ORDER` · `WORK_ORDER_PRODUCT_DIFFERS` · `PRODUCT_NAME_DIFFERS` · `MIXER_MISSING` · `BATCH_SIZE_MISSING` · `LABEL_LOT_REVIEW` · `COMPLETED` · `HAS_STARTED` · `DUPLICATE`
 
-### 4.5 Warnings (printed anyway)
-`USES_WORK_ORDER` · `WORK_ORDER_PRODUCT_DIFFERS` · `BATCH_SIZE_DIFFERS` (MES `batchSize` differs from the recipe Batch Size by more than 0.5%; the sheet keeps the recipe value) · `LABEL_LOT_REVIEW` · `COMPLETED` · `HAS_STARTED` (reprint)
+## 4. Remaining dependencies and decisions
+1. **Connection mechanism and data contract** (with the MES developer): window messaging as above is assumed; the multi-stage replies and `validate` mode are new in v257.
+2. **Product codes:** MES `productCode` must equal the Batch Sheet product code. `BS_PRINT.mappings()` gives the list to compare.
+3. **Mixer codes:** the Batch Sheet has **M1–M5**. Confirm MES mixer names/codes map one-to-one.
+4. **Recipe version:** MES sends none. Without a confirmed work order the operator chooses and confirms it each time. Should LOT 관리 carry it, or should a confirmed setting be stored (the only write)?
+5. **Per-job settings without work orders:** substitutions, ratio, notes. Today only a confirmed work order supplies them.
+6. **`batchSize` unit:** unitless in the contract; assumed kg. Should a confirmed difference ever scale the sheet?
+7. **Print history:** deferred. The prototype records nothing and cannot confirm physical printing.
+8. **Real recipe data:** Excel-form recipes were tested with a representative synthetic form. A check against the real recipe set (product and mixer lists, each Excel-form recipe) needs the shared recipe data and is not done yet.
+9. **Hosting / data store:** GitHub Pages (Supabase) now, Vexplor connector (`mes-dev`) later; the printing code is the same.
+10. **Origins:** fix the MES origin(s) to accept.
 
-## 5. Remaining technical dependencies
-1. **Connection mechanism** (to agree with the MES developer): window messaging as above, a link carrying the rows, or MES calling a print endpoint. The `render` core is independent of the transport.
-2. **Product codes:** MES `productCode` must equal the Batch Sheet product code, or the row fails with `UNKNOWN_PRODUCT`.
-3. **Recipe version:** MES sends no recipe version. Should LOT 관리 carry it?
-4. **Per-job settings without work orders:** substitutions, ratio, notes. If permanent work orders are dropped, decide where these are entered (MES fields, or a lightweight Batch Sheet record keyed by assignmentId).
-5. **Batch size:** `batchSize` has no unit in the contract. Should it scale the sheet (ratio), or only be checked?
-6. **Print record:** the prototype writes nothing. MES can record `printed[]`; otherwise the Batch Sheet needs a print log (its only write).
-7. **Mixer codes:** `mixerName`/`mixerCode` must map to M1–M6.
-8. **Hosting and data store:** the print window needs Batch Sheet recipe data: Supabase on GitHub Pages today, the Vexplor connector on `mes-dev` later. The printing code is the same; the `mes-dev` port follows the agreed mechanism.
-9. **Origins:** fix the MES origin(s) to accept.
-10. **Excel-form recipes** (`extSheetHtml`) take the same path but are not yet tested with real recipe data.
+## 5. Files
+- `batch/index.html`: `BS_PRINT` v3 (check screen `#bspOv`, staged results, mapping list), preview badge and print-dialog events for MES requests
+- `_proto/mes-print/index.html`: stand-in for TOPSEAL POP LOT 관리 (contract examples), shows every stage received
+- `_tests/mesprint/run.cjs`: 44 checks (`python3 -m http.server 8766`, then `node _tests/mesprint/run.cjs`)
 
-## 6. Files
-- `batch/index.html`: `BS_PRINT` module (v254), `psheetDocParts` / `psheetPreview` split, data-loaded signal for `?bsprint=1`
-- `_proto/mes-print/index.html`: stand-in for TOPSEAL POP LOT 관리 (contract examples)
-- `_tests/mesprint/run.cjs`: 27 checks (`python3 -m http.server 8766`, then `node _tests/mesprint/run.cjs`)
+## 6. Test results (synthetic data, no MES)
+`_tests/mesprint`: **44/44 passed**. Includes: no document before recipe check · single, multiple and partial batches · duplicates · all cannot-print codes · whole-selection status per row · exclusion confirmation and strict stop · MES order · `CONFLICT` · Label LOT and review hold · Batch Size difference blocks until confirmed, re-asked after a version change, recipe value printed · operator-chosen version · mixer mapping (Mixer 1 / MX2 / M3 / mixer 4 / MX5 → M1–M5), unmapped and conflicting mixers · name-only product match · mapping list · representative Excel-form recipe (LOT, date, mixer, Batch Size and quantity placeholders, 2 pages) and mixed Excel/standard selection · confirmed work order gives an identical sheet without a check · draft work order needs a check · existing bulk print unchanged · check screen → preview → print dialog events · cancel · direct preview when nothing to check · **0 writes** throughout · origin check · LOT 관리 stand-in round trip (check result first, then `preview-generated` after operator confirmation) · `html` mode cannot bypass confirmations · no page errors.
 
-## 7. Test results (synthetic data, no MES)
-- `_tests/mesprint`: **27/27 passed** — one batch → 1 sheet · several batches over several assignments · only batch 2 of 2 · MES order kept · duplicate prints once · `CONFLICT` · unissued / previous product / cancelled / unknown product rejected · default prints valid rows and lists the rest · strict mode · Label LOT on the back page, review hold shown · partial issue · date, shift and mixer from LOT 관리 override a work order · shift null → 미지정 · batch size warning · **0 writes** · work order recipe settings reused · existing bulk print unchanged · preview marks nothing printed · origin check · LOT 관리 stand-in → Batch Sheet window round trip · no page errors
-- `_tests/lotfeed` (PR #1 work, merged into main): no longer runs on main v255 or on this branch, because v255 removed the connection screen the test fills in. Not a printing issue; the suite needs updating if the LOT feed resumes.
+`_tests/lotfeed` (PR #1 work, merged into main) does not run on main v255 because v255 removed the connection screen; unrelated to printing.
