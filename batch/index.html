@@ -3462,6 +3462,8 @@ function bspShift(v){v=String(v==null?'':v).toUpperCase();return v==='NIGHT'?'�
 /* 같은 배정의 기존 작업지시 (작업배정 연동 ts-<id> 또는 같은 Batch No) — 읽기만 */
 function bspExisting(aid,lots){const o=DB.orders[tsOid(aid)];if(o&&o.status!=='cancel')return o;const L=new Set(lots.filter(Boolean));return Object.values(DB.orders).find(x=>x&&x.status!=='cancel'&&(x.lots||[]).some(l=>L.has(l)))||null}
 function bspTypes(f){return f.types.map((t,i)=>({i,type:t.type,off:typeOff(f.label,t.type),form:!!typeForm(t)})).filter(x=>!x.off)}
+/* 이 제품 코드가 들어 있고 사용 중인 버전이 있는 제품군 전부 */
+function bspFams(code){return DATA.filter(d=>d.products.some(x=>x.code===code)&&bspTypes(d).length)}
 function bspRound(v){return Math.round((+v||0)*100)/100}
 /* v259 초안: 믹서는 정확히 맞는 이름 · 코드만 (M1 · MX1 · MIXER1 · Mixer 1 · M01 → M1). 그 밖은 연결 안 됨 */
 function bspMixerExact(v){const s=String(v==null?'':v).toUpperCase().replace(/[\s_\-]/g,'');const m=/^(M|MX|MIXER)0?(\d{1,2})$/.exec(s);const c=m?'M'+(+m[2]):'';return MIXERS.includes(c)?c:''}
@@ -3480,7 +3482,7 @@ const BSP_FN={basicLot:'Batch No',labelLot:'라벨 LOT',productionDate:'생산�
    · MES는 Batch Size를 보내지 않음 (사양 v5). Batch Size · 원재료량 · 레시피 설정은 배치시트가 정함
    · 제품은 코드 정확 일치만 · 믹서가 정확히 맞지 않으면 확인 후 MES 글자 그대로 인쇄
    · 출력 불가 배치가 있으면 「제외하고 진행」을 확인해야 미리보기 (strict면 전체 중단)
-   opts.review = {recipe:{[aid]:{type,ok}}, mixer:{[aid#slot]:true}, product:{[aid]:true}, partial:true} — 작업자 확인 (메모리에만 · 저장 안 함) */
+   opts.review = {recipe:{[aid]:{fam,type,ok}}, mixer:{[aid#slot]:true}, product:{[aid]:true}, partial:true} — 작업자 확인 (메모리에만 · 저장 안 함) */
 function bspPlan(rows,opts){opts=opts||{};const RV=opts.review||{};const rv=k=>RV[k]||{};
   const errors=[],warnings=[],items=[],report=[],groups=[],reviews=[];const seen=new Map(),ctxBy=new Map(),wk=new Set();
   const warn=(ref,code,message,rep)=>{const k=ref+'|'+code;if(!wk.has(k)){wk.add(k);warnings.push({ref,code,message})}if(rep&&!rep.warnings.includes(code))rep.warnings.push(code)};
@@ -3501,27 +3503,34 @@ function bspPlan(rows,opts){opts=opts||{};const RV=opts.review||{};const rv=k=>R
     /* 믹서: 정확히 맞으면 M1~M5, 아니면 MES 글자 그대로 (작업자 확인 후 인쇄) */
     const a1=mn?bspMixerExact(mn):'',a2=mc?bspMixerExact(mc):'';const mixClash=!!(a1&&a2&&a1!==a2),mixOk=!mixClash&&(!mn||!!a1)&&(!mc||!!a2);const mixer=mixOk?(a2||a1):[...new Set([mn,mc].filter(Boolean))].join(' / ');
     let C=ctxBy.get(aid);
-    if(!C){const byCode=findProd(String(r.productCode||'').trim());const h=byCode;
+    if(!C){const pcode=String(r.productCode||'').trim();const byCode=findProd(pcode);let h=byCode;
       if(!h){const byName=planProd('',r.productName||'');return bad('UNKNOWN_PRODUCT','제품 코드 '+(r.productCode||'-')+' 가 배치시트(레시피)에 없습니다 (코드가 정확히 같아야 함)'+(byName?' · 같은 이름의 제품: '+byName.p.code:''))}
-      const f=h.f,fam=f.label;const TY=bspTypes(f);const type0=(f.types[planType(f,h.p.code)]||f.types[0]).type;
+      /* v262: 같은 제품 코드가 여러 제품군(레시피)에 있음 → 확정 작업지시의 제품군을 쓰고, 없으면 작업자가 고름 (첫 제품군을 임의로 쓰지 않음) */
+      const ex=opts.useOrder===false?null:bspExisting(aid,[lot]);const exOk=!!(ex&&ex.prod===pcode);const exF=exOk?DATA.find(d=>d.label===ex.fam)||DATA.find(d=>(d.aliases||[]).includes(ex.fam))||null:null;const exT=!!(exF&&exF.types.some(t=>t.type===ex.type));
+      const confirmed=exOk&&exT&&ordLive(ex);const pick=rv('recipe')[aid]||{};
+      const FM=bspFams(pcode);if(exF&&!FM.includes(exF)&&(confirmed||bspTypes(exF).length))FM.unshift(exF);
+      if(!FM.length)return bad('UNKNOWN_PRODUCT','제품 코드 '+pcode+' 의 레시피가 모두 사용 중지 상태입니다');
+      const pf=typeof pick.fam==='string'?FM.find(d=>d.label===pick.fam):null;
+      const f=confirmed?exF:pf||(exF&&FM.includes(exF)?exF:FM.length===1?FM[0]:null);const famOpen=!f;const f0=f||FM[0];
+      h={f:f0,p:f0.products.find(x=>x.code===pcode)||h.p};const fam=f?f.label:'';const TY=famOpen?[]:bspTypes(f);const type0=famOpen?'':(f.types[planType(f,h.p.code)]||f.types[0]).type;
       const o={id:'bsp-'+tsOid(aid).slice(3),status:'open',transient:true,fam,prod:h.p.code,prodName:h.p.name,type:type0,ratio:1,lotUnit:'batch',lot:'',fcode:'',fname:'',subs:[],rcBase:false,note:'',split:null};   /* v260: targets · 작업지시의 판매 제품은 MES 출력에 표시 안 함 (프레스 완제품만 따로) */
-      const ex=opts.useOrder===false?null:bspExisting(aid,[lot]);const exOk=!!(ex&&ex.prod===h.p.code);const confirmed=exOk&&ordLive(ex);
-      if(exOk){const keep={};['id','type','ratio','subs','rcBase','note','split','startAt','ovr'].forEach(k=>{if(ex[k]!==undefined)keep[k]=ex[k]});Object.assign(o,keep);
+      if(exOk&&!exT)warn(aid,'WORK_ORDER_RECIPE_MISSING','작업지시의 레시피('+(ex.fam||'-')+' · '+(ex.type||'-')+')가 지금 레시피 목록에 없음 · 레시피 확인 필요');
+      if(exOk&&exT&&f===exF){const keep={};['id','type','ratio','subs','rcBase','note','split','startAt','ovr'].forEach(k=>{if(ex[k]!==undefined)keep[k]=ex[k]});Object.assign(o,keep);
         warn(aid,confirmed?'USES_WORK_ORDER':'USES_DRAFT_WORK_ORDER',(confirmed?'확정된 작업지시의 레시피 설정 사용 (':'임시 저장 작업지시의 설정을 불러옴 · 확정 전이라 레시피 확인 필요 (')+ex.id+') · 생산일 · 근무조 · 믹서 · Batch No는 LOT 관리 값')}
-      else if(ex)warn(aid,'WORK_ORDER_PRODUCT_DIFFERS','기존 작업지시와 제품이 달라 레시피 기본값 사용 (확인 필요)');
-      const pick=rv('recipe')[aid]||{};
-      if(!confirmed){if(pick.type&&TY.some(t=>t.type===pick.type))o.type=pick.type;else if(!TY.some(t=>t.type===o.type)&&TY[0])o.type=TY[0].type}
-      let bs=0,mats=[];try{const c=orderCtx(o);bs=+c.batchSize||0;mats=c.r.rows.filter(x=>x.active&&(+x.I||0)>0).map(x=>({code:x.code||'',name:x.name||'',kg:bspRound(x.I)}))}catch(e){}
-      const T=f.types.find(t=>t.type===o.type);
-      const g={assignmentId:aid,product:{code:h.p.code,name:h.p.name},fam,type:o.type,types:TY.map(t=>t.type),excelForm:!!typeForm(T),source:confirmed?'confirmed-work-order':exOk?'draft-work-order':'recipe-default',workOrder:exOk?ex.id:null,
-        confirmed,verified:confirmed||(pick.ok===true&&pick.type===o.type),ratio:o.ratio,substitutions:(o.subs||[]).length,note:!!o.note,batchSize:bspRound(bs),materials:mats};
+      else if(ex&&!exOk)warn(aid,'WORK_ORDER_PRODUCT_DIFFERS','기존 작업지시와 제품이 달라 레시피 기본값 사용 (확인 필요)');
+      const used=exOk&&exT&&f===exF;
+      if(!confirmed&&!famOpen){if(pick.type&&TY.some(t=>t.type===pick.type))o.type=pick.type;else if(!TY.some(t=>t.type===o.type)&&TY[0])o.type=TY[0].type}
+      let bs=0,mats=[];if(!famOpen)try{const c=orderCtx(o);bs=+c.batchSize||0;mats=c.r.rows.filter(x=>x.active&&(+x.I||0)>0).map(x=>({code:x.code||'',name:x.name||'',kg:bspRound(x.I)}))}catch(e){}
+      const T=famOpen?null:f.types.find(t=>t.type===o.type);
+      const g={families:FM.map(d=>d.label),assignmentId:aid,product:{code:h.p.code,name:h.p.name},fam,type:o.type,types:TY.map(t=>t.type),excelForm:!!typeForm(T),source:confirmed?'confirmed-work-order':used?'draft-work-order':'recipe-default',workOrder:used?ex.id:null,
+        confirmed,verified:confirmed||(!famOpen&&pick.ok===true&&pick.type===o.type&&(FM.length===1&&pick.fam===undefined||pick.fam===fam)),ratio:o.ratio,substitutions:(o.subs||[]).length,note:!!o.note,batchSize:bspRound(bs),materials:mats};
       groups.push(g);C={pc:String(r.productCode||''),o,g,h,byName:!byCode};ctxBy.set(aid,C)}
     else if(String(r.productCode||'')!==C.pc)return bad('MIXED_PRODUCT','한 배정 안에 제품이 섞여 있습니다');
     const g=C.g;rep.product.bs={code:C.h.p.code,name:C.h.p.name,fam:g.fam,type:g.type,excelForm:g.excelForm};
-    if(!g.verified)need(rep,'RECIPE_VERIFY',aid,'확정된 레시피 설정이 없습니다 · 레시피('+g.fam+' · '+g.type+')를 확인해야 출력할 수 있습니다',false);
+    if(!g.verified)need(rep,'RECIPE_VERIFY',aid,!g.fam?'이 제품 코드는 레시피 제품군이 '+g.families.length+'개입니다 · 제품군과 버전을 골라 확인해야 출력할 수 있습니다':'확정된 레시피 설정이 없습니다 · 레시피('+g.fam+' · '+g.type+')를 확인해야 출력할 수 있습니다',false);
     if(rep.product.mes.name&&sNorm(rep.product.mes.name)!==sNorm(C.h.p.name))warn(ref,'PRODUCT_NAME_DIFFERS',`제품명 다름 · MES ${rep.product.mes.name} / 배치시트 ${C.h.p.name} (코드 ${C.h.p.code} 기준)`,rep);
     rep.batchSize=g.batchSize;
-    if(!(g.batchSize>0))warn(aid,'BATCH_SIZE_UNKNOWN','레시피 Batch Size를 계산하지 못함',rep);
+    if(g.fam&&!(g.batchSize>0))warn(aid,'BATCH_SIZE_UNKNOWN','레시피 Batch Size를 계산하지 못함',rep);
     rep.mixer.bs=mixer;
     if(!mixOk)need(rep,mixClash?'MIXER_CONFLICT':'MIXER_UNMAPPED',key,(mixClash?`믹서 이름 ${mn} → ${a1} · 코드 ${mc} → ${a2} 가 다릅니다`:`믹서 ${mixer} 가 배치시트 믹서(${MIXERS.join(', ')})와 정확히 맞지 않습니다`)+' · MES 글자 그대로 인쇄',!!rv('mixer')[key]);
     const N=r.activeCount,k=r.position;rep.pressProducts=r.pressProducts.map(x=>({productCode:x.productCode,productName:x.productName}));
@@ -3566,15 +3575,16 @@ function bspReviewDraw(){const P=bspPlan(BSP_RV.rows,{...BSP_RV.opts,review:BSP_
     const mx=x.state==='error'?esc(x.mixer.mes||'-'):`${esc(x.mixer.mes||'-')} → <b>${esc(x.mixer.bs||'빈칸')}</b>`;
     return `<tr style="border-top:1px solid #e5e7eb;vertical-align:top"><td>${x.index+1}</td><td>${esc(x.assignmentId||'-')} #${x.slotNumber!=null?x.slotNumber:'-'}${x.position?`<br><span style="color:#6b7280">배치 ${esc(x.position)}</span>`:''}</td><td><b>${esc(x.basicLot||'-')}</b>${x.labelLot?`<br><span style="color:#6b7280">라벨 ${esc(x.labelLot)}</span>`:''}</td><td>${pr}${pf}</td><td>${mx}${mk?`<br><label style="font-weight:700;color:#b45309"><input type="checkbox" data-bspm="${esc(mk.key)}" ${RV.mixer[mk.key]?'checked':''}> MES 믹서 그대로 인쇄</label>`:''}</td><td>${esc(x.productionDate||'-')}<br>${esc(x.shift||'')}</td><td>${pill(s[0],s[1])}${why}${x.warnings.length?`<div style="color:#6b7280;font-size:12px">${esc(x.warnings.join(' · '))}</div>`:''}</td></tr>`}).join('');
   const gs=P.groups.map(g=>{const ag=esc(g.assignmentId);const src={'confirmed-work-order':'확정된 작업지시 설정 ('+g.workOrder+')','draft-work-order':'임시 저장 작업지시 ('+g.workOrder+') · 확정 전','recipe-default':'작업지시 없음 · 레시피 기본값 (비율 1 · 대체 원재료 · 특이사항 없음)'}[g.source];
-    const pickOk=(RV.recipe[g.assignmentId]||{}).ok===true&&(RV.recipe[g.assignmentId]||{}).type===g.type;
+    const pickOk=(RV.recipe[g.assignmentId]||{}).ok===true&&(RV.recipe[g.assignmentId]||{}).type===g.type&&g.verified;
     const mats=`<details><summary>원재료 ${g.materials.length}종 · Batch Size ${g.batchSize} kg</summary><table style="border-collapse:collapse;margin:4px 0">${g.materials.map(m=>`<tr><td style="padding:1px 8px">${esc(m.code)}</td><td style="padding:1px 8px">${esc(m.name)}</td><td style="padding:1px 8px;text-align:right">${m.kg}</td></tr>`).join('')}</table></details>`;
-    return `<div style="border:1px solid ${g.verified?'#a7f3d0':'#fbbf24'};border-radius:10px;padding:8px 10px;margin:6px 0;background:${g.verified?'#f0fdf4':'#fffbeb'}"><b>${ag}</b> · ${esc(g.product.code)} ${esc(g.product.name)} · ${esc(g.fam)}<br><span style="color:#374151">${esc(src)}</span>
-      ${g.confirmed?`<div>레시피 버전 <b>${esc(g.type)}</b> · 비율 ${g.ratio} · 대체 원재료 ${g.substitutions}건${g.note?' · 특이사항 있음':''}${g.excelForm?' · 엑셀 양식':''}</div>`:`<div style="margin-top:4px">레시피 버전 <select data-bspt="${ag}">${g.types.map(t=>`<option ${t===g.type?'selected':''}>${esc(t)}</option>`).join('')}</select>${g.excelForm?' <span class="pill info">엑셀 양식</span>':''} <label style="font-weight:800;color:${pickOk?'#047857':'#b45309'}"><input type="checkbox" data-bspv="${ag}" ${pickOk?'checked':''}> 레시피를 확인함 (이번 출력에만 · 저장 안 함)</label></div>`}
+    return `<div style="border:1px solid ${g.verified?'#a7f3d0':'#fbbf24'};border-radius:10px;padding:8px 10px;margin:6px 0;background:${g.verified?'#f0fdf4':'#fffbeb'}"><b>${ag}</b> · ${esc(g.product.code)} ${esc(g.product.name)} · ${esc(g.fam||'제품군 선택 필요')}<br><span style="color:#374151">${esc(src)}</span>
+      ${g.confirmed?`<div>레시피 버전 <b>${esc(g.type)}</b> · 비율 ${g.ratio} · 대체 원재료 ${g.substitutions}건${g.note?' · 특이사항 있음':''}${g.excelForm?' · 엑셀 양식':''}</div>`:`<div style="margin-top:4px">${g.families.length>1?`제품군 <select data-bspf="${ag}">${g.fam?'':'<option value="" selected>제품군 선택 ('+g.families.length+'개)</option>'}${g.families.map(t=>`<option ${t===g.fam?'selected':''}>${esc(t)}</option>`).join('')}</select> `:''}레시피 버전 <select data-bspt="${ag}" ${g.fam?'':'disabled'}>${g.types.map(t=>`<option ${t===g.type?'selected':''}>${esc(t)}</option>`).join('')}</select>${g.excelForm?' <span class="pill info">엑셀 양식</span>':''} <label style="font-weight:800;color:${pickOk?'#047857':'#b45309'}"><input type="checkbox" data-bspv="${ag}" ${pickOk?'checked':''} ${g.fam?'':'disabled'}> 레시피를 확인함 (이번 출력에만 · 저장 안 함)</label></div>`}
       ${mats}</div>`}).join('');
   const nOk=P.items.length;const open=P.open.length+(P.partialAck?0:1);
   let ov=$('#bspOv');if(!ov){ov=document.createElement('div');ov.id='bspOv';ov.style.cssText='position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px';document.body.appendChild(ov);
     ov.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};const R=BSP_RV.review;
-      if(d.bspt){R.recipe[d.bspt]={type:t.value,ok:false}}else if(d.bspv){R.recipe[d.bspv]={type:(ov.querySelector(`select[data-bspt="${CSS.escape(d.bspv)}"]`)||{}).value,ok:t.checked}}
+      const fv=a=>{const x=ov.querySelector(`select[data-bspf="${CSS.escape(a)}"]`);return x&&x.value?{fam:x.value}:{}};
+      if(d.bspf){R.recipe[d.bspf]={fam:t.value,ok:false}}else if(d.bspt){R.recipe[d.bspt]={...fv(d.bspt),type:t.value,ok:false}}else if(d.bspv){R.recipe[d.bspv]={...fv(d.bspv),type:(ov.querySelector(`select[data-bspt="${CSS.escape(d.bspv)}"]`)||{}).value,ok:t.checked}}
       else if(d.bspm){R.mixer[d.bspm]=t.checked}else if(d.bspp){R.product[d.bspp]=t.checked}else if(d.bspx!=null){R.partial=t.checked}else return;bspReviewDraw()});
     ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.bspgo!=null){const P2=bspPlan(BSP_RV.rows,{...BSP_RV.opts,review:BSP_RV.review});if(!P2.ready)return bspReviewDraw();const o=BSP_RV.opts;BSP_RV.rows=null;ov.remove();bspOpenPreview(P2,o);o.onStage&&o.onStage(bspResult(P2,{ok:true,stage:'preview-generated',sheets:P2.items.length,rendered:P2.items.map(x=>x.row)}))}
       else if(b.dataset.bspcancel!=null)bspReviewClose('cancelled')})}
