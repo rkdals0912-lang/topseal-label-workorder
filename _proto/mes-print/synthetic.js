@@ -7,6 +7,9 @@
   document.getElementById('DATA').textContent=JSON.stringify([
     {label:'Bulk',aliases:[],products:[{code:'B1',name:'Bulk A',sg:1.0},{code:'B2',name:'Bulk B',sg:1.0}],pigments:[],types:[T('기본',400,100),T('개정B',450,100)]},
     {label:'PR',aliases:[],products:[{code:'B3',name:'Bulk C',sg:1.0},{code:'F9',name:'Finished Nine',sg:1.0}],pigments:[],types:[T('프레스형',400,100,{routes:PR})]},
-    {label:'XL',aliases:[],products:[{code:'X1',name:'Excel Bulk',sg:1.0}],pigments:[],types:[T('엑셀양식',300,200,{formJ:JSON.stringify(FORM)})]}]);
+    {label:'XL',aliases:[],products:[{code:'X1',name:'Excel Bulk',sg:1.0}],pigments:[],types:[T('엑셀양식',300,200,{formJ:JSON.stringify(FORM)})]},
+    /* 같은 제품 코드가 두 제품군에 있는 경우 (실제 레시피 마스터에 있는 형태) */
+    {label:'DUP',aliases:[],products:[{code:'D1',name:'Bulk D',sg:1.0},{code:'D2',name:'Bulk E',sg:1.0}],pigments:[],types:[T('기본',400,100)]},
+    {label:'DUP 전용',aliases:['DUP 옛이름'],products:[{code:'D1',name:'Bulk D',sg:1.0}],pigments:[],types:[T('기본',700,100),T('개정B',750,100)]}]);
   const sc=document.createElement('script');sc.textContent=document.getElementById('APP').textContent;document.body.appendChild(sc);
   const go=document.createElement('script');go.textContent="setTimeout(()=>{DB.mode='local';window.__SYN=1},"+(+(new URLSearchParams(location.search).get('slow')||0)||600)+")";document.body.appendChild(go)})();
