@@ -1190,6 +1190,7 @@ body.workspace-open.admin-mode.master-on #masterSubNav{display:flex;}
   <div class="panel">
     <div class="toolbar">
       <h2 style="margin:0;">🔐 권한 마스터</h2>
+      <button type="button" class="btn btn-ghost auto" id="mesOutBtn">MES 이전 · 전체 자료 받기</button><span id="mesOutMsg" style="font-size:13px;color:var(--muted)"></span>
       <button type="button" class="btn btn-ghost auto" id="permReset">기본값 복원</button>
       <button type="button" class="btn btn-primary auto" id="permSave">저장</button>
     </div>
@@ -12700,6 +12701,13 @@ try{ $('jobCard')?.classList.toggle('noSel',!activeOrder()); }catch(e){}
 { let t=null; $('orderLotSearch')?.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>renderOrderList(),200); }); }
 window.KSA_BSO_SYNC=bsSyncWorkOrders;
 (async()=>{ try{ await window.KSA_DB_PROMISE; }catch(e){} setTimeout(()=>bsSyncWorkOrders(true),3000); setInterval(()=>{ if(!document.hidden) bsSyncWorkOrders(true); },60000); })();
+
+/* v4.81 MES 이전: 공유 DB(ksa_app_state) 전체 → JSON 1개 */
+$('mesOutBtn')?.addEventListener('click',async()=>{const b=$('mesOutBtn'),m=$('mesOutMsg');if(!window.KSA_DB_READY||!window.ksaSupabase){flash('공유 DB에 연결되지 않았습니다',true);return}
+  b.disabled=true;if(m)m.textContent='읽는 중…';try{const rows=[];for(let from=0;;from+=1000){const {data,error}=await window.ksaSupabase.from('ksa_app_state').select('key,value_json').range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+    const out={app:'라벨 출력',ver:1,src:'github-supabase',at:new Date().toISOString(),rows:rows.filter(r=>r&&r.key).map(r=>({key:r.key,value:JSON.stringify(r.value_json)}))};
+    const blob=new Blob([JSON.stringify(out)],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='라벨출력_MES이전_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    if(m)m.textContent='받음 · '+out.rows.length+'개 항목'}catch(e){if(m)m.textContent='실패 · '+(e.message||e)}b.disabled=false});
 </script>
 </body>
 </html>
