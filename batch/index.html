@@ -2,7 +2,7 @@
 #heroDrum:not(:empty){margin-top:14px;background:var(--panel);color:var(--ink,inherit);border-radius:12px;padding:12px}#heroDrum .drumcur .fld{flex:1 1 220px!important}
 .sptbl select{min-height:36px;font-size:14px;max-width:220px}.sptbl td{vertical-align:middle}
 .home{max-width:980px;margin:24px auto;padding:8px}.home h1{margin:0 0 4px;font-size:26px}.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}.homebtn{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:24px;min-height:200px;border-radius:16px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.homebtn:hover,.homebtn:focus-visible{border-color:var(--accent);background:var(--accent-soft)}.homebtn .hi{font-size:40px;line-height:1}.homebtn b{font-size:24px}.homebtn .hd{color:var(--muted);font-size:14px;line-height:1.5}.homebtn .hs{margin-top:auto;font-size:13px;font-weight:700;color:var(--accent)}.stSeg .sthome{font-weight:800;border-right:1px solid var(--line)}
-/* v227 처음 화면: 세로 목록 · v228 작업지시 정리(제조반 연결만 · 산출기준 고정) · v229 제품군 → 배치시트 · 버전 용어 통일 · v230 설명 문구 · 현장 전용 링크 카드 삭제 · v231 버튼 · 기능 설명 전부 삭제 · v232 배치번호 · 라벨 LOT · 총 취출 · 진행 열 삭제 · v233 수동 작업지시 제품 자동 연결 없앰 · 시작 공정 · 중간품 분할 칸 삭제 · v234 일괄 확정 · LOT 직접 입력만 · 라벨 직접값 없으면 - · v235 상단 TOPSEAL 줄이 미리보기 · 팝업을 가리지 않게 · v236 배치시트 엑셀 글씨 칸 맞춤 · v237 엑셀 인쇄영역 밖 RATIO 열 · v238 마스터 Batch Size 기준 버전 표시 · v239 작업지시→공정관리일지 · 처음 화면 공정실행 숨김 · v240 작업배정 LOT 바로 가져오기 · v241 작업배정 자동 연동 · v242 칸 너비 · 공유 저장 표시 · 비중 일괄 삭제 · MES 레시피 JSON 올리기/받기 · v243 라우팅 이름에 작업 구역 용어 · 품목 선택 제 · 개정 일괄 · v244 공정관리일지 · 배합산출 탭 · 제개정/단순수정 분리 · 복제 시 제정일 · 이유 · v245 라벨 출력을 처음 화면으로 · v246 작업배정 변경 표시 줄바꿈 · v247 MES 연결 (계약 3줄 · Supabase 제거 · 현장 링크 = 현재 주소) · v248 배합산출 카드 Excel · 작업지시 출력/엑셀/취소 아이콘 · v249 기본 LOT 입력 칸 → Batch No · v250 같은 내용 일괄 확정이 1건만 되던 문제 (묶음끼리 LOT 겹침 경고) · v251 · v252(MES) 작업배정 LOT 피드 Decision 175 계약 (자동 연동 기본 꺼짐 · 시작 작업 보호 · 부분 발행 대기 · 라벨 LOT 보류 · 제품 변경 보류 · 지정 PC 한 대 · LOT CSV 비상용) · v255(MES) 작업배정 연동 화면 삭제 (자동 연동 끔) · v256(MES) 원재료 소요 엑셀 전달용(비율1 소요 노란색 · 파일명 원재료소요_조회기간) · v257(MES) 원재료 합계 품목명 줄바꿈 · v258(MES) 원재료 소요: 조정 후 소요 · 차이 열 삭제 · 원재료 검색 · 물류팀 메일 주소 칸 삭제 · v259(MES) 화면 간소화 (전체 삭제 · 백업 가져오기 삭제 · TOPSEAL POP 연결 모드) · v260(MES) GitHub 자료 가져오기 (MES 이전) */.home{max-width:1000px}.home h1{text-align:center;font-size:26px;margin:18px 0 4px}.home>p.base{text-align:center}.homegrid{grid-template-columns:1fr!important;gap:14px!important}.homebtn{padding:16px 22px!important;gap:4px!important;border-radius:12px!important;min-height:0!important}.homebtn b{font-size:18px!important}.homebtn .hd{font-size:13px;color:#7b8794}</style><style>#ordTbl.pop th:nth-child(6),#ordTbl.pop td:nth-child(6){display:none}</style></head><body>
+/* v227 처음 화면: 세로 목록 · v228 작업지시 정리(제조반 연결만 · 산출기준 고정) · v229 제품군 → 배치시트 · 버전 용어 통일 · v230 설명 문구 · 현장 전용 링크 카드 삭제 · v231 버튼 · 기능 설명 전부 삭제 · v232 배치번호 · 라벨 LOT · 총 취출 · 진행 열 삭제 · v233 수동 작업지시 제품 자동 연결 없앰 · 시작 공정 · 중간품 분할 칸 삭제 · v234 일괄 확정 · LOT 직접 입력만 · 라벨 직접값 없으면 - · v235 상단 TOPSEAL 줄이 미리보기 · 팝업을 가리지 않게 · v236 배치시트 엑셀 글씨 칸 맞춤 · v237 엑셀 인쇄영역 밖 RATIO 열 · v238 마스터 Batch Size 기준 버전 표시 · v239 작업지시→공정관리일지 · 처음 화면 공정실행 숨김 · v240 작업배정 LOT 바로 가져오기 · v241 작업배정 자동 연동 · v242 칸 너비 · 공유 저장 표시 · 비중 일괄 삭제 · MES 레시피 JSON 올리기/받기 · v243 라우팅 이름에 작업 구역 용어 · 품목 선택 제 · 개정 일괄 · v244 공정관리일지 · 배합산출 탭 · 제개정/단순수정 분리 · 복제 시 제정일 · 이유 · v245 라벨 출력을 처음 화면으로 · v246 작업배정 변경 표시 줄바꿈 · v248 배합산출 카드 Excel · 작업지시 출력/엑셀/취소 아이콘 · v249 기본 LOT 입력 칸 → Batch No · v250 같은 내용 일괄 확정이 1건만 되던 문제 (묶음끼리 LOT 겹침 경고) · v252 Decision 175 계약 반영 (hasStarted · 관리 마감 · 부분 발행 대기 · 라벨 LOT 보류 · 제품 변경 보류 · 근무조 미지정 · 지정 PC 한 대 · LOT CSV 비상용) · v251 작업배정 LOT API 연동 준비 (Topseal 이슈 #6: 저장 시 동기화 안 함 · 자동 연동 기본 꺼짐 · 시작/완료 작업 새 지시 금지 · 제품 변경 경고 · 제품 미일치 오류 · 부분 발행 · 검토 필요 · CSV 중복 방지) · v255 작업배정 연동 화면 삭제 (자동 연동 끔) · v256 원재료 소요 엑셀 전달용(비율1 소요 노란색 · 파일명 원재료소요_조회기간) · v257 원재료 합계 품목명 줄바꿈 · v258 원재료 소요: 조정 후 소요 · 차이 열 삭제 · 원재료 검색 · 물류팀 메일 주소 칸 삭제 · v259 화면 간소화 (전체 삭제 · 백업 가져오기 삭제 · TOPSEAL POP 연결 모드) · v260 MES 이전용 전체 자료 내보내기 */.home{max-width:1000px}.home h1{text-align:center;font-size:26px;margin:18px 0 4px}.home>p.base{text-align:center}.homegrid{grid-template-columns:1fr!important;gap:14px!important}.homebtn{padding:16px 22px!important;gap:4px!important;border-radius:12px!important;min-height:0!important}.homebtn b{font-size:18px!important}.homebtn .hd{font-size:13px;color:#7b8794}</style><style>#ordTbl.pop th:nth-child(6),#ordTbl.pop td:nth-child(6){display:none}</style></head><body>
 <style id="tsNavCss">#tsNav{position:relative;z-index:60;display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0f172a;color:#cbd5e1;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Pretendard","Malgun Gothic",sans-serif}#tsNav b{color:#fff;letter-spacing:.5px;margin-right:6px;font-size:12px}#tsNav a{color:#cbd5e1;text-decoration:none;padding:5px 12px;border-radius:999px;border:1px solid #334155;white-space:nowrap}#tsNav a.on{background:#2563eb;border-color:#2563eb;color:#fff}#tsNav a:not(.on):hover{background:#1e293b}@media print{#tsNav{display:none!important}}</style>
 <nav id="tsNav" class="notranslate" translate="no"><b>TOPSEAL</b><a href="./" class="on">공정관리일지</a></nav>
 
@@ -560,10 +560,92 @@ body.rszing,body.rszing *{cursor:col-resize!important;user-select:none!important
 <div class="toast" id="toast" hidden></div>
 <div class="lb" id="lb" hidden></div>
 
-<!-- MES 연결(계약 v1): 저장 · 로그인은 아래 두 파일이 맡는다. 이 3줄은 지우거나 순서를 바꾸지 않는다 -->
-<meta name="mes-connector-contract" content="1" data-merge="deep">
-<script src="./config.js"></script>
-<script src="./connector.js"></script><script type="application/json" id="DATA">[]</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script>/* ── Supabase 연결 (claude.ai 공유 저장소 대신) ── */
+(function(){
+'use strict';
+const CFG=window.BS_CONFIG||{};
+const T='docs';
+const RESTRICT=['recipes','orders','master','fams','base'];
+let sb=null,ME=null,ROLE='viewer';
+const cache={},subs={},errs=new Set();
+function E(er){const e=new Error((er&&er.message)||String(er));e.code=(er&&(er.code==='42501'||/row-level security/i.test(er.message||'')))?'invalid_argument':((er&&er.code)||'error');return e}
+function snap(coll,ord,lim){let a=[...(cache[coll]||new Map()).entries()];if(ord){a.sort((x,y)=>{const p=x[1]?x[1][ord.f]:'',q=y[1]?y[1][ord.f]:'';const c=String(p==null?'':p).localeCompare(String(q==null?'':q));return ord.d==='desc'?-c:c})}if(lim)a=a.slice(0,lim);return {docs:a.map(([id,d])=>({id,exists:true,data:()=>d}))}}
+function emit(coll){(subs[coll]||[]).forEach(l=>{try{l.cb(snap(coll,l.ord,l.lim))}catch(e){console.error(e)}})}
+function local(coll,id,v){const m=cache[coll]||(cache[coll]=new Map());m.set(id,v);emit(coll)}
+let rt=false;
+function startRT(){if(rt)return;rt=true;
+  sb.channel('docs-all').on('postgres_changes',{event:'*',schema:'public',table:T},p=>{const r=p.eventType==='DELETE'?p.old:p.new;if(!r||!r.coll||!r.id)return;const m=cache[r.coll]||(cache[r.coll]=new Map());if(p.eventType==='DELETE')m.delete(r.id);else m.set(r.id,r.data);emit(r.coll)})
+  .subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')errs.forEach(f=>{try{f(new Error(st))}catch(_){}})})}
+async function loadColl(coll){const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(T).select('id,data').eq('coll',coll).range(from,from+999);if(error)throw E(error);all.push(...data);if(data.length<1000)break}const m=new Map();all.forEach(r=>m.set(r.id,r.data));cache[coll]=m}
+function split(path){const i=path.indexOf('/');return [path.slice(0,i),path.slice(i+1)]}
+function doc(path){const [coll,id]=split(path);return {
+  async get(){const {data,error}=await sb.from(T).select('data').eq('coll',coll).eq('id',id).maybeSingle();if(error)throw E(error);return {exists:!!data,id,data:()=>data?data.data:undefined}},
+  async set(v){const {error}=await sb.from(T).upsert({coll,id,data:v,updated_at:new Date().toISOString()});if(error)throw E(error);local(coll,id,v)},
+  async update(p){const {data,error}=await sb.rpc('doc_merge',{p_coll:coll,p_id:id,p_patch:p});if(error)throw E(error);local(coll,id,data)},
+  async delete(){const {error}=await sb.from(T).delete().eq('coll',coll).eq('id',id);if(error)throw E(error);const m=cache[coll];if(m){m.delete(id);emit(coll)}},
+  async acquire(o){const {data,error}=await sb.rpc('doc_acquire',{p_key:path,p_holder:o.holder,p_ttl_ms:o.ttlMs||5000});if(error)throw E(error);return {acquired:!!data}}
+}}
+function collection(name){const q={ord:null,lim:0};const o={
+  orderBy(f,d){q.ord={f,d:d||'asc'};return o},limit(n){q.lim=n;return o},
+  onSnapshot(cb,err){const l={cb,ord:q.ord,lim:q.lim};(subs[name]||(subs[name]=[])).push(l);if(err)errs.add(err);startRT();
+    loadColl(name).then(()=>{try{cb(snap(name,l.ord,l.lim))}catch(e){console.error(e)}}).catch(e=>{console.error(e);if(err)err(e)});
+    return ()=>{subs[name]=(subs[name]||[]).filter(x=>x!==l)}}};return o}
+const DBAPI={doc,collection};
+const USER={canEdit:async()=>ROLE==='editor'||ROLE==='admin',email:()=>ME&&ME.email,role:()=>ROLE};
+window.claude={use:async n=>{if(n==='db')return DBAPI;if(n==='user')return USER;const e=new Error(n+' 기능은 이 버전에서 쓰지 않습니다');e.code='unavailable';throw e}};
+
+/* 백업(.json) → Supabase 가져오기 */
+async function importBackup(file,onProg){const j=JSON.parse(await file.text());const d=j&&j.data;if(!d)throw new Error('백업 파일 형식이 아닙니다 (data 없음)');
+  const rows=[];['vessels','batches','drums','settings','recipes','orders','master','fams'].forEach(k=>{const m=d[k]||{};Object.keys(m).forEach(id=>{if(m[id]!=null)rows.push({coll:k,id,data:m[id],updated_at:new Date().toISOString()})})});
+  for(let i=0;i<rows.length;i+=200){const {error}=await sb.from(T).upsert(rows.slice(i,i+200));if(error)throw E(error);if(onProg)onProg(Math.min(rows.length,i+200),rows.length)}
+  const by={};rows.forEach(r=>{by[r.coll]=(by[r.coll]||0)+1});return by}
+async function exportAll(){const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(T).select('coll,id,data').range(from,from+999);if(error)throw E(error);all.push(...data);if(data.length<1000)break}
+  const d={};all.forEach(r=>{if(r.data==null)return;(d[r.coll]||(d[r.coll]={}))[r.id]=r.data});return d}
+window.__supa={importBackup,exportAll,signOut:async()=>{await sb.auth.signOut();location.reload()},me:()=>ME&&ME.email,role:()=>ROLE};
+
+/* 로그인 화면 → 기본 데이터 → 앱 실행 */
+const css=`#lgOv{position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;align-items:center;justify-content:center;padding:16px;font:15px -apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif}#lgOv form{background:#fff;color:#111;border-radius:14px;padding:24px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}#lgOv h1{margin:0 0 4px;font-size:20px}#lgOv input{font-size:16px;padding:12px;border:1px solid #cbd5e1;border-radius:8px}#lgOv button{font-size:16px;padding:12px;border:0;border-radius:8px;background:#1e5a8a;color:#fff;font-weight:700;cursor:pointer}#lgOv .m{font-size:13px;color:#b91c1c;min-height:18px}#lgOv .s{font-size:12px;color:#64748b}#lgOut{position:fixed;left:8px;bottom:8px;z-index:50;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;opacity:.8}`;
+function overlay(msg){let ov=document.getElementById('lgOv');if(!ov){const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);ov=document.createElement('div');ov.id='lgOv';document.body.appendChild(ov)}
+  ov.innerHTML=`<form><h1>배합 작업지시</h1><div class="s">TOPSEAL 등록 계정으로 로그인하세요</div><input id="lgE" type="email" autocomplete="username" placeholder="이메일" required><input id="lgP" type="password" autocomplete="current-password" placeholder="비밀번호" required><button type="submit">로그인</button><div class="m" id="lgM">${msg||''}</div><div class="s">계정이 없으면 관리자에게 등록을 요청하세요.</div></form>`;
+  return new Promise(res=>{ov.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const m=ov.querySelector('#lgM');m.textContent='확인 중…';const {data,error}=await sb.auth.signInWithPassword({email:ov.querySelector('#lgE').value.trim(),password:ov.querySelector('#lgP').value});if(error){m.textContent='로그인 실패 · '+(/invalid/i.test(error.message)?'이메일 또는 비밀번호가 틀립니다':error.message);return}res(data.session)}})}
+function fatal(msg){overlay();const ov=document.getElementById('lgOv');ov.innerHTML=`<form><h1>배합 작업지시</h1><div class="m">${msg}</div></form>`}
+async function boot(){
+  if(!CFG.url||!CFG.anonKey||/YOUR-PROJECT/.test(CFG.url)){fatal('config.js에 Supabase 주소와 anon key를 넣으세요.');return}
+  if(!window.supabase){fatal('Supabase 라이브러리를 불러오지 못했습니다 · 인터넷 연결을 확인하세요.');return}
+  sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  if(CFG.noAuth){ME={email:''};ROLE='editor'}else{
+  let {data:{session}}=await sb.auth.getSession();
+  let msg='';
+  for(;;){if(!session)session=await overlay(msg);ME=session.user;
+    const {data:mem,error:me}=await sb.from('members').select('role').eq('email',(ME.email||'').toLowerCase()).maybeSingle();
+    if(me||!mem){msg='등록되지 않은 계정입니다 ('+(ME.email||'')+') · 관리자에게 members 등록을 요청하세요';await sb.auth.signOut();session=null;continue}
+    ROLE=mem.role||'viewer';break}}
+  const {data:bs,error:be}=await sb.from(T).select('id,data').eq('coll','base');
+  const B={};(bs||[]).forEach(r=>{B[r.id]=r.data});
+  if(be){fatal('데이터를 읽지 못했습니다 · '+be.message);return}
+  if(!B.DATA||!Array.isArray(B.DATA.list)||!B.RAWM||!B.LBLM0){if(ROLE==='admin'||CFG.noAuth){await baseUpload(true)}else fatal('기본 레시피 데이터가 아직 없습니다 · 관리자에게 요청하세요');return}
+  window.__BS_BASE={RAWM:B.RAWM.v,LBLM0:B.LBLM0.v};
+  document.getElementById('DATA').textContent=JSON.stringify(B.DATA.list);
+  const ov=document.getElementById('lgOv');if(ov)ov.remove();
+  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  const app=document.getElementById('APP');const sc=document.createElement('script');sc.textContent=app.textContent;document.body.appendChild(sc);
+  if(!CFG.noAuth){const b=document.createElement('button');b.id='lgOut';b.type='button';b.textContent='로그아웃 · '+(ME.email||'')+(ROLE==='viewer'?' (보기 전용)':'');b.onclick=()=>window.__supa.signOut();document.body.appendChild(b)}
+}
+/* PC의 앱 HTML에서 기본 레시피 · 원재료 매칭 · 라벨 마스터를 뽑아 Supabase에 저장 */
+function jsonAfter(src,marker){const i=src.indexOf(marker);if(i<0)return null;let j=i+marker.length;const st=j;let depth=0,inStr=false,q='',esc=false;for(;j<src.length;j++){const c=src[j];if(inStr){if(esc)esc=false;else if(c==='\\')esc=true;else if(c===q)inStr=false;continue}if(c==='"'||c==="'"){inStr=true;q=c;continue}if(c==='{'||c==='[')depth++;else if(c==='}'||c===']'){depth--;if(depth===0){j++;break}}}return JSON.parse(src.slice(st,j))}
+function baseUpload(first){overlay();const ov=document.getElementById('lgOv');
+  ov.innerHTML=`<form><h1>기본 데이터 ${first?'등록':'갱신'}</h1><div class="s">PC의 <b>배합 작업지시 화면.html</b>을 고르세요. 그 안의 기본 레시피 · 원재료 매칭표 · 라벨 마스터를 로그인한 사람만 볼 수 있는 저장소에 넣습니다. (처음 한 번만)</div><input id="apF" type="file" accept=".html,.htm"><button type="submit">올리기</button><div class="m" id="lgM"></div>${first?'':'<button type="button" id="apX" style="background:#64748b">취소</button>'}</form>`;
+  const x=ov.querySelector('#apX');if(x)x.onclick=()=>ov.remove();
+  return new Promise(res=>{ov.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const m=ov.querySelector('#lgM');const f=ov.querySelector('#apF').files[0];if(!f){m.textContent='파일을 고르세요';return}
+    const html=await f.text();let D,R,L;try{const dm=/<script type="application\/json" id="DATA">([\s\S]*?)<\/script>/.exec(html);D=JSON.parse(dm[1]);R=jsonAfter(html,'const RAWM=');L=jsonAfter(html,'const LBLM0=')}catch(e){m.textContent='배합 작업지시 앱 파일이 아닙니다';return}
+    if(!Array.isArray(D)||!R||!L){m.textContent='배합 작업지시 앱 파일이 아닙니다';return}
+    m.textContent='올리는 중…';const now=new Date().toISOString();const {error}=await sb.from(T).upsert([{coll:'base',id:'DATA',data:{list:D},updated_at:now},{coll:'base',id:'RAWM',data:{v:R},updated_at:now},{coll:'base',id:'LBLM0',data:{v:L},updated_at:now}]);
+    if(error){m.textContent='실패 · '+error.message;return}m.textContent='완료 · 앱을 엽니다';setTimeout(()=>location.reload(),600);res()}})}
+window.__supa.baseUpload=()=>baseUpload(false);
+const go=()=>boot().catch(e=>{console.error(e);fatal('시작하지 못했습니다 · '+String(e&&e.message||e))});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();
+</script><script type="application/json" id="DATA">[]</script>
 <script>
 // ── 산출조건 시트 계산 재현 ──
 function r9(x){return Math.round(x*1e9)/1e9}
@@ -744,8 +826,8 @@ async function backupDL(){const d={app:'배합 작업지시',ver:1,at:iso(),data
 async function backupRestore(file){try{const j=JSON.parse(await file.text());const d=j&&j.data;if(!d||!d.master||!d.fams)throw new Error('백업 파일 형식이 아닙니다');
   if(DB.mode==='db'){toast('공유 저장 모드에서는 복원할 수 없습니다 (이 기기 저장 모드 전용)');return}
   ['vessels','batches','drums','settings','recipes','orders','master','fams'].forEach(k=>{DB[k]=d[k]||{}});localSave();rebuildFams();toast((j.at||'').slice(0,10)+' 백업으로 되돌렸습니다');renderAll()}catch(e){toast('복원하지 못했습니다 · '+(e.message||e))}}
-function localBoxHtml(){if(DB.mode==='db'&&!window.__supa)return CAN_EDIT?`<div class="sec"><h2>MES 이전 · GitHub 자료 가져오기</h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn primary" for="dbImp">공정관리일지_MES이전 JSON 올리기</label><input id="dbImp" type="file" accept=".json,application/json" hidden><span class="msg" id="dbImpMsg"></span></div></div>`:'';
-  if(DB.mode==='db'&&window.__supa)return CAN_EDIT?`<div class="sec"><h2>백업 가져오기</h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn primary" for="supaImp">백업 JSON 올리기</label><input id="supaImp" type="file" accept=".json,application/json" hidden><span class="msg" id="supaImpMsg"></span></div></div>`:'';if(DB.mode==='db')return '';const n=localUsage();const kb=Math.round(n*2/1024);const pct=Math.min(100,Math.round(n/5e6*100));
+function localBoxHtml(){if(DB.mode==='db'&&!window.__supa)return CAN_EDIT?`<div class="sec"><h2>PC 백업 가져오기 · 공유 저장소</h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn primary" for="dbImp">백업 JSON 올리기</label><input id="dbImp" type="file" accept=".json,application/json" hidden><span class="msg" id="dbImpMsg"></span></div></div>`:'';
+  if(DB.mode==='db'&&window.__supa)return CAN_EDIT?`<div class="sec"><h2>MES 이전 · 전체 자료 내보내기</h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn primary" data-bk="mesout">전체 자료 받기 (.json)</button><span class="msg" id="mesOutMsg"></span></div></div>`:'';if(DB.mode==='db')return '';const n=localUsage();const kb=Math.round(n*2/1024);const pct=Math.min(100,Math.round(n/5e6*100));
   return `<div class="sec"><h2>이 기기 저장 데이터 · 백업</h2>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="msg">사용량 약 ${fmt(kb,0)} KB · 브라우저 한도의 <b style="color:${pct>80?'var(--bad)':'inherit'}">${pct}%</b>${DB.saveFail?' · <b style="color:var(--bad)">마지막 저장 실패</b>':''}</span><button type="button" class="btn primary" data-bk="dl">데이터 백업 받기 (.json)</button><label class="btn" for="bkFile">백업에서 복원</label><input id="bkFile" type="file" accept=".json,application/json" hidden></div></div>`}
 function serial(path,fn){const p=(DB.q[path]||Promise.resolve()).then(fn,fn);DB.q[path]=p.catch(()=>{});return p}
@@ -950,18 +1032,19 @@ function erpUse(m,o){return m.kg*(erp1to1(m)?1:erpRatio(o))}
    생산입고 II는 그 값을 배치(LOT) 생산수량 · 연결제품 실적 수량의 기본값으로 쓴다 (직접 입력한 값이 있으면 그 값 우선). */
 const PLS={k:'',rows:[],mes:{},busy:false,at:0,err:''};
 function plsDay(d,n){const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);const p=v=>String(v).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())}
-async function plsLoad(f,t,force){const C=window.BS_CONNECTOR;if(!C||!C.label||!f||!t)return;const k=f+'|'+t;if(PLS.busy||(!force&&PLS.k===k&&Date.now()-PLS.at<60000))return;
+async function plsLoad(f,t,force){const C=window.BS_CONFIG;if(!C||!C.url||!C.anonKey||!f||!t)return;const k=f+'|'+t;if(PLS.busy||(!force&&PLS.k===k&&Date.now()-PLS.at<60000))return;
   PLS.busy=true;try{const ds=[];for(let d=plsDay(f,-1),e=plsDay(t,1);d<=e&&ds.length<70;d=plsDay(d,1))ds.push(d);
-    const J=await C.label.getMany(ds.map(d=>'ksa-presslog-v1-'+d));const L=(J&&J.data)||[];const rows=[];const MES={};
+    const q=ds.map(d=>'"ksa-presslog-v1-'+d+'"').join(',');const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/ksa_app_state?select=key,value_json&key=in.('+encodeURIComponent(q)+')',{headers:{apikey:C.anonKey,Authorization:'Bearer '+C.anonKey}});
+    if(!r.ok)throw new Error('HTTP '+r.status);const L=await r.json();const rows=[];const MES={};
     (L||[]).forEach(z=>{const d=String(z.key).slice(-10);if(z.value_json&&z.value_json.__mes&&Array.isArray(z.value_json.__mes.items))MES[d]=z.value_json.__mes;const Z=z.value_json&&z.value_json.__sum;if(Z&&Z.rows)Object.values(Z.rows).forEach(x=>rows.push({...x,d}))});
     const ch=JSON.stringify(rows)!==JSON.stringify(PLS.rows)||JSON.stringify(MES)!==JSON.stringify(PLS.mes);PLS.rows=rows;PLS.mes=MES;PLS.k=k;PLS.at=Date.now();PLS.err='';if(ch&&S.station==='erp')renderErp()}
   catch(e){PLS.err=e.message||String(e);PLS.k=k;PLS.at=Date.now()}finally{PLS.busy=false}}
 /* v216 라벨 출력모드에서 추가 · 수정된 LOT 알림: 라벨 앱 작업지시(ksa-work-orders-master-v30)를 읽어
    ① 라벨 출력모드에서 직접 추가한 작업지시(배합 연동 아님) ② 배합이 준 라벨 LOT(bsLot)와 다르게 고친 LOT 를 날짜별로 보여 준다 */
 const LBO={rows:[],busy:false,at:0,err:'',open:'',toasted:{}};
-async function lboLoad(force){const C=window.BS_CONNECTOR;if(!C||!C.label)return;if(LBO.busy||(!force&&Date.now()-LBO.at<60000))return;LBO.busy=true;
-  try{const J=await C.label.get('ksa-work-orders-master-v30');
-    let v=J&&J.found?J.value_json:null;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=[]}}if(v&&!Array.isArray(v)&&Array.isArray(v.orders))v=v.orders;
+async function lboLoad(force){const C=window.BS_CONFIG;if(!C||!C.url||!C.anonKey)return;if(LBO.busy||(!force&&Date.now()-LBO.at<60000))return;LBO.busy=true;
+  try{const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/ksa_app_state?select=value_json&key=eq.ksa-work-orders-master-v30',{headers:{apikey:C.anonKey,Authorization:'Bearer '+C.anonKey}});if(!r.ok)throw new Error('HTTP '+r.status);
+    const L=await r.json();let v=L&&L[0]&&L[0].value_json;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=[]}}if(v&&!Array.isArray(v)&&Array.isArray(v.orders))v=v.orders;
     const rows=(Array.isArray(v)?v:[]).filter(x=>x&&x.date>='2026-12-10'&&!x.noroo&&x.status!=='cancel'&&!x.deleted).map(x=>({id:x.id,d:x.date,s:/야/.test(String(x.shift||''))?'야간':'주간',mc:x.machine||'',code:x.productCode||'',name:x.productName||'',lot:x.customLot||'',bsLot:x.bsLot,ik:String(x.importKey||''),st:x.status||'pending'}));
     const ch=JSON.stringify(rows)!==JSON.stringify(LBO.rows);LBO.rows=rows;LBO.at=Date.now();LBO.err='';if(ch&&S.station==='order')renderOrders()}
   catch(e){LBO.err=e.message||String(e);LBO.at=Date.now()}finally{LBO.busy=false}}
@@ -1118,7 +1201,7 @@ async function erpXlsx(){const L=erpOrders().map(erpLine).filter(x=>x.on);if(!L.
 
 function renderHome(){const vs=vesselsIn?vesselsIn(['weigh','toMix','mixing','mixPause','toPress','pressing','wash']).length:0;const od=Object.values(DB.orders||{}).filter(o=>o&&o.date===today()&&o.status!=='cancel'&&o.status!=='draft').length;const P=(DB.master.supply||{});
   const sub={run:vs?`진행 중 Vessel ${vs}개`:'',order:od?`오늘 작업지시 ${od}건`:'',supply:P.stockAt?`재고 ${esc(fmtDT(P.stockAt))} 기준`:'재고 엑셀 미등록',erp:(()=>{const n=Object.values(DB.orders||{}).filter(o=>o&&o.date===today()&&o.printedAt&&o.status!=='cancel').length;return n?`오늘 출력 ${n}건`:''})()};
-  $('#allView').innerHTML=`<div class="home"><p class="base" style="text-align:center;margin:8px 0 0;font-weight:700">배합 작업지시</p><h1>무엇을 하시겠습니까?</h1><div class="homegrid">${Object.entries(MODES).filter(([k])=>k!=='run'&&!(popOn()&&k==='erp')).map(([k,m])=>`<button type="button" class="homebtn" data-home="${k}"><b>${esc(m.n)}</b>${sub[k]?`<span class="hs">${sub[k]}</span>`:''}</button>${k==='order'&&!popOn()?'<a class="homebtn" href="../?app=label" data-mes-link="label" style="text-decoration:none;color:inherit"><b>라벨 출력</b></a>':''}`).join('')}</div></div>`}
+  $('#allView').innerHTML=`<div class="home"><p class="base" style="text-align:center;margin:8px 0 0;font-weight:700">배합 작업지시</p><h1>무엇을 하시겠습니까?</h1><div class="homegrid">${Object.entries(MODES).filter(([k])=>k!=='run'&&!(popOn()&&k==='erp')).map(([k,m])=>`<button type="button" class="homebtn" data-home="${k}"><b>${esc(m.n)}</b>${sub[k]?`<span class="hs">${sub[k]}</span>`:''}</button>${k==='order'&&!popOn()?'<a class="homebtn" href="../?app=label" style="text-decoration:none;color:inherit"><b>라벨 출력</b></a>':''}`).join('')}</div></div>`}
 // ── 상단 ──
 function renderChrome(){
   if(ONLY&&S.station!==ONLY)S.station=ONLY;
@@ -1958,7 +2041,7 @@ if(S.station==='all')S.station='board';S.station='home';
 /* 현장 전용 링크: 주소 끝에 ?only=weigh|mix|press → 그 화면만 (다른 구역 · 처음 화면 숨김) */
 const ONLY_ST={weigh:'계량',mix:'믹서',press:'프레스'};
 const ONLY_BASE='https://rkdals0912-lang.github.io/topseal-batch/pilot/';
-function onlyBase(){try{if(/^https?:$/.test(location.protocol))return location.origin+location.pathname}catch(e){}return ONLY_BASE}
+function onlyBase(){try{if(/github\.io$/.test(location.hostname))return location.origin+location.pathname}catch(e){}return ONLY_BASE}
 const ONLY=(()=>{try{const v=new URLSearchParams(location.search).get('only')||(location.hash.match(/only=(\w+)/)||[])[1]||'';return ONLY_ST[v]?v:''}catch(e){return ''}})();if(ONLY)S.station=ONLY;
 /* 엑셀 양식에서 불러온 배치시트 · 버전(fams 컬렉션)을 내장 데이터에 합침 */
 function rebuildFams(){Object.values(DB.fams||{}).forEach(d=>{if(d&&Array.isArray(d.types))d.types.forEach(normType)});const list=clone(EMB);
@@ -4502,6 +4585,7 @@ document.addEventListener('click',async e=>{
   if(d.imp==='cpsave'){await impCopy();return}
   if(d.imp==='lk'){const k=d.v.indexOf('|');const id=d.v.slice(0,k),ty=d.v.slice(k+1);IMP.lk=IMP.lk&&IMP.lk.id===id&&IMP.lk.type===ty?null:{id,type:ty,q:''};renderImport();return}
   if(d.imp==='lkclose'){IMP.lk=null;renderImport();return}
+  if(d.bk==='mesout'){t.disabled=true;const m=$('#mesOutMsg');try{if(m)m.textContent='읽는 중…';const data=await window.__supa.exportAll();const n=Object.entries(data).map(([k,v])=>k+' '+Object.keys(v).length).join(' · ');await saveBlob('공정관리일지_MES이전_'+today()+'.json',new Blob([JSON.stringify({app:'배합 작업지시',ver:1,src:'github-supabase',at:iso(),data})],{type:'application/json'}));if(m)m.textContent='받음 · '+n}catch(e){if(m)m.textContent='실패 · '+(e.message||e)}t.disabled=false;return}
   if(d.bk==='dl'){await backupDL();return}
   if(d.imp==='fold'){IMP.fold=!IMP.fold;renderImport();return}
   if(d.imp==='more'){IMP.lim=(IMP.lim||30)+30;renderImport();return}
@@ -4678,8 +4762,8 @@ document.addEventListener('change',async e=>{
   if(t.dataset&&t.dataset.impp){const x=IMP.list[+t.dataset.i];const f=t.dataset.impp;x.d.params[f]=f==='method'?t.value:(t.value===''?(f==='baseInput'?null:0):+t.value);renderImport();return}
   if(t.dataset&&t.dataset.impd){const x=IMP.list[+t.dataset.i];const z=x.d.bom[+t.dataset.k];const f=t.dataset.impd;z[f]=f==='bom'?(t.value===''?null:+t.value):f==='dig'?Math.max(0,Math.min(4,parseInt(t.value)||0)):t.value;renderImport();return}
   if(t.id==='dbImp'){const f=t.files&&t.files[0];t.value='';if(!f||DB.mode!=='db')return;const m=()=>$('#dbImpMsg');let j;try{j=JSON.parse(await f.text())}catch(e){toast('JSON 파일이 아닙니다');return}const d=j&&j.data;if(!d||!d.master){toast('백업 파일 형식이 아닙니다');return}
-    const order=['master','fams','recipes','settings','orders','batches','drums','vessels'];Object.keys(d).forEach(k=>{if(!order.includes(k)&&d[k]&&typeof d[k]==='object')order.push(k)});const jobs=[];order.forEach(k=>Object.entries(d[k]||{}).forEach(([id,doc])=>{if(doc!=null)jobs.push([k,id,doc])}));
-    let ok=0;const fail=[];for(let i=0;i<jobs.length;i++){const [k,id,doc]=jobs[i];try{await serial(k+'/'+id,()=>DB.db.doc(k+'/'+id).set(clone(doc)));(DB[k]=DB[k]||{})[id]=doc;ok++}catch(e){fail.push(k+'/'+id+' ('+(e&&e.code||e&&e.message||'오류')+')')}if(m()&&(i%10===0||i===jobs.length-1))m().textContent='올리는 중 '+(i+1)+'/'+jobs.length}
+    const order=['master','fams','recipes','settings','orders','batches','drums','vessels'];const jobs=[];order.forEach(k=>Object.entries(d[k]||{}).forEach(([id,doc])=>{if(doc!=null)jobs.push([k,id,doc])}));
+    let ok=0;const fail=[];for(let i=0;i<jobs.length;i++){const [k,id,doc]=jobs[i];try{await serial(k+'/'+id,()=>DB.db.doc(k+'/'+id).set(clone(doc)));DB[k][id]=doc;ok++}catch(e){fail.push(k+'/'+id+' ('+(e&&e.code||e&&e.message||'오류')+')')}if(m()&&(i%10===0||i===jobs.length-1))m().textContent='올리는 중 '+(i+1)+'/'+jobs.length}
     const by={};jobs.forEach(([k])=>{by[k]=(by[k]||0)+1});const tx=Object.entries(by).map(([k,v])=>k+' '+v).join(' · ');
     if(m())m().innerHTML=fail.length?`<span class="bad">${ok}건 완료 · 실패 ${fail.length}건: ${esc(fail.slice(0,5).join(', '))}${fail.length>5?' 외':''}</span>`:'완료 · '+esc(tx);toast(fail.length?'일부 실패 · '+fail.length+'건':'PC 백업을 공유 저장소로 옮겼습니다 · '+tx);rebuildFams();renderAll();return}
   if(t.id==='supaImp'){const f=t.files&&t.files[0];t.value='';if(!f||!window.__supa)return;const m=$('#supaImpMsg');try{const by=await window.__supa.importBackup(f,(a,n)=>{if(m)m.textContent='올리는 중 '+a+'/'+n})
