@@ -92,12 +92,26 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   let w=await open(['1#2','2#1','3#1','5#1']);await w.waitForSelector('#bspOv');if(SHOT)await w.screenshot({path:SHOT+'/1_review.png'});
   let l=await L();const keys=x=>Object.keys(x).sort().join();const sent=l.find(x=>x.type==='bs-print');
   check('순서: ready(버전만) → bs-print(사양 필드만 · options 없음) → review-required',l[0].type==='bs-print-ready'&&keys(l[0])==='dir,type,version'&&keys(sent)==='dir,requestId,rows,type,version'&&sent.rows.every(r=>keys(r)==='activeCount,assignmentId,basicLot,labelLot,mixerCode,mixerName,position,pressProducts,productCode,productName,productionDate,shift,slotNumber,status')&&l[2].stage==='review-required',l);
+  {const f=require('os').tmpdir()+'/bspr_'+process.pid+'.pdf';await w.pdf({path:f});const t=require('child_process').execFileSync('pdftotext',[f,'-']).toString();fs.unlinkSync(f);check('출력 확인 화면도 브라우저 인쇄로는 안내문만',!/T26115002/.test(t)&&/인쇄되지 않았습니다/.test(t),t)}
   await confirm(w);await until(async()=>(await stages()).includes('preview-generated'));l=await L();const gen=l.find(x=>x.stage==='preview-generated');
   check('미리보기 알림: rendered = 화면 순서 · 네 필드만 · 모든 메시지 버전 5 · 시트 문서는 보내지 않음',gen.rendered.map(x=>x.basicLot).join()==='T26115002,T26115003,T26115005,T26115009'&&keys(gen.rendered[0])==='assignmentId,basicLot,labelLot,slotNumber'&&l.every(x=>x.version===5)&&!JSON.stringify(l).includes('<html'),gen);
   if(SHOT)await w.screenshot({path:SHOT+'/2_preview.png'});
   const clip=await w.evaluate(()=>{const d=document.getElementById('pvFrame').contentDocument;return [...d.querySelectorAll('.pfg')].map(x=>{const pg=x.closest('.pg').getBoundingClientRect(),r=x.getBoundingClientRect();return r.bottom<=pg.bottom+1&&r.right<=pg.right+1&&[...x.querySelectorAll('p')].every(q=>q.scrollWidth<=q.clientWidth+1)})});
   check('실제 화면에서 프레스 완제품이 쪽 밖으로 잘리지 않음 (긴 이름 포함 · 3장)',clip.length===3&&clip.every(Boolean),clip);
   check('파일로 받기 버튼 막힘',await w.evaluate(()=>[...document.querySelectorAll('#pvOv .pvbar button')].some(x=>/HTML 파일/.test(x.textContent)&&x.disabled&&!x.dataset.pv)));
+  /* 버튼 밖 인쇄: 실제 PDF로 확인 (pdftotext 필요) */
+  {const pdf=async pg=>{const f=require('os').tmpdir()+'/bsp_'+process.pid+'.pdf';await pg.pdf({path:f});const t=require('child_process').execFileSync('pdftotext',['-layout',f,'-']).toString();fs.unlinkSync(f);return {lot:/T26115002/.test(t),note:/인쇄되지 않았습니다/.test(t),pages:t.split('\f').length-1}};
+    const G={};G.top=await pdf(w);const doc=await w.evaluate(()=>document.getElementById('pvFrame').srcdoc);const f=await ctx.newPage();await f.setContent(doc);G.frame=await pdf(f);
+    /* 확인을 통과한 인쇄: bspPrintOnce 안에서 beforeprint가 나면 시트, 끝나면 다시 숨김 */
+    const seq=await w.evaluate(()=>{const W=document.getElementById('pvFrame').contentWindow,R=W.document.documentElement,old=W.print,has=()=>R.classList.contains('bspgo'),fire=n=>W.dispatchEvent(new W.Event(n)),q=[];const t=(fn,after)=>{W.print=fn;bspPrintOnce(W);after&&after()};
+      fire('beforeprint');q.push(has());
+      t(()=>{fire('beforeprint');q.push(has());fire('afterprint')});q.push(has());fire('beforeprint');q.push(has());
+      t(()=>{fire('beforeprint')},()=>{q.push(has());fire('afterprint');q.push(has());fire('beforeprint');q.push(has())});
+      t(()=>{fire('beforeprint')},()=>{window.dispatchEvent(new KeyboardEvent('keydown',{key:'p',ctrlKey:true}));q.push(has());fire('beforeprint');q.push(has())});
+      t(()=>{},()=>{fire('beforeprint');q.push(has())});W.print=old;return q.map(Number).join('')});
+    await f.evaluate(()=>document.documentElement.classList.add('bspgo'));G.ok=await pdf(f);await f.close();
+    check('버튼 밖 인쇄(창 · 시트 프레임) → PDF에 시트 없이 안내문만 / 확인된 인쇄 → 4장 8쪽',!G.top.lot&&G.top.note&&!G.frame.lot&&G.frame.note&&G.ok.lot&&!G.ok.note&&G.ok.pages>=8,G);
+    check('시트는 확인된 인쇄 한 번 동안만 보임 (끝난 뒤 · 다음 키 입력 · 인쇄가 안 열린 경우 다시 숨김)',seq==='0100100000',seq)}
   await h.selectOption('#fault','slow');await w.evaluate(()=>{const x=document.querySelector('[data-pv="print"]');x.click();x.click()});await wait(300);const dis=await w.isDisabled('[data-pv="print"]');await until(async()=>(await stages()).includes('print-dialog-closed'));
   check('인쇄 두 번 눌러도 재확인 1번 · 인쇄 창 1번 · 기다리는 동안 버튼 잠김',dis&&await prints(w)===1&&(await L()).filter(x=>x.type==='bs-print-revalidate').length===1&&(await stages()).slice(-3).join()==='lot-revalidated,print-dialog-opened,print-dialog-closed',await stages());
   await h.selectOption('#fault','');await w.click('[data-pv="print"]');await until(async()=>await prints(w)===2);const rid=(await L()).filter(x=>x.type==='bs-print-revalidate').map(x=>x.revalidateId);check('다시 누르면 새 revalidateId로 다시 확인',await prints(w)===2&&new Set(rid).size===2);
