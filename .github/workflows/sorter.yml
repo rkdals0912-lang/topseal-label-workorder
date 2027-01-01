@@ -1,0 +1,87 @@
+name: 자동 분류함
+# main 아무 곳에나 zip을 올리면 검사한 뒤 맞는 브랜치 · 폴더에 넣고 zip은 지움
+on:
+  push:
+    branches: [main]
+    paths: ['**.zip', '.github/workflows/sorter.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency: sorter
+jobs:
+  sort:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - name: 검사하고 넣기
+        run: |
+          git config user.name "자동 분류함"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > "$RUNNER_TEMP/sort.py" <<'PY'
+          import glob, hashlib, json, os, re, subprocess, sys, tempfile, zipfile
+          T = os.environ['RUNNER_TEMP']; out = []; bad = []
+          def say(x): out.append(x); print(x)
+          def git(*a, cwd='.'): return subprocess.run(['git', *a], cwd=cwd, check=True, capture_output=True, text=True).stdout
+          def same(b, p, d): return subprocess.run(['git', 'show', f'origin/{b}:{p}'], capture_output=True).stdout == d
+          NAME = {'index.html': '라벨 출력', 'batch/index.html': '공정관리일지'}
+          zips = [z for z in git('-c', 'core.quotepath=off', 'ls-files').splitlines() if z.lower().endswith('.zip')]
+          plan = {}; route = {'github': ['main'], 'mes': ['mes-dev']}; sums = {}
+          if len(zips) > 1: bad.append('zip이 여러 개입니다. 하나만 올리세요: ' + ', '.join(zips))
+          elif zips:
+              try:
+                  with zipfile.ZipFile(zips[0]) as z: F = {n.filename: z.read(n) for n in z.infolist() if not n.is_dir() and n.file_size < 20_000_000}
+              except Exception as e: F = {}; bad.append(f'zip을 열 수 없습니다 ({e})')
+              for n, d in F.items():
+                  if n.endswith('deploy.json'):
+                      j = json.loads(d); route.update(j.get('route', {})); sums = j.get('sha256', {})
+              for n, d in F.items():
+                  if not n.lower().endswith('.html') or '__MACOSX' in n: continue
+                  t = d.decode('utf-8', 'replace'); e = []
+                  m = re.search(r'<title>([^<]*)', t); title = m.group(1) if m else ''
+                  p = 'batch/index.html' if '배합 작업지시' in title else 'index.html' if '라벨 출력' in title else None
+                  mes = t.count('mes-connector-contract'); kind = 'mes' if mes else 'github'
+                  if not p: bad.append(f'{n}: 라벨 출력도 공정관리일지도 아닌 파일 (크기 {len(d):,})'); continue
+                  if not 200_000 < len(d) < 5_000_000: e.append(f'크기 이상 {len(d):,}')
+                  if not t.rstrip().endswith('</html>'): e.append('파일이 중간에 잘림')
+                  if '\ufffd' in t: e.append('깨진 글자')
+                  if kind == 'mes' and (mes != 1 or 'rest/v1' in t or 'supabase.co' in t): e.append('MES판에 Supabase 접속 코드')
+                  if kind == 'github' and 'createClient' not in t and 'rest/v1' not in t: e.append('GitHub판에 저장소 코드 없음')
+                  h = hashlib.sha256(d).hexdigest()
+                  if n in sums and sums[n] != h: e.append('받은 파일이 원본과 다름')
+                  for s in re.findall(r'<script(?![^>]*\bsrc=)(?![^>]*json)[^>]*>(.*?)</script>', t, re.S):
+                      f = os.path.join(T, 'x.js'); open(f, 'w').write(s)
+                      if subprocess.run(['node', '--check', f], capture_output=True).returncode: e.append('스크립트 오류'); break
+                  for b in route[kind]:
+                      if ('mes-dev/' in n and b != 'mes-dev' and len(route[kind]) == 1) or (re.search(r'(^|/)main/', n) and 'main' not in route[kind]): e.append(f'폴더 이름과 내용이 다름 ({"MES판" if kind == "mes" else "GitHub판"})')
+                      if (b, p) in plan: e.append('같은 파일이 두 개')
+                      plan[(b, p)] = d
+                  if e: bad.append(f'{n}: ' + ', '.join(dict.fromkeys(e)))
+              if not plan and not bad: bad.append('zip 안에 화면 파일이 없습니다')
+          for z in zips: git('rm', '-q', '--', z)
+          if not os.path.exists('inbox/README.md'):
+              os.makedirs('inbox', exist_ok=True); open('inbox/README.md', 'w').write('# 자동 분류함\n\n여기에 zip 하나만 올리세요. 결과는 Actions 탭에서 볼 수 있습니다.\n')
+          git('add', 'inbox')
+          say('## ' + ('❌ 아무것도 바꾸지 않았습니다' if bad else '✅ 배포 완료' if plan else '✅ 분류함 준비 완료'))
+          for b in bad: say('- ' + b)
+          if not bad and plan:
+              say('| 브랜치 | 화면 | 결과 | sha |'); say('|---|---|---|---|')
+              for b in sorted({b for b, _ in plan}):
+                  wd = '.'
+                  if b != 'main': wd = tempfile.mkdtemp(dir=T); git('worktree', 'add', '-q', '-B', 'w-' + b, wd, 'origin/' + b)
+                  ch = 0
+                  for (bb, p), d in sorted(plan.items()):
+                      if bb != b: continue
+                      s = same(b, p, d); os.makedirs(os.path.dirname(os.path.join(wd, p)) or '.', exist_ok=True)
+                      open(os.path.join(wd, p), 'wb').write(d); git('add', p, cwd=wd); ch += not s
+                      say(f'| {b} | {NAME[p]} | {"이미 같음" if s else "바뀜"} | {hashlib.sha256(d).hexdigest()[:8]} |')
+                  if b != 'main' and ch: git('commit', '-q', '-m', '자동 분류함: ' + os.path.basename(zips[0]), cwd=wd); git('push', '-q', 'origin', f'HEAD:{b}', cwd=wd)
+          if git('diff', '--cached', '--name-only').strip():
+              git('commit', '-q', '-m', '자동 분류함: ' + ('거부 · zip 삭제' if bad else os.path.basename(zips[0]) if zips else '준비')); git('push', '-q', 'origin', 'HEAD:main')
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(out) + '\n')
+          sys.exit(1 if bad else 0)
+          PY
+          python3 "$RUNNER_TEMP/sort.py"
+      - name: 사이트 새로 만들기
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "사이트 만들기 요청 실패 - 직접 확인 필요"
